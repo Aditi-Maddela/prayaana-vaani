@@ -83,6 +83,8 @@ COMMAND_PHRASES = _phrase_table(data.COMMAND_WORDS)
 FILLERS = {normalize(w) for w in data.FILLER_WORDS}
 FROM_BEFORE = {normalize(w) for w in data.FROM_BEFORE}
 FROM_AFTER = {normalize(w) for w in data.FROM_AFTER}
+CORRECTIONS = {normalize(w) for w in data.CORRECTION_WORDS}
+HALF_SOUNDALIKES = {normalize(w) for w in data.HALF_SOUNDALIKES}
 LONGEST_TYPE_PHRASE = max(len(p) for p in TYPE_PHRASES)
 
 
@@ -360,10 +362,31 @@ def parse_text(text, route_id=data.DEFAULT_ROUTE, current_index=0, pending_ticke
 
     words = heard.split()
     items = classify(words)
-    tickets, loose_count, implicit = bind_counts(items)
-    matches = find_stops(items, on_route=frozenset(stops))
+    for x in items:                          # "no" / "వద్దు" / "नहीं" inside an order
+        if x["kind"] in ("other", "filler") and x["text"] in CORRECTIONS:
+            x["kind"] = "correction"
     base["understood"] = [{"word": x["text"], "kind": x["kind"], "value": x["value"]}
                           for x in items]
+
+    # Corrections: "one half, no, one full" -> only what follows the LAST
+    # correction word counts (for tickets, and separately for the stop).
+    ticket_items, stop_items = _apply_correction(items, frozenset(stops))
+
+    # "two off CBIT": speech-to-text often writes "half" as "off". Never guess -
+    # offer the two readings as buttons and let the conductor choose.
+    unsure = _half_soundalike(ticket_items)
+    if unsure is not None:
+        num, word = unsure
+        with_half = [("half" if i == word["start"] else w) for i, w in enumerate(words)]
+        without = [w for i, w in enumerate(words) if i not in (num["start"], word["start"])]
+        options = [" ".join(with_half)]
+        rest = [x for x in ticket_items if x is not num and x is not word]
+        if any(x["kind"] in ("num", "type") for x in rest):   # e.g. "one full one of CBIT"
+            options.append(" ".join(without))
+        return dict(base, status="low_confidence", reason="half_or_off", options=options)
+
+    tickets, loose_count, implicit = bind_counts(ticket_items)
+    matches = find_stops(stop_items, on_route=frozenset(stops))
 
     # Nothing about tickets or stops -> maybe it's a command ("OK", "cancel").
     if not tickets and loose_count is None and not matches:
@@ -385,7 +408,7 @@ def parse_text(text, route_id=data.DEFAULT_ROUTE, current_index=0, pending_ticke
     from_match, to_match = None, None
     if len(matches) == 2:
         first, second = matches
-        if _has_from_marker(items, second):
+        if _has_from_marker(stop_items, second):
             from_match, to_match = second, first   # "CBIT ... Koti nunchi"
         else:
             from_match, to_match = first, second   # "Koti to Sun City"
@@ -439,6 +462,27 @@ def parse_text(text, route_id=data.DEFAULT_ROUTE, current_index=0, pending_ticke
         return dict(base, status="need_stop", tickets=tickets)
     return dict(base, status="need_type", count=loose_count,
                 stop=_stop_ref(route, stops[to_index]) if to_index is not None else None)
+
+
+def _apply_correction(items, on_route):
+    """Split the sentence at the last correction word. Tickets come from after it
+    if any number/ticket word follows, otherwise from before; same for stops."""
+    marks = [i for i, x in enumerate(items) if x["kind"] == "correction"]
+    if not marks:
+        return items, items
+    before, after = items[:marks[-1]], items[marks[-1] + 1:]
+    has_tickets = any(x["kind"] in ("num", "type") for x in after)
+    ticket_items = after if has_tickets else before
+    stop_items = after if find_stops(after, on_route) else before
+    return ticket_items, stop_items
+
+
+def _half_soundalike(items):
+    """(number item, word item) when a number is followed by "off"/"of"/"aaf"."""
+    for a, b in zip(items, items[1:]):
+        if a["kind"] == "num" and b["kind"] in ("other", "filler") and b["text"] in HALF_SOUNDALIKES:
+            return a, b
+    return None
 
 
 def _has_from_marker(items, match):
@@ -505,8 +549,9 @@ def understand(payload):
         out["alternatives_tried"] = len(alts)
         return out
 
-    # A short command as the top guess ("OK", "cancel") is trusted as-is.
-    if results[0]["status"] == "command":
+    # A short command as the top guess ("OK", "cancel") is trusted as-is, and so
+    # is a "half or off?" question: never let a lower guess silently decide it.
+    if results[0]["status"] == "command" or results[0].get("reason") == "half_or_off":
         return answer(0)
 
     top_conf = alts[0]["confidence"]

@@ -27,6 +27,7 @@ included, and distances between stops are approximate.
 """
 
 import math
+import os
 
 from app import data
 
@@ -78,6 +79,27 @@ MAHALAKSHMI_FREE = {"city_ordinary", "metro_express", "palle_velugu", "express"}
 MAHALAKSHMI_NOT_COVERED = {"deluxe", "e_deluxe", "super_luxury", "e_super_luxury",
                            "rajadhani", "lahari_ac", "lahari_non_ac"}
 
+# Half Ticket (child) fares. [C2019] section V: "half the adult fare duly rounded
+# off to the next higher multiple of one rupee for Pallevelugu" (Annexure A child
+# column, never below ₹10); "Express, Deluxe & Super Luxury ... rounded to next
+# higher multiple of Rs.5"; AC services (Rajadhani): "Child fare is 75% of normal
+# fare rounded off to next higher multiple of Rs.10". The adult fare used is the
+# already-rounded full fare. No separate child minimum is stated except Palle
+# Velugu's ₹10. Age/height eligibility is NOT in our sources - the conductor decides.
+CHILD_FARE = {
+    "palle_velugu": {"percent": 50, "round_to": 1, "minimum": 10, "source": "C2019"},
+    "express": {"percent": 50, "round_to": 5, "source": "C2019"},
+    "deluxe": {"percent": 50, "round_to": 5, "source": "C2019"},
+    "super_luxury": {"percent": 50, "round_to": 5, "source": "C2019"},
+    "rajadhani": {"percent": 75, "round_to": 10, "source": "C2019"},
+}
+# City buses have NO child-fare rule in our sources. A demo can opt in to a
+# clearly labelled PROTOTYPE assumption (50%, rounded up to ₹5) with
+# HALF_FARE_CITY_ASSUMPTION=1. Off by default: city Half Tickets are blocked.
+CITY_HALF_ASSUMPTION = os.environ.get("HALF_FARE_CITY_ASSUMPTION", "") == "1"
+CITY_HALF_RULE = {"percent": 50, "round_to": 5, "source": "PROTOTYPE"}
+CITY_HALF_SERVICES = {"city_ordinary", "metro_express"}
+
 FARE_NOTE = ("INDICATIVE prototype fares - not guaranteed current official TGSRTC fares. "
              "Base fares follow TSRTC's fare circular (w.e.f. 03.12.2019) plus Hyderabad's "
              "city infrastructure fare (w.e.f. 06.10.2025, news reports). Toll, passenger "
@@ -124,7 +146,7 @@ def fare(service_id, km):
 def eligibility(type_id, service_id):
     """Does this passenger type travel free on this bus?
     Returns "pays", "free" or "unverified" - never guesses "free"."""
-    if type_id == "full":
+    if type_id in ("full", "half"):     # a child pays the Half Ticket fare
         return "pays"
     if type_id == "mahalakshmi":
         if service_id in MAHALAKSHMI_FREE:
@@ -133,6 +155,36 @@ def eligibility(type_id, service_id):
             return "pays"          # not covered by the scheme -> needs a full ticket
         return "unverified"
     return "unverified"            # Senior / Student pass rules: no source found
+
+
+def child_rule(service_id):
+    rule = CHILD_FARE.get(service_id)
+    if rule is None and CITY_HALF_ASSUMPTION and service_id in CITY_HALF_SERVICES:
+        rule = CITY_HALF_RULE
+    return rule
+
+
+def half_fare(service_id, full):
+    """Half Ticket price for one child, given the rounded full fare, or None when
+    there is no rule for this bus category (the order is then blocked)."""
+    rule = child_rule(service_id)
+    if full is None or rule is None:
+        return None
+    amount = _round_up(full * rule["percent"] / 100, rule["round_to"])
+    return max(rule.get("minimum", 0), amount)
+
+
+def half_basis(service_id):
+    rule = child_rule(service_id)
+    if rule is None:
+        return None
+    rounding = "the rupee" if rule["round_to"] == 1 else "₹%d" % rule["round_to"]
+    text = "Half Ticket = %d%% of full fare rounded up to %s" % (rule["percent"], rounding)
+    if rule.get("minimum"):
+        text += " (min ₹%d)" % rule["minimum"]
+    if rule["source"] == "PROTOTYPE":
+        return text + " - PROTOTYPE ASSUMPTION, not verified TGSRTC policy."
+    return text + " per TSRTC circular 03.12.2019."
 
 
 def fare_basis(svc, km):
@@ -198,6 +250,14 @@ def build_order(route_id, service, from_index, to_index, tickets):
             status = "eligibility_unverified"
             warn(type_id, status, "%s eligibility on %s needs verification - not issued as free"
                  % (label, svc["label"]))
+        elif type_id == "half":
+            each = half_fare(service, full)
+            if each is None:
+                status = "fare_unverified"
+                warn(type_id, "half_fare_unverified",
+                     "Half Ticket fare on %s needs verification - not issued" % svc["label"])
+            else:
+                status = "paid"
         elif type_id != "full":                         # free type, bus not covered
             status = "not_valid"
             warn(type_id, "free_not_valid", "%s is not valid on %s" % (label, svc["label"]))
@@ -225,6 +285,7 @@ def build_order(route_id, service, from_index, to_index, tickets):
            "lines": lines, "total": total, "printable": not warnings, "warnings": warnings,
            "can_charge_full": bool(warnings) and full is not None,
            "fare_verified": full is not None, "fare_source": svc["fare_source"],
+           "half_basis": half_basis(service) if "half" in tickets else None,
            "fare_basis": fare_basis(svc, km) if full is not None or svc["fare_source"] is None
            else "No sourced fare beyond the 20-stage city table - ticket cannot be issued."}
     if svc.get("scheme") == "city":
@@ -236,5 +297,7 @@ def public_services():
     """Shape used by GET /api/routes."""
     return [{"id": s["id"], "label": s["label"], "kind": s["kind"],
              "fare_verified": s["fare_source"] is not None, "fare_source": s["fare_source"],
-             "mahalakshmi": eligibility("mahalakshmi", s["id"])}
+             "mahalakshmi": eligibility("mahalakshmi", s["id"]),
+             "half": (None if s["fare_source"] is None or child_rule(s["id"]) is None
+                      else child_rule(s["id"])["source"])}
             for s in SERVICES]

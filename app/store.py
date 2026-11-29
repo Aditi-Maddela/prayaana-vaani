@@ -8,8 +8,17 @@ Two tables:
 Every function opens its own short connection, so the threaded web server
 never shares a connection between threads. A lock makes "pick the next
 ticket number + insert" happen as one step.
+
+Duplicate protection: the browser gives every ticket a transaction id
+(txn_id). Saving the same txn_id again returns the ticket already saved
+instead of creating a second one (double tap, retry after a network error).
+
+Payments: every ticket has a payment_state (see payments.py). It only changes
+through set_payment(), which checks the ticket id, its status and its state.
 """
 
+import hashlib
+import json
 import os
 import sqlite3
 import threading
@@ -17,7 +26,7 @@ import time
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
 
-from app import data
+from app import data, payments
 
 IST = timezone(timedelta(hours=5, minutes=30))   # India has no daylight saving
 METHODS = ("voice", "manual", "card")
@@ -49,6 +58,32 @@ CREATE TABLE IF NOT EXISTS batch_items (
 CREATE INDEX IF NOT EXISTS idx_batches_day ON batches(day);
 """
 
+# Columns added after the first release. Added in place, so existing databases
+# (for example a Docker volume) keep their tickets.
+NEW_COLUMNS = [
+    ("txn_id", "TEXT"),                          # browser's transaction id (unique)
+    ("request_hash", "TEXT"),                    # what that transaction asked for
+    ("payment_state", "TEXT NOT NULL DEFAULT 'NOT_REQUIRED'"),
+    ("paid_at", "TEXT"),
+]
+LEGACY = "LEGACY_UNTRACKED"   # paid tickets saved before payment tracking existed
+
+
+class StoreError(Exception):
+    """A request the store refuses, with the HTTP status the server should send."""
+
+    def __init__(self, status, message):
+        super().__init__(message)
+        self.status, self.message = status, message
+
+
+def request_hash(order):
+    """Fingerprint of what was ordered (same txn_id must mean the same ticket)."""
+    key = {"route": order["route_id"], "service": order["service"],
+           "from": order["from_index"], "to": order["to_index"],
+           "tickets": {l["type"]: l["count"] for l in order["lines"]}}
+    return hashlib.sha256(json.dumps(key, sort_keys=True).encode()).hexdigest()
+
 
 class Store:
     def __init__(self, db_path, clock=time.time):
@@ -59,6 +94,14 @@ class Store:
         os.makedirs(folder, exist_ok=True)
         with closing(self._connect()) as db, db:
             db.executescript(SCHEMA)
+            have = {r["name"] for r in db.execute("PRAGMA table_info(batches)")}
+            for name, kind in NEW_COLUMNS:
+                if name not in have:
+                    db.execute("ALTER TABLE batches ADD COLUMN %s %s" % (name, kind))
+                    if name == "payment_state":   # old paid tickets: state unknown
+                        db.execute("UPDATE batches SET payment_state = ? WHERE total > 0",
+                                   (LEGACY,))
+            db.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_batches_txn ON batches(txn_id)")
 
     def _connect(self):
         db = sqlite3.connect(self.db_path, timeout=10)
@@ -70,11 +113,28 @@ class Store:
         return ts, datetime.fromtimestamp(ts, IST)
 
     # ------------------------------------------------------------------
-    def issue(self, order, method, transcript=None):
-        """Save an order that fares.build_order() has already priced."""
+    def issue(self, order, method, transcript=None, txn_id=None,
+              payment_state=payments.NOT_REQUIRED):
+        """Save an order that fares.build_order() has already priced.
+        With a txn_id the call is idempotent: the same txn_id returns the ticket
+        already saved ("duplicate": True); a different order under the same
+        txn_id is refused (409). Everything happens in ONE database transaction,
+        so a failed save leaves nothing behind."""
         if method not in METHODS:
             raise ValueError("method must be voice, manual or card")
+        if payment_state not in payments.STATES:
+            raise ValueError("bad payment state")
+        fingerprint = request_hash(order)
         with self.lock, closing(self._connect()) as db, db:
+            if txn_id is not None:
+                old = db.execute("SELECT * FROM batches WHERE txn_id = ?", (txn_id,)).fetchone()
+                if old is not None:
+                    if old["request_hash"] != fingerprint:
+                        raise StoreError(409, "this transaction id was already used for a different ticket")
+                    return {"batch_id": old["batch_id"], "created_at": old["created_at"],
+                            "order": order, "total": old["total"], "txn_id": txn_id,
+                            "payment_state": old["payment_state"], "status": old["status"],
+                            "duplicate": True}
             ts, now = self._now()
             day = now.strftime("%Y-%m-%d")
             n = db.execute("SELECT COUNT(*) FROM batches WHERE day = ?", (day,)).fetchone()[0]
@@ -82,18 +142,50 @@ class Store:
             created_at = now.isoformat(timespec="seconds")
             db.execute(
                 "INSERT INTO batches (batch_id, created_at, created_ts, day, route_id, service,"
-                " from_index, to_index, from_stop, to_stop, method, transcript, total)"
-                " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                " from_index, to_index, from_stop, to_stop, method, transcript, total,"
+                " txn_id, request_hash, payment_state)"
+                " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (batch_id, created_at, ts, day, order["route_id"], order["service"],
                  order["from_index"], order["to_index"], order["from"], order["to"],
-                 method, transcript, order["total"]))
+                 method, transcript, order["total"], txn_id, fingerprint, payment_state))
             db.executemany(
                 "INSERT INTO batch_items (batch_id, type, count, fare_each, total)"
                 " VALUES (?,?,?,?,?)",
                 [(batch_id, l["type"], l["count"], l["fare_each"], l["total"])
                  for l in order["lines"]])
         return {"batch_id": batch_id, "created_at": created_at,
-                "order": order, "total": order["total"]}
+                "order": order, "total": order["total"], "txn_id": txn_id,
+                "payment_state": payment_state, "status": "issued", "duplicate": False}
+
+    def set_payment(self, batch_id, action):
+        """Conductor confirms payment for ONE ticket. action: "cash" | "upi_verified".
+        Repeating the same confirmation is harmless; anything else is refused."""
+        target = {"cash": payments.PAID_CASH, "upi_verified": payments.PAID_UPI}.get(action)
+        if target is None:
+            raise StoreError(400, "action must be cash or upi_verified")
+        with self.lock, closing(self._connect()) as db, db:
+            row = db.execute("SELECT batch_id, status, total, payment_state, paid_at FROM batches"
+                             " WHERE batch_id = ?", (batch_id,)).fetchone()
+            if row is None:
+                raise StoreError(404, "no ticket with that id")
+            state = row["payment_state"]
+            if row["status"] != "issued":
+                raise StoreError(409, "ticket %s was cancelled" % batch_id)
+            if state == payments.NOT_REQUIRED or row["total"] <= 0:
+                raise StoreError(409, "ticket %s is free - no payment needed" % batch_id)
+            if state == target:                       # same confirmation again
+                return {"batch_id": batch_id, "total": row["total"], "payment_state": state,
+                        "paid_at": row["paid_at"], "changed": False}
+            if state not in payments.OPEN_STATES:
+                raise StoreError(409, "ticket %s is already marked %s" % (batch_id, state))
+            if target == payments.PAID_UPI and state != payments.PENDING:
+                raise StoreError(409, "UPI was not available for ticket %s" % batch_id)
+            _, now = self._now()
+            paid_at = now.isoformat(timespec="seconds")
+            db.execute("UPDATE batches SET payment_state = ?, paid_at = ? WHERE batch_id = ?",
+                       (target, paid_at, batch_id))
+        return {"batch_id": batch_id, "total": row["total"], "payment_state": target,
+                "paid_at": paid_at, "changed": True}
 
     def recent(self, limit=10):
         with closing(self._connect()) as db:
@@ -107,6 +199,7 @@ class Store:
                     "batch_id": r["batch_id"], "created_at": r["created_at"],
                     "from_stop": r["from_stop"], "to_stop": r["to_stop"],
                     "method": r["method"], "status": r["status"], "service": r["service"],
+                    "payment_state": r["payment_state"], "paid_at": r["paid_at"],
                     "items": [dict(i, label=data.TYPES_BY_ID[i["type"]]["label"])
                               for i in map(dict, items)],
                     "total": r["total"]})
@@ -147,9 +240,23 @@ class Store:
                                  " AND status = 'issued'", (day,)).fetchone()[0]
             cancelled = db.execute("SELECT COUNT(*) FROM batches WHERE day = ?"
                                    " AND status = 'cancelled'", (day,)).fetchone()[0]
+            pay = {state: [0, 0] for state in payments.STATES + (LEGACY,)}
+            for r in db.execute("SELECT payment_state, COUNT(*) AS n, COALESCE(SUM(total), 0) AS amt"
+                                " FROM batches WHERE day = ? AND status = 'issued'"
+                                " GROUP BY payment_state", (day,)):
+                pay.setdefault(r["payment_state"], [0, 0])
+                pay[r["payment_state"]] = [r["n"], r["amt"]]
         return {"date": day, "by_type": by_type, "total_tickets": sum(by_type.values()),
                 "cash": cash, "by_method": by_method, "batches": batches,
-                "cancelled_batches": cancelled}
+                "cancelled_batches": cancelled,
+                # "cash" above = value of all fares issued (kept for compatibility).
+                # "payments" = what was actually confirmed by the conductor.
+                "payments": {"cash_received": pay[payments.PAID_CASH][1],
+                             "upi_verified_manually": pay[payments.PAID_UPI][1],
+                             "pending_amount": pay[payments.PENDING][1] + pay[payments.UPI_UNAVAILABLE][1],
+                             "pending_tickets": pay[payments.PENDING][0] + pay[payments.UPI_UNAVAILABLE][0],
+                             "free_tickets": pay[payments.NOT_REQUIRED][0],
+                             "untracked_amount": pay[LEGACY][1]}}
 
     def reset(self):
         with self.lock, closing(self._connect()) as db, db:

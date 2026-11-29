@@ -272,6 +272,10 @@ TICKET_TYPES = [
      "te": "విద్యార్థి", "hi": "स्टूडेंट"},
     {"id": "full", "label": "Full Ticket", "short": "FUL", "free": False,
      "te": "ఫుల్ టికెట్", "hi": "फुल टिकट"},
+    # Child ticket. Fare rule per bus category lives in fares.py; the app does
+    # not check age/height - that stays the conductor's job.
+    {"id": "half", "label": "Half Ticket", "short": "HLF", "free": False,
+     "te": "హాఫ్ టికెట్", "hi": "हाफ टिकट"},
 ]
 TYPES_BY_ID = {t["id"]: t for t in TICKET_TYPES}
 TYPE_ORDER = [t["id"] for t in TICKET_TYPES]
@@ -335,6 +339,16 @@ TICKET_WORDS = {
     "full": [
         "full", "fullu", "full fare", "general", "normal", "paid", "adult", "gents",
         "ఫుల్", "జనరల్", "జెంట్స్", "फुल", "जनरल", "पूरा", "जेंट्स"],
+    # Half Ticket (child). Exact words only - "off"/"of" are NOT here (see
+    # HALF_SOUNDALIKES). Girl-only words (बच्ची, ammayi) are left out on purpose:
+    # a girl may be a Mahalakshmi passenger, so the conductor must say which.
+    "half": [
+        "half", "half ticket", "half tickets", "halves", "haaf", "half tikat",
+        "child", "children", "child ticket", "kid", "kids",
+        "pillalu", "pilladu", "pillodu", "హాఫ్", "హాఫ్ టికెట్", "హాఫ్ టికెట్లు",
+        "చైల్డ్", "పిల్లలు", "పిల్లాడు",
+        "baccha", "bachcha", "bacche", "bachche", "bacchon", "bachchon",
+        "हाफ", "हाफ टिकट", "हाफ टिकिट", "बच्चा", "बच्चे", "बच्चों", "चाइल्ड"],
 }
 
 COMMAND_WORDS = {
@@ -352,6 +366,14 @@ COMMAND_WORDS = {
 COMMAND_PRIORITY = ["cancel", "summary", "reject", "confirm"]
 
 # Small words that carry no meaning on their own (split stop names apart).
+# Words that mean "scrap what I just said": "one half, no, one full".
+CORRECTION_WORDS = ["no", "not", "sorry", "correction", "wait", "vaddu", "kaadu", "kadu",
+                    "nahi", "nahin", "galat", "వద్దు", "కాదు", "नहीं", "नही", "गलत"]
+
+# Speech-to-text often writes "half" as "off"/"of". Right after a number these
+# are NOT accepted as Half Ticket - the app asks the conductor instead.
+HALF_SOUNDALIKES = ["off", "of", "aaf", "ऑफ", "ఆఫ్"]
+
 FILLER_WORDS = [
     "ticket", "tickets", "tikat", "pass", "fare", "from", "to", "ki", "ku", "ko",
     "se", "tak", "nunchi", "nundi", "varaku", "and", "aur", "mariyu", "please",

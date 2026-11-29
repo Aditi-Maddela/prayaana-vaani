@@ -242,6 +242,35 @@ body.recording .orb-wrap { animation: breathe 1.6s ease-in-out infinite; }
 .btn.danger { border-color: #F5B5B5; color: var(--red); background: var(--card); }
 .btn:disabled { opacity: .45; cursor: default; }
 
+/* ---------- free pass + payment panel ---------- */
+.free-pass { margin: 8px 0 2px; padding: 10px 14px; border-radius: 16px; text-align: center;
+  background: var(--green-soft); color: var(--green); border: 2px solid var(--green);
+  font-size: 20px; font-weight: 800; letter-spacing: .04em; }
+.pay { margin-bottom: 14px; padding: 14px; border-radius: 22px; background: var(--card-2); border: 2px solid var(--yellow-deep); }
+.pay.paid { border-color: var(--green); background: var(--green-soft); }
+.pay.cash-only { border-color: var(--amber); }
+.pay-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pay-title { font-weight: 800; }
+.pay-state { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; letter-spacing: .04em;
+  background: var(--yellow); color: var(--text); }
+.pay.paid .pay-state { background: var(--green); color: #fff; }
+.pay.cash-only .pay-state { background: var(--amber); color: #fff; }
+.pay-body { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
+.qr { width: 168px; height: 168px; flex: none; background: #fff; border-radius: 12px; stroke: none; stroke-width: 0; }
+.qr .on { fill: #000; stroke: none; }          /* no outline: modules must not bleed */
+.pay-info { display: grid; gap: 4px; min-width: 0; }
+.pay-amount { font-size: 30px; font-weight: 800; }
+.pay-payee { font-size: 13px; font-weight: 700; overflow-wrap: anywhere; }
+.pay-note { font-size: 12px; color: var(--muted); }
+.pay-msg { margin: 10px 0 0; font-size: 14px; font-weight: 700; }
+.pay-msg:empty { display: none; }
+.pay-msg.error { color: var(--red); }
+.pay-msg.good { color: var(--green); }
+.pay-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.pay-actions .btn { min-height: 56px; }
+.pay-done { width: 100%; margin-top: 12px; }
+@media (max-width: 380px) { .pay-body { flex-direction: column; align-items: flex-start; } }
+
 /* ---------- summary ---------- */
 .shift-main { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .shift-main strong { display: block; font-size: 26px; font-weight: 800; }

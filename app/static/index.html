@@ -126,6 +126,29 @@
 
       <!-- Ticket receipt -->
       <section class="card receipt-card" aria-label="Ticket receipt preview">
+        <!-- Payment for the last SAVED paid ticket. Stays here, unchanged, while
+             the conductor prepares the next ticket below it. -->
+        <div class="pay" id="payPanel" hidden>
+          <div class="pay-head">
+            <span class="pay-title" id="payTitle"></span>
+            <span class="pay-state" id="payState"></span>
+          </div>
+          <div class="pay-body">
+            <svg class="qr" id="payQr" role="img" aria-label="UPI payment QR code" hidden></svg>
+            <div class="pay-info">
+              <strong class="pay-amount" id="payAmount"></strong>
+              <span class="pay-payee" id="payPayee"></span>
+              <small class="pay-note" id="payNote"></small>
+            </div>
+          </div>
+          <p class="pay-msg" id="payMsg" role="status" aria-live="polite"></p>
+          <div class="pay-actions" id="payActions">
+            <button type="button" class="btn primary" id="cashBtn">Cash Received</button>
+            <button type="button" class="btn ghost" id="upiBtn">Payment Verified</button>
+          </div>
+          <button type="button" class="btn ghost pay-done" id="payDoneBtn" hidden>Done · next passenger</button>
+        </div>
+
         <div class="receipt" id="receipt" aria-live="polite">
           <div class="receipt-empty" id="receiptEmpty">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>
@@ -147,6 +170,7 @@
             </div>
             <ul class="lines" id="rLines"></ul>
             <div class="total-row"><span>Total</span><strong id="rTotal"></strong></div>
+            <div class="free-pass" id="rFree" hidden>₹0 FREE PASS</div>
             <p class="fare-flag" id="rFareFlag"></p>
             <div class="printed" id="rPrinted" hidden>
               <span class="caption">Ticket no.</span>
@@ -156,7 +180,7 @@
             <div class="actions" id="rActions">
               <button type="button" class="btn ghost" id="discardBtn">Discard</button>
               <button type="button" class="btn primary" id="printBtn">
-                Print ticket <span class="go" aria-hidden="true">›</span>
+                Issue ticket <span class="go" aria-hidden="true">›</span>
               </button>
             </div>
             <div class="actions" id="rAfter" hidden>
@@ -179,7 +203,7 @@
       <section class="card shift-card" id="shiftCard" aria-label="Today's shift summary">
         <div class="shift-main">
           <div><span class="caption">Tickets</span><strong id="sTickets">0</strong></div>
-          <div><span class="caption">Cash</span><strong id="sCash">₹0</strong></div>
+          <div><span class="caption">Fares issued</span><strong id="sCash">₹0</strong></div>
           <div><span class="caption">By voice</span><strong id="sVoice">–</strong></div>
         </div>
         <div class="shift-types" id="sTypes"></div>
@@ -221,7 +245,8 @@
         <ol class="steps">
           <li>Set the route, bus category and current stop on Home.</li>
           <li>Hold the yellow mic (or tap once, or hold Space) and say passengers + stop: <em>“two Mahalakshmi one senior CBIT”</em>.</li>
-          <li>Check the receipt, then say <em>“OK”</em> / <em>“సరే”</em> / <em>“ठीक है”</em> or tap Print ticket.</li>
+          <li>Check the receipt, then say <em>“OK”</em> / <em>“సరే”</em> / <em>“ठीक है”</em> or tap Issue ticket.</li>
+          <li>For a paid ticket, show the UPI QR (if set up) or take cash, then tap <em>Cash Received</em> or, after checking your UPI app, <em>Payment Verified</em>.</li>
           <li>Say <em>“cancel last”</em> within 30 s to undo, or <em>“lekka”</em> for today's summary.</li>
         </ol>
       </section>

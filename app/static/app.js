@@ -25,7 +25,9 @@ const state = {
   pending: { tickets: null, stop: null, count: null },   // follow-up memory
   cardMode: false,
   radarHint: null,
-  tab: "home",        // bottom navigation: home | tickets | summary | settings    // short-lived radar overlay: hearing / options / invalid / pending
+  tab: "home",        // bottom navigation: home | tickets | summary | settings
+  pay: null,          // saved paid ticket awaiting payment: { batch_id, payment, busy, msg }
+  issuing: false,     // an "Issue ticket" request is in flight    // short-lived radar overlay: hearing / options / invalid / pending
   keypad: {},
 };
 
@@ -50,7 +52,7 @@ const T = {
   en: {
     ready: "{to}, {amount}. Say OK to print.", free: "free", rupees: "{n} rupees",
     which_stop: "Which stop?", which_type: "Which ticket type?", which_one: "Which one?",
-    did_you_mean: "Did you mean one of these?", printed: "Printed.", discarded: "Discarded.",
+    did_you_mean: "Did you mean one of these?", printed: "Ticket saved.", discarded: "Discarded.",
     cancelled: "Last ticket cancelled.", cancel_late: "Too late to cancel.",
     nothing_cancel: "Nothing to cancel.", nothing_print: "Nothing to print.",
     not_on_route: "{stop} is not on this route.", not_ahead: "{stop} is not ahead of the bus.",
@@ -60,11 +62,13 @@ const T = {
     listening: "Listening… Speak stop & passengers", thinking: "Understanding…",
     free_invalid: "{type} is not valid on {service}. Charge full fare?", say_stop: "Say the stop again.",
     needs_check: "Needs verification. Ticket not issued.",
+    collect: "Collect {amount} rupees. Cash or UPI.", pay_first: "Finish the previous payment first.",
+    half_or_off: "Did you mean Half Ticket?",
   },
   te: {
     ready: "{to}, {amount}. ప్రింట్ కోసం సరే అనండి.", free: "ఉచితం", rupees: "{n} రూపాయలు",
     which_stop: "ఏ స్టాప్?", which_type: "ఏ టికెట్?", which_one: "ఏది?",
-    did_you_mean: "వీటిలో ఏది?", printed: "ప్రింట్ అయింది.", discarded: "తీసేశాం.",
+    did_you_mean: "వీటిలో ఏది?", printed: "టికెట్ సేవ్ అయింది.", discarded: "తీసేశాం.",
     cancelled: "చివరి టికెట్ రద్దు అయింది.", cancel_late: "రద్దు సమయం అయిపోయింది.",
     nothing_cancel: "రద్దు చేయడానికి ఏమీ లేదు.", nothing_print: "ప్రింట్ చేయడానికి ఏమీ లేదు.",
     not_on_route: "{stop} ఈ రూట్‌లో లేదు.", not_ahead: "{stop} ముందు లేదు.",
@@ -74,11 +78,13 @@ const T = {
     listening: "Listening… Speak stop & passengers", thinking: "అర్థం చేసుకుంటోంది…",
     free_invalid: "{service} బస్సులో {type} చెల్లదు. ఫుల్ టికెట్ ఇవ్వాలా?", say_stop: "స్టాప్ మళ్ళీ చెప్పండి.",
     needs_check: "ధృవీకరణ అవసరం. టికెట్ ఇవ్వలేదు.",
+    collect: "{amount} రూపాయలు తీసుకోండి. నగదు లేదా యూపీఐ.", pay_first: "ముందు గత టికెట్ డబ్బు తీసుకోండి.",
+    half_or_off: "హాఫ్ టికెట్ అనా?",
   },
   hi: {
     ready: "{to}, {amount}. प्रिंट के लिए ओके बोलिए.", free: "मुफ्त", rupees: "{n} रुपये",
     which_stop: "कौन सा स्टॉप?", which_type: "कौन सा टिकट?", which_one: "कौन सा?",
-    did_you_mean: "इनमें से कौन सा?", printed: "प्रिंट हो गया.", discarded: "हटा दिया.",
+    did_you_mean: "इनमें से कौन सा?", printed: "टिकट सेव हो गया.", discarded: "हटा दिया.",
     cancelled: "आखिरी टिकट रद्द हो गया.", cancel_late: "रद्द करने का समय खत्म.",
     nothing_cancel: "रद्द करने को कुछ नहीं.", nothing_print: "प्रिंट करने को कुछ नहीं.",
     not_on_route: "{stop} इस रूट पर नहीं है.", not_ahead: "{stop} आगे नहीं है.",
@@ -88,6 +94,8 @@ const T = {
     listening: "Listening… Speak stop & passengers", thinking: "समझ रहा है…",
     free_invalid: "{service} में {type} मान्य नहीं. फुल टिकट दें?", say_stop: "स्टॉप फिर से बोलिए.",
     needs_check: "सत्यापन ज़रूरी. टिकट जारी नहीं हुआ.",
+    collect: "{amount} रुपये लीजिए. नकद या यूपीआई.", pay_first: "पहले पिछला भुगतान पूरा कीजिए.",
+    half_or_off: "क्या हाफ टिकट?",
   },
 };
 function t(key, vars = {}, lang = state.lang) {
@@ -398,6 +406,9 @@ async function sendParse(alternatives, source) {
   };
   if (state.pending.tickets) body.pending_tickets = state.pending.tickets;
   if (state.pending.stop !== null) body.pending_stop = state.pending.stop;
+  // A draft (not yet issued) keeps its destination, so "no, one full" corrects
+  // the passengers instead of starting over. A new stop in the sentence wins.
+  else if (state.receipt && !state.receipt.printed) body.pending_stop = state.receipt.order.to_index;
   if (state.pending.count) body.pending_count = state.pending.count;
   if (state.cardMode) body.default_type = "mahalakshmi";
 
@@ -459,9 +470,9 @@ function handleParse(res, heardText, source) {
       speak("which_one");
       break;
     case "low_confidence":
-      setPrompt(t("did_you_mean"), "ask");
+      setPrompt(t(res.reason === "half_or_off" ? "half_or_off" : "did_you_mean"), "ask");
       setChoices(res.options.map((txt) => ({ label: txt, onPick: () => sendParse([{ text: txt, confidence: 1 }], "voice") })));
-      speak("did_you_mean");
+      speak(res.reason === "half_or_off" ? "half_or_off" : "did_you_mean");
       break;
     case "invalid": {
       clearPending();
@@ -696,8 +707,16 @@ window.addEventListener("resize", () => { if (state.routes.length) renderRadar()
 const ticketsOf = (order) => Object.fromEntries(order.lines.map((l) => [l.type, l.count]));
 let countdownTimer = null;
 
+/** Transaction id: lets the server recognise a repeated "Issue ticket" request. */
+function newTxnId() {
+  try { if (crypto.randomUUID) return crypto.randomUUID(); } catch (e) { /* older browser */ }
+  return "t-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12);
+}
+
 function showReceipt(order, method, transcript) {
-  state.receipt = { order, method, transcript, printed: null, cancelled: false };
+  // Any change (new sentence, correction, category switch, charge full fare)
+  // is a NEW draft with a NEW transaction id. Nothing is saved yet, so no QR.
+  state.receipt = { order, method, transcript, printed: null, cancelled: false, txn: newTxnId() };
   state.radarHint = null;
   renderReceipt();
 }
@@ -730,7 +749,8 @@ function renderReceipt() {
   $("rWarn").hidden = !blocked;
   if (blocked) $("rWarnText").textContent = o.warnings.map((w) => w.message).join(". ") + ".";
   $("chargeFullBtn").hidden = !o.can_charge_full;      // only when the full fare is known
-  $("rFareFlag").textContent = o.fare_basis || "";
+  $("rFareFlag").textContent = [o.fare_basis, o.half_basis].filter(Boolean).join(" ");
+  $("rFree").hidden = !(o.printable !== false && o.total === 0 && !rc.cancelled);
   $("rPrinted").hidden = !rc.printed;
   $("rPrinted").classList.toggle("cancelled", rc.cancelled);
   if (rc.printed) {
@@ -758,7 +778,8 @@ function chargeFullFare() {
   const tickets = {};
   for (const l of rc.order.lines) {
     // Conductor chose to charge full fare for tickets that are not valid / not verified as free.
-    const type = l.status === "not_valid" || l.status === "eligibility_unverified" ? "full" : l.type;
+    const blockedLine = l.status !== "free" && l.status !== "paid";
+    const type = blockedLine && l.type !== "full" ? "full" : l.type;
     tickets[type] = (tickets[type] || 0) + l.count;
   }
   priceOrder(rc.order.from_index, rc.order.to_index, tickets, rc.method, rc.transcript);
@@ -766,24 +787,111 @@ function chargeFullFare() {
 
 async function printReceipt() {
   const rc = state.receipt;
-  if (!rc || rc.printed) return;
+  if (!rc || rc.printed || state.issuing) return;      // double tap: ignored here too
+  // One paid ticket at a time: the previous passenger may still be scanning.
+  if (rc.order.total > 0 && paymentOpen()) {
+    setPrompt(`${t("pay_first")} (${state.pay.batch_id})`, "error"); speak("pay_first"); return;
+  }
+  state.issuing = true;
   $("printBtn").disabled = true;
   const o = rc.order;
   try {
+    // Same txn id on a retry -> the server returns the ticket it already saved.
     const res = await api("/api/tickets", {
-      route_id: o.route_id, from_index: o.from_index, to_index: o.to_index,
+      route_id: o.route_id, from_index: o.from_index, to_index: o.to_index, txn_id: rc.txn,
       tickets: ticketsOf(o), method: rc.method, service: o.service, transcript: rc.transcript });
+    // The ticket IS saved: its payment is tracked even if the draft view changed meanwhile.
+    const needsPayment = res.payment && ["PENDING", "UPI_UNAVAILABLE"].includes(res.payment.state);
+    if (needsPayment) {
+      state.pay = { batch_id: res.batch_id, payment: res.payment, busy: false, msg: "" };
+      renderPay();
+    }
+    loadSummary(); loadRecent();
+    if (state.receipt !== rc) return;      // conductor already started the next draft
     rc.printed = { batch_id: res.batch_id, at: Date.now() };
     rc.order = res.order;                  // the server's price is the real one
+    rc.payment = res.payment;
     if (state.cardMode) setCardMode(false);
     renderReceipt();
-    setPrompt(`${t("printed")} ${res.batch_id}`, "good");
-    speak("printed");
+    if (needsPayment) {
+      setPrompt(`${t("printed")} ${res.batch_id} · ₹${res.payment.amount}`, "good");
+      speak("collect", { amount: res.total });
+    } else {
+      setPrompt(`${t("printed")} ${res.batch_id}`, "good");
+      speak("printed");
+    }
     startCountdown();
+  } catch (e) {
+    // NOT saved (or unknown): keep the draft and its txn id so a retry is safe.
+    if (state.receipt === rc) $("printBtn").disabled = false;
+    setPrompt(e.message + " - nothing was lost, tap Issue ticket again.", "error");
+  } finally {
+    state.issuing = false;
+  }
+}
+
+/* ---------- payment panel ---------- */
+const PAY_LABEL = {
+  PENDING: "Awaiting payment", UPI_UNAVAILABLE: "UPI unavailable · cash only",
+  PAID_CASH: "Paid · cash", PAID_UPI: "Paid · UPI (verified manually)", NOT_REQUIRED: "No payment needed",
+};
+function paymentOpen() {
+  return !!(state.pay && ["PENDING", "UPI_UNAVAILABLE"].includes(state.pay.payment.state));
+}
+
+/** Draw the server's QR matrix (rows of "0"/"1") as one SVG path. */
+function drawQr(svgEl, rows) {
+  const n = rows.length, q = 4;
+  let d = "";
+  rows.forEach((row, y) => { for (let x = 0; x < n; x++) if (row[x] === "1") d += `M${x} ${y}h1v1h-1z`; });
+  svgEl.setAttribute("viewBox", `${-q} ${-q} ${n + 2 * q} ${n + 2 * q}`);
+  svgEl.replaceChildren(
+    svg("rect", { x: -q, y: -q, width: n + 2 * q, height: n + 2 * q, fill: "#fff" }),
+    svg("path", { class: "on", d }));
+}
+
+function renderPay() {
+  const panel = $("payPanel"), p = state.pay;
+  panel.hidden = !p;
+  if (!p) { $("payQr").replaceChildren(); return; }
+  const pm = p.payment, open = paymentOpen(), upi = pm.state === "PENDING" ? pm.upi : null;
+  panel.className = "pay" + (open ? (pm.state === "UPI_UNAVAILABLE" ? " cash-only" : "") : " paid");
+  $("payTitle").textContent = `${p.batch_id}`;
+  $("payState").textContent = PAY_LABEL[pm.state] || pm.state;
+  $("payAmount").textContent = "₹" + pm.amount;
+  $("payQr").toggleAttribute("hidden", !upi);   // SVG elements have no .hidden property
+  if (upi) drawQr($("payQr"), upi.qr); else $("payQr").replaceChildren();   // never keep an old QR
+  $("payPayee").textContent = upi ? `${upi.payee_name} · ${upi.vpa}` : "";
+  $("payNote").textContent = upi ? upi.label + ". Scanning is not payment - check your UPI app before tapping Payment Verified."
+    : pm.state === "UPI_UNAVAILABLE" ? `UPI unavailable (${pm.unavailable_reason}). Collect cash.`
+    : pm.state === "PAID_UPI" ? "Verified manually by the conductor - not a payment-gateway confirmation." : "";
+  $("payActions").hidden = !open;
+  $("cashBtn").disabled = p.busy;
+  $("upiBtn").hidden = !upi;
+  $("upiBtn").disabled = p.busy;
+  $("payDoneBtn").hidden = open;
+  const msg = $("payMsg");
+  msg.textContent = p.busy ? "Saving…" : p.msg || "";
+  msg.className = "pay-msg" + (p.msgKind ? " " + p.msgKind : "");
+}
+
+async function payAction(action) {
+  const p = state.pay;
+  if (!p || p.busy || !paymentOpen()) return;
+  p.busy = true; p.msg = ""; p.msgKind = ""; renderPay();
+  try {
+    // The ticket id travels with the request, so it can only ever update THIS ticket.
+    const res = await api("/api/tickets/payment", { batch_id: p.batch_id, action });
+    if (state.pay !== p) return;
+    p.payment = res.payment;
+    p.msg = action === "cash" ? "Cash received ✓" : "UPI payment verified by conductor ✓";
+    p.msgKind = "good";
     loadSummary(); loadRecent();
   } catch (e) {
-    $("printBtn").disabled = false;
-    setPrompt(e.message, "error");
+    p.msg = e.message + " - payment NOT recorded. Try again."; p.msgKind = "error";
+  } finally {
+    p.busy = false;
+    renderPay();
   }
 }
 
@@ -806,6 +914,7 @@ async function cancelLast() {
     const rc = state.receipt;
     if (res.cancelled) {
       if (rc && rc.printed && rc.printed.batch_id === res.batch_id) { rc.cancelled = true; renderReceipt(); }
+      if (state.pay && state.pay.batch_id === res.batch_id) { state.pay = null; renderPay(); }   // no payment for a cancelled ticket
       setPrompt(`${t("cancelled")} ${res.batch_id}`, "good");
       speak("cancelled");
     } else if (res.reason === "window_expired") {
@@ -827,6 +936,9 @@ async function loadSummary() {
     $("sTypes").replaceChildren(...state.types.map((ty) =>
       el("span", {}, ty.short + " ", el("b", {}, String(s.by_type[ty.id] || 0)))),
       el("span", {}, "keypad ", el("b", {}, String(s.by_method.manual))),
+      el("span", {}, "cash received ", el("b", {}, rupees(s.payments.cash_received))),
+      el("span", {}, "UPI verified (manual) ", el("b", {}, rupees(s.payments.upi_verified_manually))),
+      el("span", {}, "payment pending ", el("b", {}, rupees(s.payments.pending_amount))),
       el("span", {}, "cancelled ", el("b", {}, String(s.cancelled_batches))));
     return s;
   } catch (e) { return null; }
@@ -841,7 +953,8 @@ async function loadRecent() {
       el("div", { class: "r-top" }, el("b", { class: "mono" }, r.batch_id), el("span", { class: "mono" }, rupees(r.total))),
       el("span", {}, `${r.from_stop} → ${r.to_stop}`),
       el("span", { class: "muted" }, r.items.map((i) => `${i.count}× ${i.label}`).join(", ") +
-        ` · ${r.method} · ${r.created_at.slice(11, 16)}${r.status === "cancelled" ? " · cancelled" : ""}`))));
+        ` · ${r.method} · ${r.created_at.slice(11, 16)}${r.status === "cancelled" ? " · cancelled"
+          : " · " + (PAY_LABEL[r.payment_state] || r.payment_state)}`))));
   } catch (e) { /* drawer list is optional */ }
 }
 
@@ -960,6 +1073,9 @@ function setupControls() {
   $("nextStop").addEventListener("click", () => moveStop(1));
   $("reverseBtn").addEventListener("click", reverseRoute);
   $("chargeFullBtn").addEventListener("click", chargeFullFare);
+  $("cashBtn").addEventListener("click", () => payAction("cash"));
+  $("upiBtn").addEventListener("click", () => payAction("upi_verified"));
+  $("payDoneBtn").addEventListener("click", () => { state.pay = null; renderPay(); });
   $("printBtn").addEventListener("click", printReceipt);
   $("discardBtn").addEventListener("click", () => runCommand("reject"));
   $("cancelLastBtn").addEventListener("click", cancelLast);

@@ -15,11 +15,15 @@ starts with NO .env file and NO keys:
 import json
 import mimetypes
 import os
+import re
+import sqlite3
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from app import data, fares, nlu
-from app.store import METHODS, Store
+from app import data, fares, nlu, payments
+from app.store import METHODS, Store, StoreError
+
+TXN_ID_RE = re.compile(r"^[A-Za-z0-9-]{8,64}$")
 
 STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 MAX_BODY_BYTES = 64 * 1024
@@ -52,6 +56,8 @@ def api_routes(app, body):
         "fare_note": fares.FARE_NOTE,
         "cancel_window_seconds": app.cancel_window,
         "default_route": data.DEFAULT_ROUTE,
+        "upi": {"available": app.upi is not None, "reason": app.upi_problem,
+                "payee_name": app.upi["name"] if app.upi else None},
     }
 
 
@@ -80,7 +86,38 @@ def api_issue(app, body):
         raise ApiError(400, str(err))
     if not order["printable"]:   # free ticket not valid / eligibility or fare unverified
         raise ApiError(400, "; ".join(w["message"] for w in order["warnings"]))
-    return 201, app.store.issue(order, method, (transcript or "")[:500] or None)
+    txn_id = body.get("txn_id")
+    if txn_id is not None and (not isinstance(txn_id, str) or not TXN_ID_RE.match(txn_id)):
+        raise ApiError(400, "txn_id must be 8-64 letters, digits or dashes")
+    # Merchant details come from server settings only - nothing from the request.
+    state = payments.initial_state(order["total"], app.upi)
+    try:
+        saved = app.store.issue(order, method, (transcript or "")[:500] or None, txn_id, state)
+    except StoreError as err:
+        raise ApiError(err.status, err.message)
+    except sqlite3.Error as err:
+        app.log("database error while saving ticket: %r" % err)
+        raise ApiError(503, "ticket NOT saved (database error) - please try again")
+    saved["payment"] = _payment_view(app, saved["batch_id"], saved["total"], saved["payment_state"])
+    return (200 if saved["duplicate"] else 201), saved
+
+
+def _payment_view(app, batch_id, total, state):
+    return payments.payment_view(batch_id, total, state, app.upi, app.upi_problem)
+
+
+def api_payment(app, body):
+    """Conductor confirms payment for one saved ticket: {batch_id, action}.
+    action "cash" = cash received; "upi_verified" = conductor checked the UPI app."""
+    batch_id, action = body.get("batch_id"), body.get("action")
+    if not isinstance(batch_id, str) or not batch_id:
+        raise ApiError(400, "batch_id is required")
+    try:
+        result = app.store.set_payment(batch_id, action)
+    except StoreError as err:
+        raise ApiError(err.status, err.message)
+    result["payment"] = _payment_view(app, batch_id, result["total"], result["payment_state"])
+    return 200, result
 
 
 def api_recent(app, body):
@@ -107,6 +144,7 @@ ROUTES = {
     ("POST", "/api/tickets"): api_issue,
     ("GET", "/api/tickets"): api_recent,
     ("POST", "/api/tickets/cancel-last"): api_cancel_last,
+    ("POST", "/api/tickets/payment"): api_payment,
     ("GET", "/api/summary"): api_summary,
     ("POST", "/api/reset"): api_reset,
 }
@@ -200,15 +238,21 @@ class Handler(BaseHTTPRequestHandler):
 class App:
     """What every request needs: the database and the settings."""
 
-    def __init__(self, db_path, cancel_window):
+    def __init__(self, db_path, cancel_window, upi_vpa=None, upi_name=None):
         self.store = Store(db_path)
         self.cancel_window = cancel_window
+        self.upi = payments.load_config(upi_vpa, upi_name)          # None = UPI unavailable
+        self.upi_problem = None if self.upi else payments.config_problem(upi_vpa, upi_name)
+
+    def log(self, message):
+        sys.stderr.write(message + "\n")
 
 
-def make_server(host="0.0.0.0", port=3000, db_path="data/prayana_vaani.db", cancel_window=30):
+def make_server(host="0.0.0.0", port=3000, db_path="data/prayana_vaani.db", cancel_window=30,
+                upi_vpa=None, upi_name=None):
     server = ThreadingHTTPServer((host, port), Handler)
     server.daemon_threads = True
-    server.app = App(db_path, cancel_window)
+    server.app = App(db_path, cancel_window, upi_vpa, upi_name)
     return server
 
 
@@ -225,7 +269,11 @@ def main():
     host = os.environ.get("HOST", "0.0.0.0")
     db_path = os.environ.get("DB_PATH", "data/prayana_vaani.db")
     window = _env_int("CANCEL_WINDOW_SECONDS", 30)
-    server = make_server(host, port, db_path, window)
+    server = make_server(host, port, db_path, window,
+                         os.environ.get("UPI_VPA"), os.environ.get("UPI_PAYEE_NAME"))
+    app = server.app
+    print("UPI QR: " + ("enabled for %s (%s)" % (app.upi["vpa"], app.upi["name"]) if app.upi
+                        else "unavailable - %s (cash only)" % app.upi_problem), flush=True)
     print("Prayana Vaani running on http://localhost:%d  (database: %s)" % (port, db_path),
           flush=True)
     try:

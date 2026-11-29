@@ -1,6 +1,6 @@
 # Start with:  docker compose up --build      then open http://localhost:3000
-# No .env file and no keys are needed. If a .env file exists, only the two
-# variables below are read from it (see .env.example).
+# No .env file and no keys are needed. If a .env file exists, only the
+# variables listed under "environment" are read from it (see .env.example).
 services:
   prayana-vaani:
     build: .
@@ -10,6 +10,11 @@ services:
     environment:
       CANCEL_WINDOW_SECONDS: ${CANCEL_WINDOW_SECONDS:-30}
       QUIET: ${QUIET:-0}
+      # Optional UPI QR for paid tickets. Empty = "UPI unavailable", cash only.
+      UPI_VPA: ${UPI_VPA:-}
+      UPI_PAYEE_NAME: ${UPI_PAYEE_NAME:-}
+      # 1 = allow the PROTOTYPE half-fare assumption on city buses (off by default)
+      HALF_FARE_CITY_ASSUMPTION: ${HALF_FARE_CITY_ASSUMPTION:-0}
     volumes:
       - pv-data:/data          # SQLite database lives here (DB_PATH=/data/prayana_vaani.db)
     restart: unless-stopped

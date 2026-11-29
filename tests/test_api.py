@@ -69,7 +69,7 @@ class ApiTest(unittest.TestCase):
         self.assertEqual([s["name"] for s in r39["stops"][-3:]], ["Appa Junction", "Narsingi", "CBIT"])
         self.assertEqual(r39["stops"][MEHDIPATNAM]["name"], "Mehdipatnam")
         self.assertEqual({t["id"] for t in body["ticket_types"]},
-                         {"mahalakshmi", "senior", "student", "full"})
+                         {"mahalakshmi", "senior", "student", "full", "half"})
         self.assertTrue(all({"id", "label", "short"} <= set(t) for t in body["ticket_types"]))
         self.assertEqual({s["id"] for s in body["services"]} >= {
             "city_ordinary", "metro_express", "palle_velugu", "express", "deluxe", "e_deluxe",
@@ -140,7 +140,7 @@ class ApiTest(unittest.TestCase):
         self.assertIn("needs verification", body["error"])
         _, summary = self.call("GET", "/api/summary")
         self.assertEqual(summary["by_type"], {"mahalakshmi": 2, "senior": 0, "student": 0,
-                                              "full": 3})
+                                              "full": 3, "half": 0})
         self.assertEqual((summary["total_tickets"], summary["cash"]), (5, 90))
         self.assertEqual(summary["by_method"], {"voice": 3, "manual": 0, "card": 2})
         self.assertEqual(summary["cancelled_batches"], 0)

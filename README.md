@@ -28,7 +28,11 @@ and turns it into a ticket preview that must be confirmed before anything is iss
   mixed Tenglish/Hinglish, in Latin, Telugu and Devanagari script.
   - Numbers in all three languages, digits, people-counting words (ఇద్దరు, ముగ్గురు) and
     English numbers written in Telugu/Hindi script (టూ, वन).
-  - Ticket words: Mahalakshmi / ladies / లేడీస్ / महिला, senior, student, full ticket.
+  - Ticket words: Mahalakshmi / ladies / లేడీస్ / महिला, senior, student, full ticket, and
+    **Half Ticket (child)**: half / child / children / pillalu / పిల్లలు / హాఫ్ / baccha / बच्चे / हाफ.
+  - Mixed orders keep each quantity: *"two full, one half, one Mahalakshmi, CBIT"*.
+  - Corrections: *"one half, no, one full"* (also వద్దు / కాదు / नहीं) replaces, never adds.
+  - "half" heard as "off" after a number is **never guessed**: the app asks "Did you mean Half Ticket?".
   - Number before or after the ticket word ("two Mahalakshmi" / "Mahalakshmi two").
 - **Stop matching across scripts:** Telugu and Hindi speech is transliterated to Latin and
   compared by a "sound key", so కోఠి = कोठी = Koti = Kothi. Stops on the selected route are
@@ -36,7 +40,13 @@ and turns it into a ticket preview that must be confirmed before anything is iss
 - **Route checks:** the destination must be on the route and ahead of the bus; "from X to Y"
   sets a different boarding stop.
 - **Confirmation before every ticket:** a receipt preview (from, destination, passenger lines,
-  total) is issued only after tapping **Print** or saying **OK / సరే / ठीक है**.
+  total) is issued only after tapping **Issue ticket** or saying **OK / సరే / ठीक है**.
+- **UPI QR for paid tickets** (optional): after a paid ticket is issued, the receipt shows a QR
+  built on the server from the server-calculated total and the configured UPI ID, plus
+  **Cash Received** and **Payment Verified** buttons. ₹0 tickets show **₹0 FREE PASS** and no QR.
+- **Transaction safety:** every ticket has a transaction id, so a double tap or a retried
+  request never creates a second ticket; a ticket awaiting payment stays on screen, unchanged,
+  while the conductor prepares the next one.
 - **Follow-up questions** instead of starting over: "Which stop?", "Which ticket type?",
   "Which one?" (for similar stops such as Uppal X Road / Uppal Depot), and "Did you mean…?"
   when speech confidence is low.
@@ -78,15 +88,19 @@ prayana-vaani/
 │   ├── phonetic.py    Telugu/Devanagari -> Latin transliteration and "sound keys"
 │   ├── data.py        stops (English/Telugu/Hindi names), routes with km, ticket types, word lists
 │   ├── fares.py       bus categories, fare rules, Mahalakshmi eligibility, build_order()
-│   ├── store.py       SQLite storage: issue, recent, cancel last, daily summary, reset
+│   ├── store.py       SQLite storage: issue (idempotent), payments, recent, cancel last, summary
+│   ├── payments.py    UPI settings check, upi:// link, payment states
+│   ├── qr.py          QR Code generator (standard library only)
 │   └── static/
-│       ├── index.html  conductor screen (4 cards + Demo & Debug drawer)
-│       ├── styles.css  mobile-first dark theme
+│       ├── index.html  conductor screen: Home / Tickets / Summary / Settings tabs
+│       ├── styles.css  mobile-first cream + yellow theme
 │       ├── app.js      push-to-talk, follow-ups, receipt, print/cancel, keypad, card tap
 │       └── flag-in.svg, flag-gb.svg   language flags (SVG; Windows can't show flag emoji)
 ├── tests/
 │   ├── test_nlu.py    parser, stops, fares, follow-ups, alternatives, commands
-│   └── test_api.py    real HTTP server: parse -> issue -> summary, validation, cancel window
+│   ├── test_api.py    real HTTP server: parse -> issue -> summary, validation, cancel window
+│   ├── test_fares.py  fare + eligibility matrix, blocked transactions never saved
+│   └── test_half_upi.py  Half Ticket, UPI link/QR, payment states, duplicate protection
 ├── Dockerfile
 ├── docker-compose.yml
 ├── .dockerignore
@@ -128,6 +142,21 @@ $env:PORT=3001; python -m app.server
 | `DB_PATH` | `data/prayana_vaani.db` | SQLite database file (folder is created automatically) |
 | `CANCEL_WINDOW_SECONDS` | `30` | How long the last ticket can be cancelled |
 | `QUIET` | `0` | `1` hides per-request log lines |
+| `UPI_VPA` | *(empty)* | UPI ID that receives payments. Empty or invalid = "UPI unavailable", cash only |
+| `UPI_PAYEE_NAME` | *(empty)* | Name shown in the passenger's UPI app (required with `UPI_VPA`) |
+| `HALF_FARE_CITY_ASSUMPTION` | `0` | `1` allows a **prototype** 50% half fare on city buses (no source) |
+
+### Setting up the UPI QR (optional)
+
+There is **no default UPI ID** and the app never uses a TGSRTC merchant account. For a demo, use
+a UPI ID **you own**, so any test payment reaches you:
+
+```powershell
+$env:UPI_VPA="yourname@okaxis"; $env:UPI_PAYEE_NAME="Prayana Vaani Demo"; python -m app.server
+```
+
+With Docker Compose put the same two lines in a `.env` file next to `docker-compose.yml`.
+The server prints `UPI QR: enabled for …` or `UPI QR: unavailable - … (cash only)` at start-up.
 
 ## Run with Docker Compose
 
@@ -153,9 +182,10 @@ Not yet tested on Docker Desktop for Windows/macOS.*
 python -m unittest discover -s tests -t .
 ```
 
-122 tests (standard-library `unittest`): the parser in all three languages and scripts, stop
-matching, fares and eligibility, route checks, follow-ups, speech alternatives, commands, and the
-HTTP API (parse → issue → summary, rejected orders, bad JSON, cancel window, reset).
+177 tests (standard-library `unittest`): the parser in all three languages and scripts, stop
+matching, fares and eligibility, Half Ticket words/fares/corrections, the UPI link and QR
+encoder, payment states, duplicate protection (double tap, simultaneous requests, failed save),
+route checks, follow-ups, speech alternatives, commands, and the HTTP API.
 
 ## How to use
 
@@ -234,6 +264,31 @@ between stops are approximate. Each receipt shows its fare basis.
 | Mahalakshmi on Deluxe, Super Luxury, Rajadhani, E-Deluxe, E-Super Luxury, Lahari | Not covered → blocked; conductor may **Charge full fare** where that fare is sourced | M2023 (scheme scope) |
 | Mahalakshmi on E-Express | **Unverified** → blocked | — |
 | Senior Pass, Student Pass | **Unverified on every category** → never issued free; conductor may **Charge full fare** | — |
+| Half Ticket (child) | Always pays a child fare (never free); age/height rules are **not** in our sources, so the conductor decides who is a child | C2019 (fare only) |
+
+### Half Ticket (child) fare
+
+| Category | Rule used | Source |
+|---|---|---|
+| Palle Velugu | 50% of full fare, rounded up to ₹1, min ₹10 (matches the Annexure A child column) | C2019 |
+| Express, Deluxe, Super Luxury | 50% of full fare, rounded up to ₹5 (e.g. ₹55 → ₹27.50 → **₹30**) | C2019 |
+| Rajadhani (AC) | 75% of full fare, rounded up to ₹10 (the circular's AC child fare) | C2019 |
+| City Ordinary, Metro Express | **No source** → Half Ticket blocked; conductor may **Charge full fare**. Optional `HALF_FARE_CITY_ASSUMPTION=1`: 50% rounded up to ₹5, labelled **PROTOTYPE ASSUMPTION** | — |
+| E-Express, E-Deluxe, E-Super Luxury, Lahari | No full fare either → blocked | — |
+
+### Payments
+
+| State | Meaning |
+|---|---|
+| `NOT_REQUIRED` | Total is ₹0 (shows **₹0 FREE PASS**, no QR, cannot be "paid") |
+| `PENDING` | Paid ticket issued, QR shown, money not yet confirmed |
+| `UPI_UNAVAILABLE` | Paid ticket issued, no valid UPI settings: collect cash |
+| `PAID_CASH` | Conductor tapped **Cash Received** |
+| `PAID_UPI` | Conductor checked their UPI app and tapped **Payment Verified** — a **manual** check, not a payment-gateway confirmation |
+
+Showing or scanning the QR never marks a ticket as paid. The link is
+`upi://pay?pa=<UPI_VPA>&pn=<UPI_PAYEE_NAME>&am=<total>.00&cu=INR&tn=Prayana Vaani <ticket no.>`,
+built on the server only; merchant details sent by the browser are ignored.
 
 The server refuses to save any order that has a blocked line, and requires `service` on every
 `POST /api/tickets` (no default category is ever chosen for you).
@@ -251,8 +306,11 @@ The server refuses to save any order that has a blocked line, and requires `serv
   college bus route kept for the demo and priced with city fares.
 - **Simulated smart card.** "Tap smart card" only pre-selects a Mahalakshmi ticket; no card is
   read or verified.
-- **No physical printer.** "Print" saves the ticket to the database and shows a ticket number;
-  nothing is printed.
+- **No physical printer.** "Issue ticket" saves the ticket to the database and shows a ticket
+  number; nothing is printed.
+- **No real payment integration.** The UPI QR is a standard `upi://pay` link; the app cannot
+  see whether money arrived. "Payment Verified" means the conductor checked their own UPI app.
+  Only one paid ticket can await payment at a time (free tickets can still be issued meanwhile).
 - **Eligibility is not verified.** The app applies category rules per bus type, but checking a
   passenger's ID, residency, age or pass is still the conductor's job.
 - **Senior and Student pass rules are not verified**, so these passengers are never issued free
@@ -269,10 +327,11 @@ The server refuses to save any order that has a blocked line, and requires `serv
 | `GET /api/health` | `{"ok": true}` |
 | `GET /api/routes` | Routes, stops, ticket types, bus categories, fare note, cancel window |
 | `POST /api/parse` | Understand `{text}` or `{alternatives:[{text,confidence}]}` for a route/stop |
-| `POST /api/tickets` | Issue tickets (server re-prices and validates) |
+| `POST /api/tickets` | Issue tickets (server re-prices and validates). Optional `txn_id` makes it idempotent; the response includes `payment` (state, amount, UPI link + QR) |
+| `POST /api/tickets/payment` | `{batch_id, action: "cash" \| "upi_verified"}` — conductor confirms payment for one ticket |
 | `GET /api/tickets` | Recent tickets |
 | `POST /api/tickets/cancel-last` | Cancel the last ticket within the window |
-| `GET /api/summary` | Today's totals by type, cash and method |
+| `GET /api/summary` | Today's totals by type and method; `cash` = fares issued, `payments` = cash received / UPI verified / pending |
 | `POST /api/reset` | Delete all demo tickets |
 
 ## AI assistance disclosure
