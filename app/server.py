@@ -1,0 +1,236 @@
+"""
+server.py - the web server (Python standard library only).
+
+  python -m app.server          -> http://localhost:3000
+
+It does two jobs:
+  1. serves the frontend files in app/static/  (index.html, app.js, ...)
+  2. answers the JSON API under /api/          (see README for the full list)
+
+Settings come from environment variables, all with safe defaults, so the app
+starts with NO .env file and NO keys:
+  PORT=3000   HOST=0.0.0.0   DB_PATH=data/prayana_vaani.db   CANCEL_WINDOW_SECONDS=30
+"""
+
+import json
+import mimetypes
+import os
+import sys
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+from app import data, nlu
+from app.store import METHODS, Store
+
+STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
+MAX_BODY_BYTES = 64 * 1024
+CONTENT_TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
+                 ".js": "application/javascript; charset=utf-8",
+                 ".svg": "image/svg+xml", ".json": "application/json", ".ico": "image/x-icon"}
+
+
+class ApiError(Exception):
+    """Raised inside a handler to send {"error": message} with a status code."""
+
+    def __init__(self, status, message):
+        super().__init__(message)
+        self.status, self.message = status, message
+
+
+# ---------------------------------------------------------------------------
+# API handlers. Each takes (app, body) and returns (status_code, json_object).
+# ---------------------------------------------------------------------------
+def api_health(app, body):
+    return 200, {"ok": True}
+
+
+def api_routes(app, body):
+    return 200, {
+        "routes": data.public_routes(),
+        "ticket_types": [{"id": t["id"], "label": t["label"], "short": t["short"],
+                          "te": t["te"], "hi": t["hi"]} for t in data.TICKET_TYPES],
+        "services": [{"id": s["id"], "label": s["label"]} for s in data.SERVICES],
+        "fare_note": data.FARE_NOTE,
+        "cancel_window_seconds": app.cancel_window,
+        "default_route": data.DEFAULT_ROUTE,
+    }
+
+
+def api_parse(app, body):
+    if not isinstance(body.get("text", ""), str) or not isinstance(body.get("alternatives", []), list):
+        raise ApiError(400, "send text (string) or alternatives (list)")
+    return 200, nlu.understand(body)
+
+
+def api_issue(app, body):
+    """Issue tickets. Prices are ALWAYS recomputed here - any price the
+    browser sends is ignored."""
+    method = body.get("method", "voice")
+    if method not in METHODS:
+        raise ApiError(400, "method must be one of: " + ", ".join(METHODS))
+    transcript = body.get("transcript")
+    if transcript is not None and not isinstance(transcript, str):
+        raise ApiError(400, "transcript must be a string")
+    try:
+        order = data.build_order(body.get("route_id"), body.get("service", "ordinary"),
+                                 body.get("from_index"), body.get("to_index"),
+                                 body.get("tickets"))
+    except ValueError as err:
+        raise ApiError(400, str(err))
+    return 201, app.store.issue(order, method, (transcript or "")[:500] or None)
+
+
+def api_recent(app, body):
+    return 200, {"recent": app.store.recent()}
+
+
+def api_cancel_last(app, body):
+    return 200, app.store.cancel_last(app.cancel_window)
+
+
+def api_summary(app, body):
+    return 200, app.store.summary()
+
+
+def api_reset(app, body):
+    app.store.reset()
+    return 200, {"ok": True}
+
+
+ROUTES = {
+    ("GET", "/api/health"): api_health,
+    ("GET", "/api/routes"): api_routes,
+    ("POST", "/api/parse"): api_parse,
+    ("POST", "/api/tickets"): api_issue,
+    ("GET", "/api/tickets"): api_recent,
+    ("POST", "/api/tickets/cancel-last"): api_cancel_last,
+    ("GET", "/api/summary"): api_summary,
+    ("POST", "/api/reset"): api_reset,
+}
+
+
+# ---------------------------------------------------------------------------
+# HTTP plumbing
+# ---------------------------------------------------------------------------
+class Handler(BaseHTTPRequestHandler):
+    server_version = "PrayanaVaani/1.0"
+
+    def do_GET(self):
+        self._dispatch("GET")
+
+    def do_POST(self):
+        self._dispatch("POST")
+
+    def _dispatch(self, method):
+        path = self.path.split("?", 1)[0].split("#", 1)[0]
+        if not path.startswith("/api/"):
+            if method == "GET":
+                return self._serve_static(path)
+            return self._send_json(405, {"error": "method not allowed"})
+
+        handler = ROUTES.get((method, path.rstrip("/") or "/"))
+        if handler is None:
+            known = any(p == path for (_, p) in ROUTES)
+            return self._send_json(405 if known else 404,
+                                   {"error": "method not allowed" if known else "not found"})
+        try:
+            body = self._read_json() if method == "POST" else {}
+            status, payload = handler(self.server.app, body)
+        except ApiError as err:
+            status, payload = err.status, {"error": err.message}
+        except Exception as err:                      # never crash the server
+            self.log_error("internal error: %r", err)
+            status, payload = 500, {"error": "internal server error"}
+        self._send_json(status, payload)
+
+    def _read_json(self):
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            raise ApiError(400, "bad Content-Length")
+        if length > MAX_BODY_BYTES:
+            raise ApiError(413, "request too large")
+        raw = self.rfile.read(length) if length else b"{}"
+        try:
+            body = json.loads(raw.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            raise ApiError(400, "invalid JSON")
+        if not isinstance(body, dict):
+            raise ApiError(400, "JSON body must be an object")
+        return body
+
+    def _send_json(self, status, payload):
+        raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(raw)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def _serve_static(self, path):
+        if path == "/":
+            path = "/index.html"
+        # Resolve the real file path and make sure it stays inside STATIC_DIR,
+        # so "/../server.py" can never be downloaded.
+        full = os.path.realpath(os.path.join(STATIC_DIR, path.lstrip("/")))
+        if not full.startswith(os.path.realpath(STATIC_DIR) + os.sep) or not os.path.isfile(full):
+            return self._send_json(404, {"error": "not found"})
+        ext = os.path.splitext(full)[1].lower()
+        ctype = CONTENT_TYPES.get(ext) or mimetypes.guess_type(full)[0] or "application/octet-stream"
+        with open(full, "rb") as f:
+            raw = f.read()
+        self.send_response(200)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(raw)))
+        self.send_header("Cache-Control", "no-cache")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def log_message(self, fmt, *args):
+        if os.environ.get("QUIET") != "1":
+            sys.stderr.write("%s %s\n" % (self.log_date_time_string(), fmt % args))
+
+
+class App:
+    """What every request needs: the database and the settings."""
+
+    def __init__(self, db_path, cancel_window):
+        self.store = Store(db_path)
+        self.cancel_window = cancel_window
+
+
+def make_server(host="0.0.0.0", port=3000, db_path="data/prayana_vaani.db", cancel_window=30):
+    server = ThreadingHTTPServer((host, port), Handler)
+    server.daemon_threads = True
+    server.app = App(db_path, cancel_window)
+    return server
+
+
+def _env_int(name, default):
+    try:
+        return int(os.environ.get(name, default))
+    except ValueError:
+        print("Ignoring bad %s=%r, using %s" % (name, os.environ.get(name), default))
+        return default
+
+
+def main():
+    port = _env_int("PORT", 3000)
+    host = os.environ.get("HOST", "0.0.0.0")
+    db_path = os.environ.get("DB_PATH", "data/prayana_vaani.db")
+    window = _env_int("CANCEL_WINDOW_SECONDS", 30)
+    server = make_server(host, port, db_path, window)
+    print("Prayana Vaani running on http://localhost:%d  (database: %s)" % (port, db_path),
+          flush=True)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nStopped.")
+    finally:
+        server.server_close()
+
+
+if __name__ == "__main__":
+    main()
