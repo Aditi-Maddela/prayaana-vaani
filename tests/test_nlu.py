@@ -6,7 +6,7 @@ import unittest
 from app import data, fares, nlu, phonetic
 
 # Handy stop positions on the default route R39 (0-based).
-ASHTALAKSHMI, KOTI, MEHDIPATNAM, LANGAR, SUN_CITY, CBIT = 0, 7, 10, 11, 12, 16
+ASHTALAKSHMI, KOTI, MEHDIPATNAM, LANGAR, SUN_CITY, APPA, NARSINGI, CBIT = 0, 7, 10, 11, 12, 15, 16, 17
 
 
 def parse(text, current=MEHDIPATNAM, **kw):
@@ -337,6 +337,41 @@ class FollowUps(unittest.TestCase):
         # The bus is AT Uppal X Road, so only Uppal Depot is still ahead -> no question.
         r = nlu.parse_text("one ladies Uppal", route_id="SEC-UPL", current_index=7)
         self.assertEqual(r["order"]["to"], "Uppal Depot")
+
+
+class CbitTerminus(unittest.TestCase):
+    """R39 must run all the way to CBIT, and CBIT must be reachable by voice."""
+
+    def test_r39_ends_appa_narsingi_cbit(self):
+        names = [data.stop_name(s) for s in data.stop_ids(data.ROUTES_BY_ID["R39"])]
+        self.assertEqual(names[APPA:], ["Appa Junction", "Narsingi", "CBIT"])
+        self.assertEqual(names.index("CBIT"), len(names) - 1)       # CBIT is the final stop
+
+    def test_cbit_reachable_from_appa_junction_and_narsingi(self):
+        for current in (APPA, NARSINGI):
+            r = parse("two ladies one full CBIT", current=current)
+            self.assertEqual((r["status"], r["order"]["to_index"]), ("ok", CBIT), current)
+        r = parse("one full CBIT", current=APPA)                      # 4 km = 2 stages
+        self.assertEqual(r["order"]["total"], 15)
+
+    def test_cbit_by_voice_in_every_script(self):
+        for text in ["CBIT", "C B I T", "సిబిఐటి", "సీబీఐటీ", "सीबीआईटी", "Gandipet", "గండిపేట",
+                     "chaitanya bharathi"]:
+            r = parse("two ladies " + text, current=APPA)
+            self.assertEqual((r["status"], r["order"]["to"]), ("ok", "CBIT"), text)
+
+    def test_narsingi_is_its_own_stop(self):
+        r = parse("one full Narsingi", current=APPA)
+        self.assertEqual(r["order"]["to"], "Narsingi")
+        self.assertEqual(parse("one full నార్సింగి", current=APPA)["order"]["to"], "Narsingi")
+
+    def test_nothing_ahead_at_the_terminus(self):
+        r = parse("one full CBIT", current=CBIT)
+        self.assertEqual((r["status"], r["reason"]), ("invalid", "not_ahead"))
+
+    def test_return_trip_starts_at_cbit(self):
+        back = data.stop_ids(data.ROUTES_BY_ID["R39-R"])
+        self.assertEqual(back[:3], ["cbit", "narsingi", "appa_junction"])
 
 
 class Commands(unittest.TestCase):

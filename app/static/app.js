@@ -166,15 +166,18 @@ function service(id = state.service) { return state.services.find((s) => s.id ==
 
 function renderRoute() {
   const r = route();
-  state.stopIndex = Math.max(0, Math.min(state.stopIndex, r.stops.length - 2));
+  const lastI = r.stops.length - 1;
+  state.stopIndex = Math.max(0, Math.min(state.stopIndex, lastI));   // can reach the terminus
   if (!r.services.includes(state.service)) state.service = r.services[0];  // only buses that run here
   const stop = stopAt(state.stopIndex);
   $("routeSelect").value = r.id;
   $("stopName").textContent = stop.name;
   $("stopLocal").textContent = state.lang === "en" ? stop.te : localName(stop);
-  $("stopCode").textContent = `STOP ${state.stopIndex + 1}/${r.stops.length} · ${stop.km} km`;
+  $("stopCode").textContent = state.stopIndex === lastI
+    ? `STOP ${lastI + 1}/${lastI + 1} · TERMINUS`
+    : `STOP ${state.stopIndex + 1}/${r.stops.length} · ${stop.km} km`;
   $("prevStop").disabled = state.stopIndex === 0;
-  $("nextStop").disabled = state.stopIndex >= r.stops.length - 2;   // last stop = terminus
+  $("nextStop").disabled = state.stopIndex >= lastI;
   $("serviceChips").replaceChildren(...r.services.map((id) => {
     const svc = service(id);
     return el("button", { type: "button", role: "radio", "aria-checked": String(id === state.service),
@@ -189,6 +192,8 @@ function renderRoute() {
 function moveStop(step) {
   state.stopIndex += step;
   renderRoute();
+  if (state.stopIndex === route().stops.length - 1)       // nothing ahead to ticket
+    setPrompt(`${stopAt(state.stopIndex).name} is the last stop. Tap ⇄ for the return trip.`, "ask");
   const rc = state.receipt;
   if (rc && !rc.printed && rc.order.from_index < state.stopIndex) clearReceipt();
 }
@@ -629,7 +634,7 @@ function renderRadar() {
   // Route ends + "you are here" label next to the green dot.
   const first = radarPoint(0), last = radarPoint(1), lastI = stops.length - 1;
   if (here !== 0) g.push(svg("text", { class: "r-label", x: first.x, y: first.y + 15, "text-anchor": "start" }, stops[0].name));
-  g.push(svg("text", { class: "r-label", x: last.x, y: last.y + 15, "text-anchor": "end" }, stops[lastI].name));
+  if (here !== lastI) g.push(svg("text", { class: "r-label", x: last.x, y: last.y + 15, "text-anchor": "end" }, stops[lastI].name));
   const anchor = hp.x < 110 ? "start" : hp.x > 250 ? "end" : "middle";
   const below = hp.y > 120;               // near the arc ends, write below the dot
   g.push(svg("text", { class: "r-label here", x: hp.x + (anchor === "start" ? -6 : anchor === "end" ? 6 : 0),

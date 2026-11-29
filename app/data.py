@@ -42,9 +42,13 @@ STOPS = {
     "kali_mandir": ("Kali Mandir", "కాళీ మందిర్", "काली मंदिर", ["kali temple", "కాళీ గుడి"]),
     "appa_junction": ("Appa Junction", "అప్పా జంక్షన్", "अप्पा जंक्शन",
                       ["appa", "appa jn", "అప్ప జంక్షన్"]),
+    # CBIT's 2025-26 route sheet: buses at Appa Junction head "toward Narsingi" to CBIT.
+    "narsingi": ("Narsingi", "నార్సింగి", "नारसिंगी", ["narsingi x road", "narsingi circle"]),
     "cbit": ("CBIT", "సీబీఐటీ", "सीबीआईटी",
              ["c b i t", "see bit", "sea bit", "c bit", "cbit college",
-              "chaitanya bharathi", "chaitanya bharati", "gandipet",
+              "chaitanya bharathi", "chaitanya bharati",
+              # Gandipet is the locality CBIT is in, not a separate stop on R39.
+              "gandipet", "గండిపేట", "गंडीपेट",
               "సిబిఐటి", "సీబీఐటి", "చైతన్య భారతి", "सी बी आई टी", "चैतन्य भारती"]),
 
     # --- Hyderabad: Koti -> Patancheru (NH-65 city corridor) ----------------
@@ -173,7 +177,7 @@ BASE_ROUTES = [
         ("dilsukhnagar", 4), ("moosarambagh", 5.5), ("malakpet", 7), ("nalgonda_x", 8),
         ("koti", 10), ("abids", 11.5), ("lakdikapul", 13), ("mehdipatnam", 16.5),
         ("langar_houz", 19), ("sun_city", 22), ("bandlaguda", 24), ("kali_mandir", 26),
-        ("appa_junction", 28), ("cbit", 32)]},
+        ("appa_junction", 28), ("narsingi", 30), ("cbit", 32)]},
     {"id": "KOTI-PTC", "kind": "city", "name": "Koti → Patancheru (NH-65)",
      "services": CITY, "stops": [
         ("koti", 0), ("nampally", 2.5), ("lakdikapul", 4), ("khairatabad", 5),

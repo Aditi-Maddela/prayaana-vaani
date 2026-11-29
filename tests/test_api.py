@@ -12,7 +12,7 @@ import urllib.request
 
 from app.server import make_server
 
-MEHDIPATNAM, CBIT = 10, 16
+MEHDIPATNAM, CBIT = 10, 17
 
 
 class ApiTest(unittest.TestCase):
@@ -65,7 +65,8 @@ class ApiTest(unittest.TestCase):
         self.assertIn("MGBS-WGL", ids)
         self.assertEqual(len(ids), 18)
         r39 = body["routes"][0]
-        self.assertEqual(len(r39["stops"]), 17)
+        self.assertEqual(len(r39["stops"]), 18)
+        self.assertEqual([s["name"] for s in r39["stops"][-3:]], ["Appa Junction", "Narsingi", "CBIT"])
         self.assertEqual(r39["stops"][MEHDIPATNAM]["name"], "Mehdipatnam")
         self.assertEqual({t["id"] for t in body["ticket_types"]},
                          {"mahalakshmi", "senior", "student", "full"})
