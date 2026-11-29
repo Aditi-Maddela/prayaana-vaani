@@ -24,7 +24,8 @@ const state = {
   receipt: null,      // { order, method, transcript, printed: {batch_id}|null, cancelled }
   pending: { tickets: null, stop: null, count: null },   // follow-up memory
   cardMode: false,
-  radarHint: null,    // short-lived radar overlay: hearing / options / invalid / pending
+  radarHint: null,
+  tab: "home",        // bottom navigation: home | tickets | summary | settings    // short-lived radar overlay: hearing / options / invalid / pending
   keypad: {},
 };
 
@@ -376,12 +377,12 @@ function setupMic() {
 
   const typing = (e) => e.target.closest("input, textarea, select, [contenteditable]");
   document.addEventListener("keydown", (e) => {
-    if (e.code !== "Space" || typing(e)) return;
+    if (e.code !== "Space" || typing(e) || state.tab !== "home") return;
     e.preventDefault();
     if (!e.repeat) onPressStart();
   });
   document.addEventListener("keyup", (e) => {
-    if (e.code !== "Space" || typing(e)) return;
+    if (e.code !== "Space" || typing(e) || state.tab !== "home") return;
     e.preventDefault();
     onPressEnd();
   });
@@ -527,7 +528,7 @@ async function priceOrder(fromIndex, toIndex, tickets, method, transcript) {
  * (/api/parse result or the saved receipt). While speaking, a stop name found
  * in the live words lights a "hearing" pin without any fare.
  */
-const RADAR = { cx: 180, cy: 160, rx: 160, ry: 120 };
+const RADAR = { cx: 180, cy: 112, rx: 160, ry: 92 };
 const SVGNS = "http://www.w3.org/2000/svg";
 
 /** Point on the arc for t = 0 (route start, left) .. 1 (route end, right). */
@@ -644,7 +645,7 @@ function renderRadar() {
   if (here !== 0) g.push(svg("text", { class: "r-label", x: first.x, y: first.y + 15, "text-anchor": "start" }, stops[0].name));
   if (here !== lastI) g.push(svg("text", { class: "r-label", x: last.x, y: last.y + 15, "text-anchor": "end" }, stops[lastI].name));
   const anchor = hp.x < 110 ? "start" : hp.x > 250 ? "end" : "middle";
-  const below = hp.y > 120;               // near the arc ends, write below the dot
+  const below = hp.y > RADAR.cy - 30;     // near the arc ends, write below the dot
   g.push(svg("text", { class: "r-label here", x: hp.x + (anchor === "start" ? -6 : anchor === "end" ? 6 : 0),
     y: below ? hp.y + 15 : hp.y - 13, "text-anchor": anchor }, "▲ " + stops[here].name));
   if (hint && hint.kind === "options") hint.indexes.forEach((i) => g.push(pin(i, "option")));
@@ -683,7 +684,7 @@ function placeBadge(target, badge) {
 
   const stage = $("radarStage"), svgEl = $("radarSvg");
   const sb = stage.getBoundingClientRect(), vb = svgEl.getBoundingClientRect();
-  const scale = vb.width / 360;
+  const scale = vb.width / 360;   // viewBox is 360 wide
   const p = target !== null ? radarPoint(stopT(target)) : { x: 180, y: 70 };
   const half = el.offsetWidth / 2, x = vb.left - sb.left + p.x * scale;
   el.style.left = Math.max(half + 4, Math.min(sb.width - half - 4, x)) + "px";
@@ -734,7 +735,7 @@ function renderReceipt() {
   $("rPrinted").classList.toggle("cancelled", rc.cancelled);
   if (rc.printed) {
     $("rBatch").textContent = rc.printed.batch_id;
-    $("rState").textContent = rc.cancelled ? "Cancelled" : "Printed ✓";
+    $("rState").textContent = rc.cancelled ? "Cancelled" : "Saved ✓";   // no physical printer
   }
   $("rActions").hidden = !!rc.printed;
   $("rAfter").hidden = !rc.printed || rc.cancelled;
@@ -844,6 +845,40 @@ async function loadRecent() {
   } catch (e) { /* drawer list is optional */ }
 }
 
+/* ====================== 7b. TABS + VOICE ORB ====================== */
+/** Bottom navigation: show one tab, hide the others. */
+function showTab(name) {
+  if (!document.getElementById("tab-" + name)) return;
+  state.tab = name;
+  document.body.dataset.tab = name;
+  document.querySelectorAll(".tab").forEach((t) => { t.hidden = t.dataset.tab !== name; });
+  document.querySelectorAll(".nav-btn").forEach((b) => {
+    if (b.dataset.go === name) b.setAttribute("aria-current", "page");
+    else b.removeAttribute("aria-current");
+  });
+  if (name === "home") renderRadar();          // badge position needs a visible layout
+  if (name === "tickets") loadRecent();
+  if (name === "summary") loadSummary();
+  window.scrollTo(0, 0);
+}
+
+/** Line-art orb behind the mic: thin wavy rings, r(θ) = R + a·sin(kθ + φ). Decorative only. */
+function buildOrb() {
+  const orb = $("orb");
+  const groups = [svg("g", {}), svg("g", { class: "rev" })];
+  for (let i = 0; i < 18; i++) {
+    const R = 62 + (i % 9) * 3.2, a = 9 + (i % 5) * 3, k = 3 + (i % 3), phase = i * 0.37;
+    let d = "";
+    for (let s = 0; s <= 120; s++) {
+      const th = (s / 120) * Math.PI * 2;
+      const r = R + a * Math.sin(k * th + phase) + 4 * Math.cos((k + 2) * th - phase);
+      d += (s ? "L" : "M") + (r * Math.cos(th)).toFixed(1) + " " + (r * Math.sin(th)).toFixed(1);
+    }
+    groups[i % 2].append(svg("path", { class: "ring", d: d + "Z" }));
+  }
+  orb.replaceChildren(...groups);
+}
+
 /* ====================== 8. DRAWER, LANGUAGE, START-UP ====================== */
 // Sample commands. "at" sets the route + current stop first, so each one works.
 const SAMPLES = [
@@ -928,28 +963,28 @@ function setupControls() {
   $("printBtn").addEventListener("click", printReceipt);
   $("discardBtn").addEventListener("click", () => runCommand("reject"));
   $("cancelLastBtn").addEventListener("click", cancelLast);
-  $("gearBtn").addEventListener("click", () => {
-    $("drawer").open = true;
-    $("drawer").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-  });
-  $("cardTap").addEventListener("click", () => setCardMode(true));
+  document.querySelectorAll(".nav-btn").forEach((b) =>
+    b.addEventListener("click", () => showTab(b.dataset.go)));
+  $("cardTap").addEventListener("click", () => { showTab("home"); setCardMode(true); });
   $("cardCancel").addEventListener("click", () => setCardMode(false));
   $("keypadGo").addEventListener("click", () => {
     const tickets = Object.fromEntries(Object.entries(state.keypad).filter(([, n]) => n > 0));
     const to = parseInt($("keypadDest").value, 10);
     if (!Object.keys(tickets).length || Number.isNaN(to)) { setPrompt("Keypad: add at least one passenger and a destination.", "error"); return; }
+    showTab("home");
     priceOrder(state.stopIndex, to, tickets, "manual", "[keypad]");
     state.keypad = {}; renderKeypad();          // fresh counters for the next passenger
   });
   $("typedForm").addEventListener("submit", (e) => {
     e.preventDefault();
     const text = $("typedInput").value.trim();
-    if (text) sendParse([{ text, confidence: 1 }], "typed");
+    if (text) { showTab("home"); sendParse([{ text, confidence: 1 }], "typed"); }
   });
   $("samples").replaceChildren(...SAMPLES.map((s) =>
     el("button", { type: "button", class: "chip", onclick: () => {
       if (s.at && (s.at[0] !== state.routeId || s.at[1] !== state.stopIndex)) changeRoute(s.at[0], s.at[1]);
       $("typedInput").value = s.text;
+      showTab("home");
       sendParse([{ text: s.text, confidence: 1 }], "typed");
     } }, s.text + (s.at ? `  · ${s.at[0]}` : ""))));
   $("resetBtn").addEventListener("click", async () => {
@@ -989,6 +1024,7 @@ async function init() {
   $("routeSelect").replaceChildren(group("city", "Hyderabad city"), group("district", "District / long distance"));
   $("fareNote").textContent = state.fareNote;
   renderKeypad();
+  buildOrb();
   setLang(state.lang);
   startupChecks();
   loadSummary(); loadRecent();
