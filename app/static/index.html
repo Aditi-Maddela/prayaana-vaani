@@ -1,5 +1,212 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>Prayana Vaani</title></head>
-<body style="background:#0F172A;color:#F8FAFC;font-family:sans-serif;padding:2rem">
-<h1>Prayana Vaani · ప్రయాణ వాణి</h1><p>Server is running. The conductor screen arrives in Phase 3.</p>
-</body></html>
+<html lang="te">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0F172A">
+  <meta name="description" content="Prayana Vaani - voice-first ticketing for TGSRTC bus conductors">
+  <title>Prayana Vaani · ప్రయాణ వాణి</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230F172A'/%3E%3Crect x='9' y='4' width='6' height='11' rx='3' fill='%2310B981'/%3E%3Cpath d='M6 11a6 6 0 0 0 12 0M12 17v3' stroke='%2310B981' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Telugu:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#mic">Skip to microphone</a>
+
+  <!-- ============ HEADER ============ -->
+  <header class="topbar">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 48 48" aria-hidden="true">
+        <path class="wave w3" d="M7 14 a20 20 0 0 0 0 20"/>
+        <path class="wave w2" d="M12 18 a12 12 0 0 0 0 12"/>
+        <path class="wave w2" d="M36 18 a12 12 0 0 1 0 12"/>
+        <path class="wave w3" d="M41 14 a20 20 0 0 1 0 20"/>
+        <rect class="mic-body" x="19" y="9" width="10" height="19" rx="5"/>
+        <path class="mic-stand" d="M15 24 a9 9 0 0 0 18 0 M24 33 v6 M19 39 h10"/>
+      </svg>
+      <div class="brand-text">
+        <h1>Prayana Vaani</h1>
+        <p class="te">ప్రయాణ వాణి</p>
+      </div>
+    </div>
+
+    <div class="lang" id="lang">
+      <button type="button" class="lang-btn" id="langBtn" aria-haspopup="listbox"
+              aria-expanded="false" aria-label="Choose language">
+        <img id="langFlag" src="flag-in.svg" alt="" width="24" height="16">
+        <span id="langName">తెలుగు</span>
+        <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <ul class="lang-menu" id="langMenu" role="listbox" aria-label="Language" hidden>
+        <li role="option" data-lang="te" tabindex="-1"><img src="flag-in.svg" alt="" width="24" height="16"><span class="te">తెలుగు</span></li>
+        <li role="option" data-lang="hi" tabindex="-1"><img src="flag-in.svg" alt="" width="24" height="16"><span class="hi">हिन्दी</span></li>
+        <li role="option" data-lang="en" tabindex="-1"><img src="flag-gb.svg" alt="" width="24" height="16"><span>English</span></li>
+      </ul>
+    </div>
+
+    <button type="button" class="icon-btn" id="gearBtn" aria-label="Open Demo and Debug tools">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+  </header>
+
+  <div class="banner" id="banner" role="alert" hidden></div>
+
+  <main class="screen">
+    <!-- ============ CARD 1: ROUTE & CURRENT STOP ============ -->
+    <section class="card route-card" aria-label="Route and current stop">
+      <div class="route-row">
+        <label class="sr-only" for="routeSelect">Route</label>
+        <select id="routeSelect" class="route-select"></select>
+        <span class="stop-code mono" id="stopCode">STOP –/–</span>
+      </div>
+      <div class="stop-row">
+        <button type="button" class="arrow" id="prevStop" aria-label="Previous stop">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+        <div class="current-stop" aria-live="polite">
+          <span class="caption">Current stop</span>
+          <strong id="stopName">…</strong>
+          <span class="local" id="stopLocal"></span>
+        </div>
+        <button type="button" class="arrow" id="nextStop" aria-label="Next stop">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+      <div class="service-toggle" role="radiogroup" aria-label="Bus service">
+        <button type="button" role="radio" data-service="ordinary" aria-checked="true">City Ordinary</button>
+        <button type="button" role="radio" data-service="metro" aria-checked="false">Metro Express <span class="mono">+₹5</span></button>
+      </div>
+    </section>
+
+    <!-- ============ CARD 2: PUSH-TO-TALK ============ -->
+    <section class="card mic-card" aria-label="Voice input">
+      <div class="card-mode" id="cardMode" hidden>
+        <span>💳 Smart card verified · Mahalakshmi</span>
+        <button type="button" class="link-btn" id="cardCancel">Cancel</button>
+      </div>
+      <button type="button" class="mic" id="mic" aria-pressed="false"
+              aria-label="Push to talk. Hold to speak, or tap once and speak. Space bar also works.">
+        <span class="mic-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/></svg>
+        </span>
+        <span class="waveform" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <span class="mic-label" id="micLabel">Hold or tap to speak</span>
+        <span class="mic-sub" id="micSub">Space bar works too</span>
+        <span class="interim" id="interim" aria-live="polite"></span>
+      </button>
+      <div class="prompt" id="prompt" aria-live="polite">
+        <span id="promptText">Say passengers and stop, e.g. “rendu Mahalakshmi oka senior CBIT ki”</span>
+      </div>
+      <div class="choices" id="choices"></div>
+    </section>
+
+    <!-- ============ CARD 3: TICKET RECEIPT ============ -->
+    <section class="card receipt-card" aria-label="Ticket receipt preview">
+      <div class="receipt" id="receipt" aria-live="polite">
+        <div class="receipt-empty" id="receiptEmpty">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>
+          <p>Your ticket preview appears here</p>
+        </div>
+        <div class="receipt-body" id="receiptBody" hidden>
+          <div class="receipt-head">
+            <span class="caption">Ticket preview</span>
+            <span class="service-tag mono" id="rService"></span>
+          </div>
+          <div class="journey">
+            <div class="from"><span class="caption">FROM</span><span id="rFrom"></span></div>
+            <div class="to"><span class="caption">DESTINATION</span>
+              <strong id="rTo"></strong><span class="local" id="rToLocal"></span></div>
+            <div class="stops-count mono" id="rStops"></div>
+          </div>
+          <ul class="lines" id="rLines"></ul>
+          <div class="total-row"><span>Total</span><strong class="mono" id="rTotal"></strong></div>
+          <div class="printed" id="rPrinted" hidden>
+            <span class="caption">TICKET NO.</span>
+            <strong class="mono" id="rBatch"></strong>
+            <span class="printed-state" id="rState">Printed ✓</span>
+          </div>
+          <div class="actions" id="rActions">
+            <button type="button" class="btn ghost" id="discardBtn">Discard</button>
+            <button type="button" class="btn primary" id="printBtn">Print <small>· say “OK”</small></button>
+          </div>
+          <div class="actions" id="rAfter" hidden>
+            <button type="button" class="btn ghost" id="cancelLastBtn">Cancel last <span class="mono" id="cancelCountdown"></span></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ CARD 4: TODAY'S SHIFT ============ -->
+    <section class="card shift-card" id="shiftCard" aria-label="Today's shift summary">
+      <div class="shift-main">
+        <div><span class="caption">Today's shift</span><strong class="mono" id="sTickets">0</strong><span class="unit">tickets</span></div>
+        <div><span class="caption">Cash</span><strong class="mono" id="sCash">₹0</strong></div>
+        <div><span class="caption">By voice</span><strong class="mono" id="sVoice">–</strong></div>
+      </div>
+      <div class="shift-types" id="sTypes"></div>
+    </section>
+
+    <!-- ============ DEMO & DEBUG DRAWER ============ -->
+    <details class="drawer" id="drawer">
+      <summary>Demo &amp; Debug <span class="hint">card tap · keypad · typed input · logs</span></summary>
+      <div class="drawer-body">
+
+        <section class="tool">
+          <h2>Smart card</h2>
+          <p class="muted">Simulates a Mahalakshmi card tap. Then just say the stop.</p>
+          <button type="button" class="btn primary" id="cardTap">💳 Tap smart card</button>
+        </section>
+
+        <section class="tool">
+          <h2>Keypad (backup)</h2>
+          <div class="keypad" id="keypad"></div>
+          <label class="field">Destination
+            <select id="keypadDest"></select>
+          </label>
+          <button type="button" class="btn primary" id="keypadGo">Show receipt</button>
+        </section>
+
+        <section class="tool">
+          <h2>Type instead of speaking</h2>
+          <form id="typedForm" class="typed">
+            <label class="sr-only" for="typedInput">Command text</label>
+            <input id="typedInput" type="text" autocomplete="off" placeholder="two ladies one senior CBIT">
+            <button type="submit" class="btn primary">Send</button>
+          </form>
+          <div class="chips" id="samples" aria-label="Sample voice commands"></div>
+        </section>
+
+        <section class="tool">
+          <h2>Recent tickets</h2>
+          <ul class="recent" id="recent"><li class="muted">No tickets yet</li></ul>
+        </section>
+
+        <section class="tool">
+          <h2>How to use</h2>
+          <ol class="steps">
+            <li>Set the route and the current stop with the arrows.</li>
+            <li>Hold the mic (or tap once, or hold Space) and say passengers + stop: <em>“two Mahalakshmi one senior CBIT”</em>.</li>
+            <li>Check the receipt, then say <em>“OK”</em> / <em>“సరే”</em> / <em>“ठीक है”</em> or tap Print.</li>
+            <li>Say <em>“cancel last”</em> within 30 s to undo, or <em>“lekka”</em> for today's summary.</li>
+          </ol>
+        </section>
+
+        <section class="tool">
+          <h2>What the app heard and understood</h2>
+          <pre class="debug mono" id="debug">Nothing yet.</pre>
+        </section>
+
+        <section class="tool">
+          <h2>Reset</h2>
+          <p class="muted" id="fareNote"></p>
+          <button type="button" class="btn danger" id="resetBtn">Delete all of today's demo tickets</button>
+        </section>
+      </div>
+    </details>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
