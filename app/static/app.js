@@ -384,13 +384,14 @@ function setupMic() {
   mic.addEventListener("keyup", (e) => { if (e.key === "Enter") { e.preventDefault(); onPressEnd(); } });
 
   const typing = (e) => e.target.closest("input, textarea, select, [contenteditable]");
+  const dialogOpen = () => !!document.querySelector("dialog[open]");
   document.addEventListener("keydown", (e) => {
-    if (e.code !== "Space" || typing(e) || state.tab !== "home") return;
+    if (e.code !== "Space" || typing(e) || state.tab !== "home" || dialogOpen()) return;
     e.preventDefault();
     if (!e.repeat) onPressStart();
   });
   document.addEventListener("keyup", (e) => {
-    if (e.code !== "Space" || typing(e) || state.tab !== "home") return;
+    if (e.code !== "Space" || typing(e) || state.tab !== "home" || dialogOpen()) return;
     e.preventDefault();
     onPressEnd();
   });
@@ -1072,6 +1073,14 @@ function setupControls() {
   $("prevStop").addEventListener("click", () => moveStop(-1));
   $("nextStop").addEventListener("click", () => moveStop(1));
   $("reverseBtn").addEventListener("click", reverseRoute);
+  // Impact & metrics: a native <dialog> (Esc closes it; focus returns to the button).
+  const impact = $("impactDialog");
+  $("impactBtn").addEventListener("click", () => { if (!impact.open) impact.showModal(); });
+  $("impactClose").addEventListener("click", () => impact.close());
+  impact.addEventListener("click", (e) => {                     // tap on the dimmed backdrop
+    const r = impact.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) impact.close();
+  });
   $("chargeFullBtn").addEventListener("click", chargeFullFare);
   $("cashBtn").addEventListener("click", () => payAction("cash"));
   $("upiBtn").addEventListener("click", () => payAction("upi_verified"));

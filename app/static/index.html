@@ -45,7 +45,74 @@
         <li role="option" data-lang="en" tabindex="-1"><img src="flag-gb.svg" alt="" width="24" height="16"><span>English</span></li>
       </ul>
     </div>
+
+    <button type="button" class="impact-btn" id="impactBtn" aria-haspopup="dialog"
+            aria-controls="impactDialog" aria-label="Impact and metrics">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>
+    </button>
   </header>
+
+  <!-- ============ IMPACT & METRICS (opened from the header; not part of the POS screen) ============ -->
+  <dialog class="impact" id="impactDialog" aria-labelledby="impactTitle">
+    <div class="impact-head">
+      <h2 id="impactTitle">Impact &amp; metrics</h2>
+      <button type="button" class="impact-close" id="impactClose" aria-label="Close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <p class="impact-legend">
+      <span class="tag rep">Reported</span> published figure
+      <span class="tag est">Estimate</span> our estimate
+      <span class="tag tgt">Target</span> pilot goal, not yet measured
+    </p>
+
+    <section>
+      <h3>Success metrics</h3>
+      <div class="metric-grid">
+        <div class="metric"><span class="tag tgt">Target</span><strong>&gt;30%</strong>
+          <span>faster ticket issuance — ~12–15 s keypad → ~3–4 s voice (both estimates)</span></div>
+        <div class="metric"><span class="tag tgt">Target</span><strong>≥90%</strong>
+          <span>first-try voice confirmation across Telugu, Hindi, English &amp; Tenglish</span></div>
+        <div class="metric"><span class="tag tgt">Target</span><strong>≥70%</strong>
+          <span>of tickets issued by voice, not keypad (tracked as “By voice” in Summary)</span></div>
+      </div>
+    </section>
+
+    <section>
+      <h3>Scale of the problem</h3>
+      <ul class="facts">
+        <li><strong>55–62 lakh</strong> daily TGSRTC passengers <span class="tag rep">Reported</span></li>
+        <li><strong>9,000+</strong> buses across Telangana <span class="tag rep">Reported</span></li>
+        <li><strong>~30–35 lakh</strong> women ride free daily under Mahalakshmi — each still needs a ₹0 zero ticket for state reimbursement <span class="tag rep">Reported</span></li>
+        <li><strong>290+ crore</strong> zero tickets issued so far <span class="tag rep">Reported</span></li>
+        <li><strong>800–1,500+</strong> tickets per conductor shift on busy routes, 2,000+ in festival rushes <span class="tag est">Estimate</span>
+          <small>Not verified. Fleet-wide average ≈ 300–350 per shift.</small></li>
+        <li>Replicable: Andhra Pradesh <strong>Stree Shakti</strong>, Karnataka <strong>Shakti</strong> <span class="tag rep">Reported</span></li>
+      </ul>
+    </section>
+
+    <section>
+      <h3>What slow ticketing costs <small>expected effects, not measured</small></h3>
+      <ul class="facts">
+        <li>Short-hop paid fares go uncollected when the conductor can't keep up in a crowd.</li>
+        <li>₹0 Mahalakshmi tickets not issued in a rush are never reimbursed.</li>
+        <li>Longer dwell time at busy stops burns fuel and delays trips.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h3>Why existing tools fall short</h3>
+      <ul class="facts">
+        <li><strong>Keypad ETIMs:</strong> slow, two-handed menu scrolling in a moving, noisy bus.</li>
+        <li><strong>Passenger QR / mobile apps:</strong> leave out elderly, rural and non-smartphone riders.</li>
+        <li><strong>NCMC tap cards:</strong> the conductor still picks the destination stage by hand.</li>
+        <li class="ours"><strong>Prayana Vaani:</strong> one spoken sentence · card tap + speak the stop · automatic UPI QR for paid tickets · conductor confirms every ticket.</li>
+      </ul>
+    </section>
+
+    <p class="impact-foot">Prototype — not connected to any TGSRTC system. Figures and sources:
+      <a href="https://github.com/Aditi-Maddela/prayana-vaani/blob/ccr-c57f6633-luholw/PROJECT_SPEC.md" target="_blank" rel="noopener">PROJECT_SPEC.md</a>.</p>
+  </dialog>
 
   <div class="banner" id="banner" role="alert" hidden></div>
 

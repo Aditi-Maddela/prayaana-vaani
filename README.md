@@ -11,13 +11,40 @@ Built for the Scaler × Wispr Flow **"India Runs on Voice"** hackathon.
 
 ---
 
-## The problem
+## Problem & impact
 
+Full analysis with sources: **[PROJECT_SPEC.md](PROJECT_SPEC.md)**. The same summary is in the app
+under the **Impact** button in the header. Labels: **[Reported]** = published figure,
+**[Estimate]** = our estimate, **[Target]** = pilot goal, not yet measured.
+
+**The problem.** Conductors issue every ticket on keypad machines in crowded, noisy, moving buses.
 Under Telangana's **Mahalakshmi** scheme, women, girls and transgender persons travel free on
 Palle Velugu, Express, City Ordinary and Metro Express buses — but every one of them still needs
-a zero-fare ticket. Conductors also issue pass tickets and paid tickets, in crowded, noisy,
-moving buses. Picking ticket type, passenger count and stop through menus on a handheld
-machine is slow and error-prone.
+a **₹0 zero ticket**, which the state uses to reimburse TGSRTC.
+
+**Scale.**
+- **55–62 lakh** daily passengers on **9,000+** TGSRTC buses [Reported].
+- **~30–35 lakh** women travel free every day; **290+ crore** zero tickets issued so far [Reported].
+- **800–1,500+** tickets per conductor shift on busy routes, 2,000+ in festival rushes [Estimate,
+  not verified; the fleet-wide average works out to roughly 300–350 per shift].
+- Replicable: Andhra Pradesh **Stree Shakti** and Karnataka **Shakti** run similar schemes [Reported].
+
+**Cost of slow ticketing** (expected effects, not measured): uncollected short-hop fares in
+crowded buses; unissued ₹0 tickets that are never reimbursed; longer dwell times that burn fuel
+and delay trips.
+
+**Why existing solutions fall short.** Keypad ETIMs need slow two-handed menu scrolling;
+passenger QR/mobile apps leave out elderly, rural and non-smartphone riders; NCMC tap cards still
+need the conductor to pick the destination stage. Prayana Vaani: one spoken sentence, **card tap +
+speak the stop**, and an automatic **UPI QR** for paid tickets.
+
+**Success metrics — targets for a pilot, not yet measured:**
+
+| Metric | Target |
+|---|---|
+| Ticket issuance time | **>30% faster** (~12–15 s keypad → ~3–4 s voice, both estimates) |
+| First-try voice confirmation | **≥90%** across Telugu, Hindi, English and Tenglish |
+| Conductor voice adoption | **≥70%** of tickets by voice (already shown as "By voice" in Today's Shift) |
 
 Prayana Vaani lets the conductor say the whole order in **Telugu, Hindi, English or a mix**
 and turns it into a ticket preview that must be confirmed before anything is issued.
@@ -105,7 +132,8 @@ prayana-vaani/
 ├── docker-compose.yml
 ├── .dockerignore
 ├── .env.example
-└── README.md
+├── README.md
+└── PROJECT_SPEC.md   problem, impact, success metrics and sources
 ```
 
 ## Prerequisites
