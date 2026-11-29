@@ -1,14 +1,17 @@
 /* Prayana Vaani - conductor POS screen. Mobile first, dark theme. */
 :root {
-  --bg: #0F172A;
-  --card: #1E293B;
-  --card-2: #273449;
-  --line: #334155;
+  --bg: #080614;           /* deep midnight indigo */
+  --card: #110E22;
+  --card-2: #1B1734;
+  --line: #2A2450;
   --text: #F8FAFC;
-  --muted: #94A3B8;
+  --muted: #9C96C2;
   --emerald: #10B981;      /* actions + valid tickets */
   --emerald-dim: rgba(16, 185, 129, .14);
-  --coral: #EF4444;        /* ONLY while recording */
+  --violet: #8B5CF6;       /* voice: recording halo, route radar */
+  --violet-soft: #C4B5FD;
+  --violet-glow: rgba(139, 92, 246, .28);
+  --coral: #EF4444;        /* errors only */
   --amber: #F59E0B;        /* warnings / questions */
   --radius: 20px;
   --ui: "Plus Jakarta Sans", "Noto Sans Telugu", "Noto Sans Devanagari", system-ui, sans-serif;
@@ -27,7 +30,7 @@ body {
 .hi, :lang(hi) { font-family: "Noto Sans Devanagari", var(--ui); }
 .mono { font-family: var(--mono); }
 .muted { color: var(--muted); }
-.caption { display: block; font-size: 11px; font-weight: 700; letter-spacing: .08em;
+.caption { display: block; font-family: var(--mono); font-size: 10.5px; font-weight: 600; letter-spacing: .14em;
   text-transform: uppercase; color: var(--muted); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .skip { position: absolute; left: -999px; top: 8px; background: var(--emerald); color: #04120c; padding: 8px 12px; border-radius: 8px; z-index: 10; }
@@ -51,7 +54,7 @@ svg { stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; 
 .logo .mic-stand { stroke-width: 3; }
 .logo .wave { stroke-width: 3; animation: flow 2.4s ease-in-out infinite; }
 .logo .w3 { animation-delay: .4s; }
-body.recording .logo { color: var(--coral); }
+body.recording .logo { color: var(--violet); }
 body.recording .logo .wave { animation-duration: .8s; }
 @keyframes flow { 0%, 100% { opacity: .15; } 50% { opacity: 1; } }
 
@@ -102,7 +105,7 @@ body.recording .logo .wave { animation-duration: .8s; }
 .arrow:disabled { opacity: .3; cursor: default; }
 .arrow:not(:disabled):active { background: var(--emerald-dim); }
 .current-stop { flex: 1; min-width: 0; text-align: center; }
-.current-stop strong { display: block; font-size: 24px; font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
+.current-stop strong { display: block; font-size: 22px; font-weight: 800; line-height: 1.15; text-transform: uppercase; letter-spacing: .01em; overflow-wrap: anywhere; }
 .local { display: block; color: var(--muted); font-size: 14px; min-height: 1.2em; }
 .service-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px; background: var(--bg); border-radius: 14px; }
 .service-chips button { flex: 1 1 auto; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font-weight: 600; font-size: 14px; }
@@ -136,11 +139,14 @@ body.recording .logo .wave { animation-duration: .8s; }
 .waveform i:nth-child(4) { animation-delay: .3s; } .waveform i:nth-child(5) { animation-delay: .2s; }
 .waveform i:nth-child(6) { animation-delay: .1s; } .waveform i:nth-child(7) { animation-delay: 0s; }
 @keyframes wave { 0%, 100% { height: 12px; } 50% { height: 50px; } }
-.mic.recording { background: var(--coral); color: #fff; box-shadow: 0 0 0 0 rgba(239,68,68,.6); animation: ring 1.4s ease-out infinite; }
+.mic.recording { background: radial-gradient(120% 120% at 50% 0%, #9F7AFA 0%, #6D28D9 100%); color: #fff; animation: halo 1.4s ease-out infinite; }
 .mic.recording .mic-icon { display: none; }
 .mic.recording .waveform { display: flex; }
 .mic.busy { filter: saturate(.6) brightness(.9); }
-@keyframes ring { 0% { box-shadow: 0 0 0 0 rgba(239,68,68,.55); } 100% { box-shadow: 0 0 0 18px rgba(239,68,68,0); } }
+@keyframes halo {
+  0%   { box-shadow: 0 0 0 0 rgba(139,92,246,.7), 0 0 44px rgba(139,92,246,.55); }
+  100% { box-shadow: 0 0 0 22px rgba(139,92,246,0), 0 0 44px rgba(139,92,246,.55); }
+}
 
 .card-mode { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; padding: 8px 12px; border-radius: 12px; background: var(--emerald-dim); color: var(--emerald); font-weight: 700; font-size: 14px; }
 .link-btn { min-height: 44px; padding: 0 8px; border: 0; background: none; color: var(--text); text-decoration: underline; }
@@ -161,7 +167,7 @@ body.recording .logo .wave { animation-duration: .8s; }
 .journey { margin: 10px 0 12px; display: grid; gap: 8px; }
 .from span:last-child { font-weight: 600; }
 .to { padding: 12px 14px; border-radius: 16px; background: var(--emerald-dim); border: 1px solid rgba(16,185,129,.45); }
-.to strong { display: block; font-size: 30px; font-weight: 800; color: var(--emerald); line-height: 1.1; overflow-wrap: anywhere; }
+.to strong { display: block; font-size: 28px; font-weight: 800; color: var(--emerald); line-height: 1.1; text-transform: uppercase; overflow-wrap: anywhere; }
 .stops-count { font-size: 12px; color: var(--muted); }
 .lines { list-style: none; margin: 0; padding: 0; border-top: 1px dashed var(--line); }
 .lines li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px dashed var(--line); }
@@ -171,7 +177,7 @@ body.recording .logo .wave { animation-duration: .8s; }
 .line-fare { font-family: var(--mono); text-align: right; }
 .line-fare small { display: block; color: var(--muted); font-size: 11px; }
 .total-row { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 0 4px; font-weight: 700; }
-.total-row strong { font-size: 28px; }
+.total-row strong { font-family: var(--ui); font-size: 28px; font-weight: 800; }
 .printed { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: var(--card-2); }
 .printed strong { font-size: 18px; }
 .printed-state { margin-left: auto; color: var(--emerald); font-weight: 700; }
@@ -225,6 +231,60 @@ body.recording .logo .wave { animation-duration: .8s; }
 .steps { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; }
 .debug { margin: 0; max-height: 320px; overflow: auto; padding: 12px; border-radius: 12px; background: var(--bg); font-size: 12px; white-space: pre-wrap; word-break: break-word; }
 
+/* ---------- Live Voice Route Radar ---------- */
+.voice-stage { position: relative; overflow: hidden; isolation: isolate; }
+.voice-stage::before {
+  content: ""; position: absolute; z-index: -1; pointer-events: none;
+  left: -20%; right: -20%; top: -10%; height: 90%;
+  background: radial-gradient(closest-side, var(--violet-glow), transparent 75%);
+  opacity: .45; transition: opacity .35s;
+}
+body.recording .voice-stage::before { opacity: 1; animation: ambient 2.4s ease-in-out infinite; }
+@keyframes ambient { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+.radar-head { display: flex; justify-content: space-between; gap: 8px; font-family: var(--mono);
+  font-size: 10.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.radar-state { color: var(--violet-soft); white-space: nowrap; }
+.radar-state.is-live { color: #fff; text-shadow: 0 0 10px var(--violet); }
+.radar-state.is-ok { color: var(--emerald); }
+.radar-state.is-warn { color: #FDE68A; }
+.radar-stage { position: relative; margin: 4px 0 10px; padding-top: 40px; }
+#radarSvg { display: block; width: 100%; height: auto; overflow: visible; stroke: none; stroke-width: 0; } /* undo the icon stroke */
+.r-track { fill: none; stroke: rgba(196,181,253,.42); stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: .1 7; }
+.r-trip { fill: none; stroke: var(--violet); stroke-width: 3; stroke-linecap: round;
+  filter: drop-shadow(0 0 5px rgba(139,92,246,.95)); }
+.r-stop { fill: #6C5FA6; }
+.r-stop.passed { fill: #2E2852; }
+.r-stop.ahead { fill: #B9A6FB; filter: drop-shadow(0 0 3px rgba(167,139,250,.85)); }
+.r-here .dot { fill: var(--emerald); filter: drop-shadow(0 0 5px rgba(16,185,129,.9)); }
+.r-here .ring { fill: none; stroke: var(--emerald); stroke-width: 1.5; opacity: .6; }
+.r-label { font-family: var(--mono); font-size: 8.5px; font-weight: 600; letter-spacing: .14em; fill: var(--muted); text-transform: uppercase; }
+.r-label.here { fill: var(--emerald); }
+.r-pin .halo { fill: rgba(139,92,246,.22); stroke: rgba(196,181,253,.65); stroke-width: 1;
+  transform-box: fill-box; transform-origin: center; animation: pinpulse 1.6s ease-out infinite; }
+.r-pin .ring { fill: none; stroke: var(--violet-soft); stroke-width: 2; }
+.r-pin .core { fill: #fff; filter: drop-shadow(0 0 6px var(--violet)); }
+.r-pin.hearing .halo { animation-duration: .9s; }
+.r-pin.hearing .core { fill: var(--violet-soft); }
+.r-pin.option .ring, .r-pin.option .halo { stroke: var(--amber); }
+.r-pin.option .halo { fill: rgba(245,158,11,.18); }
+.r-pin.option .core { fill: #FDE68A; filter: drop-shadow(0 0 5px var(--amber)); }
+.r-pin.warn .core { fill: #FDE68A; }
+.r-pin.done .halo { animation: none; opacity: .5; }
+@keyframes pinpulse { 0% { transform: scale(.6); opacity: 1; } 100% { transform: scale(1.6); opacity: 0; } }
+.radar-badge {
+  position: absolute; left: 50%; top: 0; transform: translate(-50%, calc(-100% - 16px));
+  max-width: 88%; padding: 7px 12px; border-radius: 12px; text-align: center; pointer-events: none;
+  background: rgba(14, 10, 32, .72); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  border: 1px solid rgba(139,92,246,.6); box-shadow: 0 0 26px rgba(139,92,246,.38), inset 0 1px 0 rgba(255,255,255,.06);
+}
+.radar-badge b { display: block; font-weight: 800; font-size: 14px; letter-spacing: .02em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.radar-badge .fare { color: var(--violet-soft); }
+.radar-badge.free .fare { color: var(--emerald); }
+.radar-badge small { display: block; margin-top: 1px; font-family: "Noto Sans Telugu", "Noto Sans Devanagari", var(--ui); font-size: 12px; color: var(--muted); }
+.radar-badge .tag { display: block; font-family: var(--mono); font-size: 9px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--violet-soft); }
+.radar-badge.warn { border-color: rgba(245,158,11,.75); box-shadow: 0 0 22px rgba(245,158,11,.3); }
+.radar-badge.warn .tag, .radar-badge.warn .fare { color: #FDE68A; }
+
 @media (min-width: 720px) {
   .screen { padding-top: 20px; }
 }
@@ -232,4 +292,11 @@ body.recording .logo .wave { animation-duration: .8s; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .waveform i { height: 30px; }
+}
+
+.stop-code { letter-spacing: .14em; text-transform: uppercase; }
+.current-stop .stop-code { max-width: 100%; padding: 4px 8px; font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 380px) {
+  .arrow { width: 52px; height: 52px; }
+  .stop-row { gap: 6px; }
 }

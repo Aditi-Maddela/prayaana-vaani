@@ -24,6 +24,7 @@ const state = {
   receipt: null,      // { order, method, transcript, printed: {batch_id}|null, cancelled }
   pending: { tickets: null, stop: null, count: null },   // follow-up memory
   cardMode: false,
+  radarHint: null,    // short-lived radar overlay: hearing / options / invalid / pending
   keypad: {},
 };
 
@@ -182,6 +183,7 @@ function renderRoute() {
       el("span", { class: "free-tag" }, svc.free_ok ? "Mahalakshmi free" : "All pay"));
   }));
   renderKeypadDest();
+  renderRadar();
   saveSettings();
 }
 function moveStop(step) {
@@ -191,7 +193,7 @@ function moveStop(step) {
   if (rc && !rc.printed && rc.order.from_index < state.stopIndex) clearReceipt();
 }
 function changeRoute(id, stopIndex = 0) {
-  state.routeId = id; state.stopIndex = stopIndex;
+  state.routeId = id; state.stopIndex = stopIndex; state.radarHint = null;
   clearPending(); clearReceipt(); renderRoute();
 }
 /** Return trip: same corridor, opposite direction; stay at the same physical stop. */
@@ -240,7 +242,9 @@ function startListening(mode) {
       else s.interim += r[0].transcript;
     }
     s.heardAt = Date.now();
-    $("interim").textContent = (s.finals.map((f) => f[0].text).join(" ") + " " + s.interim).trim();
+    const live = (s.finals.map((f) => f[0].text).join(" ") + " " + s.interim).trim();
+    $("interim").textContent = live;
+    radarHearing(live);
     if (s.mode === "tap") armSilenceTimer(SILENCE_MS);
   };
   rec.onerror = (e) => { if (session && session.rec === rec) session.error = e.error; };
@@ -256,6 +260,8 @@ function startListening(mode) {
   $("micLabel").textContent = t("listening");
   $("micSub").textContent = mode === "tap" ? "Tap again to stop" : "Release to send";
   $("interim").textContent = "";
+  state.radarHint = null;
+  renderRadar();
 }
 
 function armSilenceTimer(ms) {
@@ -313,8 +319,11 @@ function finishListening(rec) {
     };
     if (s.error && errors[s.error]) setPrompt(errors[s.error], "error");
     else if (s.error !== "aborted") { setPrompt(t("no_speech"), "error"); }
+    state.radarHint = null;
+    renderRadar();
     return;
   }
+  renderRadar();
   sendParse(alts, "voice");
 }
 
@@ -400,6 +409,7 @@ async function sendParse(alternatives, source) {
 
 function handleParse(res, heardText, source) {
   setChoices([]);
+  radarFromParse(res);
   const heard = `“${heardText}”`;
   switch (res.status) {
     case "ok": {
@@ -501,15 +511,183 @@ async function priceOrder(fromIndex, toIndex, tickets, method, transcript) {
   } catch (e) { setPrompt(e.message, "error"); }
 }
 
+/* ====================== 6b. LIVE VOICE ROUTE RADAR ======================
+ * The selected route drawn as a dotted arc, one dot per stop, placed by km.
+ * Purely visual: the CONFIRMED pin + fare come only from the server
+ * (/api/parse result or the saved receipt). While speaking, a stop name found
+ * in the live words lights a "hearing" pin without any fare.
+ */
+const RADAR = { cx: 180, cy: 160, rx: 160, ry: 120 };
+const SVGNS = "http://www.w3.org/2000/svg";
+
+/** Point on the arc for t = 0 (route start, left) .. 1 (route end, right). */
+function radarPoint(t) {
+  const a = Math.PI * (1 - t);
+  return { x: RADAR.cx + RADAR.rx * Math.cos(a), y: RADAR.cy - RADAR.ry * Math.sin(a) };
+}
+function stopT(i) {
+  const stops = route().stops, total = stops[stops.length - 1].km || 1;
+  return stops[i].km / total;
+}
+function arcPath(t0, t1) {
+  const pts = [];
+  for (let k = 0; k <= 48; k++) pts.push(radarPoint(t0 + (t1 - t0) * k / 48));
+  return "M" + pts.map((p) => p.x.toFixed(1) + " " + p.y.toFixed(1)).join(" L");
+}
+function svg(tag, attrs, ...kids) {
+  const n = document.createElementNS(SVGNS, tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+  kids.forEach((k) => n.append(k));
+  return n;
+}
+function pin(i, kind) {
+  const p = radarPoint(stopT(i));
+  return svg("g", { class: "r-pin " + kind },
+    svg("circle", { class: "halo", cx: p.x, cy: p.y, r: 15 }),
+    svg("circle", { class: "ring", cx: p.x, cy: p.y, r: 8 }),
+    svg("circle", { class: "core", cx: p.x, cy: p.y, r: 4 }));
+}
+
+/** Loose, deterministic match of live words against stop names ahead (any script). */
+const squash = (s) => (s || "").toLowerCase().normalize("NFKC").replace(/[\s.,!?'"\-​-‍़]/g, "");
+function guessStopAhead(text) {
+  const heard = squash(text);
+  let best = null;
+  route().stops.forEach((s, i) => {
+    if (i <= state.stopIndex) return;
+    for (const name of [s.name, s.te, s.hi]) {
+      const k = squash(name);
+      if (k.length >= 3 && heard.includes(k) && (!best || k.length > best.len)) best = { index: i, len: k.length };
+    }
+  });
+  return best ? best.index : null;
+}
+function radarHearing(text) {
+  const i = guessStopAhead(text);
+  state.radarHint = i === null ? null : { kind: "hearing", index: i };
+  renderRadar();
+}
+
+function radarFromParse(res) {
+  const stops = route().stops;
+  const find = (name) => stops.findIndex((s) => s.name === name);
+  if (res.status === "ambiguous") {
+    state.radarHint = { kind: "options", indexes: res.options.map((o) => stops.findIndex((s) => s.id === o.id)).filter((i) => i >= 0) };
+  } else if (res.status === "invalid" && res.stop) {
+    const i = find(res.stop);
+    state.radarHint = { kind: "invalid", index: i >= 0 ? i : null, name: res.stop, reason: res.reason };
+  } else if (res.status === "need_type" && res.stop && res.stop.index !== null) {
+    state.radarHint = { kind: "pending", index: res.stop.index };
+  } else if (res.status !== "ok") {
+    state.radarHint = null;           // "ok" is drawn from the receipt itself
+  }
+  renderRadar();
+}
+
+function renderRadar() {
+  if (!state.routes.length) return;
+  const r = route(), stops = r.stops, here = state.stopIndex;
+  const rc = state.receipt, hint = state.radarHint;
+  const total = stops[stops.length - 1].km;
+  $("radarRoute").textContent = `${r.id} · ${stops.length} stops · ${total} km`;
+
+  // What to highlight: a short-lived hint wins over the receipt.
+  let target = null, kind = "", badge = null;
+  if (hint && hint.kind === "hearing") {
+    target = hint.index; kind = "hearing";
+    badge = { title: stops[target].name, fare: "…", tag: "hearing" };
+  } else if (hint && hint.kind === "pending") {
+    target = hint.index; kind = "hearing";
+    badge = { title: stops[target].name, fare: "?", tag: "which ticket type?" };
+  } else if (hint && hint.kind === "invalid") {
+    target = hint.index; kind = "warn";
+    const why = { not_on_route: "not on this route", not_ahead: "behind the bus", boarding_passed: "already passed" }[hint.reason] || "check";
+    badge = { title: hint.name, fare: "", tag: why, warn: true, center: target === null };
+  } else if (rc) {
+    const o = rc.order;
+    target = o.to_index;
+    kind = rc.printed ? "done" : o.printable === false ? "warn" : "";
+    const free = o.total === 0 && o.printable !== false;
+    badge = {
+      title: o.to, fare: free ? "₹0 FREE" : "₹" + o.total, free,
+      tag: rc.cancelled ? "cancelled" : rc.printed ? "printed · " + rc.printed.batch_id : o.printable === false ? "free ticket not valid" : "say OK to print",
+      warn: o.printable === false || rc.cancelled,
+    };
+  }
+
+  const g = [svg("path", { class: "r-track", d: arcPath(0, 1) })];
+  if (target !== null && target > here && kind !== "warn")
+    g.push(svg("path", { class: "r-trip", d: arcPath(stopT(here), stopT(target)) }));
+  stops.forEach((s, i) => {
+    const p = radarPoint(stopT(i));
+    g.push(svg("circle", { class: "r-stop " + (i < here ? "passed" : i > here ? "ahead" : ""), cx: p.x, cy: p.y, r: 3.2 }));
+  });
+  const hp = radarPoint(stopT(here));
+  g.push(svg("g", { class: "r-here" },
+    svg("circle", { class: "ring", cx: hp.x, cy: hp.y, r: 8 }),
+    svg("circle", { class: "dot", cx: hp.x, cy: hp.y, r: 4.5 })));
+  // Route ends + "you are here" label next to the green dot.
+  const first = radarPoint(0), last = radarPoint(1), lastI = stops.length - 1;
+  if (here !== 0) g.push(svg("text", { class: "r-label", x: first.x, y: first.y + 15, "text-anchor": "start" }, stops[0].name));
+  g.push(svg("text", { class: "r-label", x: last.x, y: last.y + 15, "text-anchor": "end" }, stops[lastI].name));
+  const anchor = hp.x < 110 ? "start" : hp.x > 250 ? "end" : "middle";
+  const below = hp.y > 120;               // near the arc ends, write below the dot
+  g.push(svg("text", { class: "r-label here", x: hp.x + (anchor === "start" ? -6 : anchor === "end" ? 6 : 0),
+    y: below ? hp.y + 15 : hp.y - 13, "text-anchor": anchor }, "▲ " + stops[here].name));
+  if (hint && hint.kind === "options") hint.indexes.forEach((i) => g.push(pin(i, "option")));
+  if (target !== null) g.push(pin(target, kind));
+  $("radarSvg").replaceChildren(...g);
+
+  // State label in the radar header.
+  const st = $("radarState");
+  const listening = document.body.classList.contains("recording");
+  const label = listening ? (kind === "hearing" ? "● hearing" : "● listening")
+    : hint && hint.kind === "options" ? "which one?"
+    : badge && badge.warn ? "check" : rc && rc.printed ? "printed" : rc ? "confirm" : "ready";
+  st.textContent = label;
+  st.className = "radar-state" + (listening ? " is-live" : badge && badge.warn ? " is-warn" : rc ? " is-ok" : "");
+
+  placeBadge(target, badge);
+}
+
+/** Dark-glass badge above the pin, kept inside the card. */
+function placeBadge(target, badge) {
+  const el = $("radarBadge");
+  if (!badge) { el.hidden = true; $("radarLive").textContent = ""; return; }
+  const sub = target !== null ? localName(route().stops[target], state.lang === "en" ? "te" : state.lang) : "";
+  el.replaceChildren(
+    Object.assign(document.createElement("span"), { className: "tag", textContent: badge.tag }),
+    (() => {
+      const b = document.createElement("b");
+      b.append(badge.title.toUpperCase());
+      if (badge.fare) b.append(" · ", Object.assign(document.createElement("span"), { className: "fare", textContent: badge.fare }));
+      return b;
+    })(),
+    ...(sub ? [Object.assign(document.createElement("small"), { textContent: sub })] : []));
+  el.className = "radar-badge" + (badge.warn ? " warn" : "") + (badge.free ? " free" : "");
+  el.hidden = false;
+  $("radarLive").textContent = `${badge.title} ${badge.fare || ""} ${badge.tag}`.trim();
+
+  const stage = $("radarStage"), svgEl = $("radarSvg");
+  const sb = stage.getBoundingClientRect(), vb = svgEl.getBoundingClientRect();
+  const scale = vb.width / 360;
+  const p = target !== null ? radarPoint(stopT(target)) : { x: 180, y: 70 };
+  const half = el.offsetWidth / 2, x = vb.left - sb.left + p.x * scale;
+  el.style.left = Math.max(half + 4, Math.min(sb.width - half - 4, x)) + "px";
+  el.style.top = (vb.top - sb.top + p.y * scale) + "px";
+}
+window.addEventListener("resize", () => { if (state.routes.length) renderRadar(); });
+
 /* ====================== 7. RECEIPT, PRINT, CANCEL, SUMMARY ====================== */
 const ticketsOf = (order) => Object.fromEntries(order.lines.map((l) => [l.type, l.count]));
 let countdownTimer = null;
 
 function showReceipt(order, method, transcript) {
   state.receipt = { order, method, transcript, printed: null, cancelled: false };
+  state.radarHint = null;
   renderReceipt();
 }
-function clearReceipt() { state.receipt = null; renderReceipt(); }
+function clearReceipt() { state.receipt = null; renderReceipt(); renderRadar(); }
 
 function renderReceipt() {
   const rc = state.receipt;
@@ -547,6 +725,7 @@ function renderReceipt() {
   $("rActions").hidden = !!rc.printed;
   $("rAfter").hidden = !rc.printed || rc.cancelled;
   $("printBtn").disabled = o.printable === false;
+  renderRadar();
 }
 
 function warnVars(order) {

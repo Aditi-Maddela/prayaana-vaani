@@ -82,11 +82,26 @@
     </section>
 
     <!-- ============ CARD 2: PUSH-TO-TALK ============ -->
-    <section class="card mic-card" aria-label="Voice input">
+    <section class="card mic-card voice-stage" aria-label="Voice input">
       <div class="card-mode" id="cardMode" hidden>
         <span>💳 Smart card verified · Mahalakshmi</span>
         <button type="button" class="link-btn" id="cardCancel">Cancel</button>
       </div>
+
+      <!-- Live Voice Route Radar: the route as a dotted arc; the spoken
+           destination lights up as a glowing pin with a name + fare badge. -->
+      <div class="radar" id="radar">
+        <div class="radar-head">
+          <span id="radarRoute">ROUTE –</span>
+          <span class="radar-state" id="radarState">READY</span>
+        </div>
+        <div class="radar-stage" id="radarStage" aria-hidden="true">
+          <svg id="radarSvg" viewBox="0 0 360 170" preserveAspectRatio="xMidYMid meet"></svg>
+          <div class="radar-badge" id="radarBadge" hidden></div>
+        </div>
+        <p class="sr-only" id="radarLive" aria-live="polite"></p>
+      </div>
+
       <button type="button" class="mic" id="mic" aria-pressed="false"
               aria-label="Push to talk. Hold to speak, or tap once and speak. Space bar also works.">
         <span class="mic-icon" aria-hidden="true">
