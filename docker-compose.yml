@@ -1,0 +1,18 @@
+# Start with:  docker compose up --build      then open http://localhost:3000
+# No .env file and no keys are needed. If a .env file exists, only the two
+# variables below are read from it (see .env.example).
+services:
+  prayana-vaani:
+    build: .
+    image: prayana-vaani:latest
+    ports:
+      - "3000:3000"
+    environment:
+      CANCEL_WINDOW_SECONDS: ${CANCEL_WINDOW_SECONDS:-30}
+      QUIET: ${QUIET:-0}
+    volumes:
+      - pv-data:/data          # SQLite database lives here (DB_PATH=/data/prayana_vaani.db)
+    restart: unless-stopped
+
+volumes:
+  pv-data:

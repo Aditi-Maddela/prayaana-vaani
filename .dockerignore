@@ -1,0 +1,21 @@
+# Only app/ is copied into the image; keep everything else out of the build context.
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+**/__pycache__
+**/*.pyc
+data/
+*.db
+*.sqlite3
+tests/
+node_modules/
+test-results/
+.venv/
+.vscode/
+.idea/
+Dockerfile
+docker-compose.yml
+.dockerignore
+README.md

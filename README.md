@@ -1,1 +1,260 @@
-# prayana-vaani
+# Prayana Vaani · ప్రయాణ వాణి
+
+**Voice-first ticketing prototype for TGSRTC bus conductors in Hyderabad and Telangana.**
+The conductor speaks one sentence — *"rendu Mahalakshmi oka senior CBIT ki"* — checks the
+on-screen receipt, says **"OK"**, and the tickets are issued.
+
+Built for the Scaler × Wispr Flow **"India Runs on Voice"** hackathon.
+
+> ⚠️ **Prototype.** Not connected to any TGSRTC system. Fares are indicative, the smart card is
+> simulated and no physical printer is used. See [Limitations](#limitations).
+
+---
+
+## The problem
+
+Under Telangana's **Mahalakshmi** scheme, women, girls and transgender persons travel free on
+Palle Velugu, Express, City Ordinary and Metro Express buses — but every one of them still needs
+a zero-fare ticket. Conductors also issue pass tickets and paid tickets, in crowded, noisy,
+moving buses. Picking ticket type, passenger count and stop through menus on a handheld
+machine is slow and error-prone.
+
+Prayana Vaani lets the conductor say the whole order in **Telugu, Hindi, English or a mix**
+and turns it into a ticket preview that must be confirmed before anything is issued.
+
+## Main features
+
+- **One-sentence voice orders** in Telugu (te-IN), Hindi (hi-IN) and English (en-IN), including
+  mixed Tenglish/Hinglish, in Latin, Telugu and Devanagari script.
+  - Numbers in all three languages, digits, people-counting words (ఇద్దరు, ముగ్గురు) and
+    English numbers written in Telugu/Hindi script (టూ, वन).
+  - Ticket words: Mahalakshmi / ladies / లేడీస్ / महिला, senior, student, full ticket.
+  - Number before or after the ticket word ("two Mahalakshmi" / "Mahalakshmi two").
+- **Stop matching across scripts:** Telugu and Hindi speech is transliterated to Latin and
+  compared by a "sound key", so కోఠి = कोठी = Koti = Kothi. Stops on the selected route are
+  preferred; "not on this route" is reported only when no stop on the route matches.
+- **Route checks:** the destination must be on the route and ahead of the bus; "from X to Y"
+  sets a different boarding stop.
+- **Confirmation before every ticket:** a receipt preview (from, destination, passenger lines,
+  total) is issued only after tapping **Print** or saying **OK / సరే / ठीक है**.
+- **Follow-up questions** instead of starting over: "Which stop?", "Which ticket type?",
+  "Which one?" (for similar stops such as Uppal X Road / Uppal Depot), and "Did you mean…?"
+  when speech confidence is low.
+- **Mahalakshmi eligibility per bus category:** free tickets are accepted only on buses where
+  the scheme applies; on Deluxe and above the receipt warns and offers **Charge full fare**.
+- **9 TGSRTC corridors in both directions** (Hyderabad city and district routes), with a
+  return-trip (⇄) button.
+- **12 bus categories** with deterministic fare rules (see [Fares](#fares-and-eligibility)).
+- **Cancel last ticket** within 30 seconds, **today's shift summary** (tickets by type, cash,
+  method) — all computed from the saved tickets, not demo numbers.
+- **Backups:** manual keypad, typed input, and a simulated smart-card tap.
+- **Short spoken replies** in the chosen language (falls back to English when the device has no
+  Telugu/Hindi voice).
+
+## Technology stack
+
+| Layer | Technology |
+|---|---|
+| Backend | Python 3 **standard library only** — `http.server`, `sqlite3`, `difflib`, `unicodedata` (no pip packages) |
+| Database | SQLite (one file) |
+| Frontend | Vanilla HTML, CSS and JavaScript (no frameworks) |
+| Speech-to-text | Browser Web Speech API (`SpeechRecognition`) |
+| Text-to-speech | Browser `speechSynthesis` |
+| Fonts | Google Fonts: Plus Jakarta Sans, JetBrains Mono, Noto Sans Telugu, Noto Sans Devanagari |
+| Packaging | Docker (`python:3.12-slim`) and Docker Compose |
+
+No API keys, paid services or AI models are used by the app. All parsing, fares and eligibility
+decisions are fixed, rule-based Python code.
+
+## Project structure
+
+```
+prayana-vaani/
+├── app/
+│   ├── server.py      HTTP server: static files + JSON API, input validation, env config
+│   ├── nlu.py         sentence -> order: normalise, classify words, pair counts, match stops,
+│   │                  route checks, choose among up to 5 speech alternatives
+│   ├── phonetic.py    Telugu/Devanagari -> Latin transliteration and "sound keys"
+│   ├── data.py        stops (English/Telugu/Hindi names), routes with km, ticket types, word lists
+│   ├── fares.py       bus categories, fare rules, Mahalakshmi eligibility, build_order()
+│   ├── store.py       SQLite storage: issue, recent, cancel last, daily summary, reset
+│   └── static/
+│       ├── index.html  conductor screen (4 cards + Demo & Debug drawer)
+│       ├── styles.css  mobile-first dark theme
+│       ├── app.js      push-to-talk, follow-ups, receipt, print/cancel, keypad, card tap
+│       └── flag-in.svg, flag-gb.svg   language flags (SVG; Windows can't show flag emoji)
+├── tests/
+│   ├── test_nlu.py    parser, stops, fares, follow-ups, alternatives, commands
+│   └── test_api.py    real HTTP server: parse -> issue -> summary, validation, cancel window
+├── Dockerfile
+├── docker-compose.yml
+├── .dockerignore
+├── .env.example
+└── README.md
+```
+
+## Prerequisites
+
+- **Python 3.10 or newer** (developed with 3.12/3.13) — for running locally and for tests.
+- **Google Chrome** (desktop or Android) — for voice input. See [Browser support](#speech-languages-and-browser-support).
+- **Internet connection** while speaking — Chrome's speech recognition runs on Google's servers.
+- **Docker Desktop** (optional) — only for the Docker Compose method.
+
+No `pip install` is needed.
+
+## Run locally (Python)
+
+```bash
+git clone https://github.com/Aditi-Maddela/prayana-vaani.git
+cd prayana-vaani
+python -m app.server
+```
+
+Open **http://localhost:3000** in Chrome and allow the microphone.
+Stop the server with `Ctrl+C`. The database is created at `data/prayana_vaani.db`.
+
+Optional settings are read from environment variables (the app does **not** read `.env` files
+by itself). Example in PowerShell:
+
+```powershell
+$env:PORT=3001; python -m app.server
+```
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `PORT` | `3000` | Port to listen on |
+| `HOST` | `0.0.0.0` | Address to listen on |
+| `DB_PATH` | `data/prayana_vaani.db` | SQLite database file (folder is created automatically) |
+| `CANCEL_WINDOW_SECONDS` | `30` | How long the last ticket can be cancelled |
+| `QUIET` | `0` | `1` hides per-request log lines |
+
+## Run with Docker Compose
+
+```bash
+docker compose up --build
+```
+
+Open **http://localhost:3000**. No `.env` file and no keys are needed.
+
+- The container runs as a non-root user and has a health check on `/api/health`.
+- Tickets are stored in the named volume `pv-data`, so they survive restarts.
+- Stop with `Ctrl+C` or `docker compose down`. Delete the stored tickets with `docker compose down -v`.
+- Optionally copy `.env.example` to `.env`; Compose reads `CANCEL_WINDOW_SECONDS` and `QUIET`
+  from it. `PORT`, `HOST` and `DB_PATH` are fixed inside the image.
+
+*Tested with Docker Engine 29.9 and Docker Compose v5.7 on Linux: the image builds, the app
+answers on port 3000, the health check reports healthy and data persists across a restart.
+Not yet tested on Docker Desktop for Windows/macOS.*
+
+## Run the automated tests
+
+```bash
+python -m unittest discover -s tests -t .
+```
+
+91 tests (standard-library `unittest`): the parser in all three languages and scripts, stop
+matching, fares and eligibility, route checks, follow-ups, speech alternatives, commands, and the
+HTTP API (parse → issue → summary, rejected orders, bad JSON, cancel window, reset).
+
+## How to use
+
+1. Choose the **route** (⇄ for the return trip), the **bus category**, and move to the
+   **current stop** with the arrows.
+2. **Hold** the mic button (or hold **Space**) and speak; or **tap once**, speak, and stop
+   talking — it sends after ~1.6 s of silence (12 s maximum).
+   Example: *"two Mahalakshmi one senior CBIT"*, *"రెండు మహాలక్ష్మి ఒక సీనియర్ కోఠి"*,
+   *"दो महालक्ष्मी एक सीनियर सीबीआईटी"*, *"Three full ticket Koti to Sun City"*.
+3. Check the receipt, then say **"OK"** or tap **Print**. Say **"no"** or tap **Discard** to drop it.
+4. Say **"cancel last"** (రద్దు / रद्द) within 30 s to undo; say **"lekka"** / **"summary"** / **"हिसाब"**
+   for today's totals.
+5. The **⚙ Demo & Debug** drawer has the keypad, simulated card tap, typed input, sample
+   sentences, recent tickets and the raw "what the app heard and understood" JSON.
+
+## Speech languages and browser support
+
+| Language | Recognition code |
+|---|---|
+| Telugu | `te-IN` |
+| Hindi | `hi-IN` |
+| English (India) | `en-IN` |
+
+- **Google Chrome** is the supported browser. Microsoft Edge shows a banner recommending Chrome
+  (its recognition is unreliable for Telugu/Hindi). Firefox has no `SpeechRecognition`; use the
+  keypad or typed input there.
+- The microphone only works on **`http://localhost`** or **HTTPS**. Opening the app from another
+  device via `http://192.168.x.x` will not allow the mic.
+- Chrome sends audio to **Google's speech service**, so voice input needs internet. No API key is
+  involved, but audio does leave the device.
+- The app asks for 5 alternatives; desktop Chrome usually returns only 1, so the "Did you
+  mean…?" choice appears mostly on devices that return several.
+- Spoken replies use whatever voices the device has; Windows often has no Telugu voice, so replies
+  fall back to English.
+- Error messages are shown for: microphone blocked, no microphone, no internet, page not on
+  localhost/HTTPS, and unsupported browser.
+
+## Fares and eligibility
+
+All prices are computed on the server by fixed rules in `app/fares.py`; prices sent by the
+browser are ignored. Sources:
+
+- **TSRTC fare-revision circular, effective 03.12.2019** — per-km rates, minimum fares, rounding,
+  Palle Velugu 5-km stage table (Annexure A) and city 2-km stage table (Annexure B).
+- **Hyderabad city "infrastructure fare", effective 06.10.2025** (news reports) — +₹5 for stages
+  1–3 and +₹10 from stage 4 on City Ordinary, Metro Express and e-buses.
+- **Mahalakshmi scheme (from 09.12.2023)** — free on City Ordinary, Metro Express, Palle Velugu
+  and Express (news reports and Telangana government district site).
+
+| Category | Rule used | Mahalakshmi free |
+|---|---|---|
+| City Ordinary / Metro Express | Official stage table + infrastructure fare | Yes |
+| E-Express | Same as Metro Express *(assumption)* | Yes *(assumption)* |
+| Palle Velugu | 83 paise/km, 5-km stages, min ₹10 | Yes |
+| Express | 107 paise/km, round up to ₹5, min ₹15 | Yes |
+| Deluxe / E-Deluxe* | 118 paise/km, round up to ₹5, min ₹20 | No |
+| Super Luxury / E-Super Luxury* | 136 paise/km, round up to ₹5, min ₹25 | No |
+| Rajadhani (AC) | 166 paise/km, round up to ₹10, min ₹35 | No |
+| Lahari AC / Non-AC* | No published rate found; AC-sleeper / Super Luxury rate used | No |
+
+\* Categories marked in the app with `*` use an assumed rate.
+
+## Limitations
+
+- **No official TGSRTC integration.** The app is not connected to TGSRTC's ticketing machines,
+  servers, pass database or reservation system. It stores tickets only in its own SQLite file.
+- **Indicative fares only.** Rules follow the sources above, but toll, passenger cess, GST on AC
+  buses and the 2022 diesel-cess slabs are not included; some categories use assumed rates;
+  current fares may differ. Do not use for real fare collection.
+- **Approximate routes.** Corridors are real TGSRTC corridors, but stop lists and distances (km)
+  come from public maps, not official stage tables. No route numbers are claimed. R39 is a CBIT
+  college bus route kept for the demo and priced with city fares.
+- **Simulated smart card.** "Tap smart card" only pre-selects a Mahalakshmi ticket; no card is
+  read or verified.
+- **No physical printer.** "Print" saves the ticket to the database and shows a ticket number;
+  nothing is printed.
+- **Eligibility is not verified.** The app applies category rules per bus type, but checking a
+  passenger's ID, residency, age or pass is still the conductor's job.
+- **Senior and Student pass rules** (₹0 on the same buses as Mahalakshmi) are simplified
+  assumptions, not verified TGSRTC pass rules.
+- **Voice needs internet** and Chrome; recognition accuracy in a noisy bus has not been
+  field-tested. Android Chrome has not been tested yet.
+- **Single device, single conductor.** No login, no sync between devices.
+
+## API (summary)
+
+| Method & path | Purpose |
+|---|---|
+| `GET /api/health` | `{"ok": true}` |
+| `GET /api/routes` | Routes, stops, ticket types, bus categories, fare note, cancel window |
+| `POST /api/parse` | Understand `{text}` or `{alternatives:[{text,confidence}]}` for a route/stop |
+| `POST /api/tickets` | Issue tickets (server re-prices and validates) |
+| `GET /api/tickets` | Recent tickets |
+| `POST /api/tickets/cancel-last` | Cancel the last ticket within the window |
+| `GET /api/summary` | Today's totals by type, cash and method |
+| `POST /api/reset` | Delete all demo tickets |
+
+## AI assistance disclosure
+
+*(Placeholder — please reword in your own words before submitting.)*
+This project was built with help from an AI coding assistant (Claude Code), which drafted code,
+tests and documentation under my direction. I reviewed, tested and can explain the code.
+The running application itself does not use any AI model.
