@@ -71,7 +71,7 @@ class Store:
 
     # ------------------------------------------------------------------
     def issue(self, order, method, transcript=None):
-        """Save an order that data.build_order() has already priced."""
+        """Save an order that fares.build_order() has already priced."""
         if method not in METHODS:
             raise ValueError("method must be voice, manual or card")
         with self.lock, closing(self._connect()) as db, db:

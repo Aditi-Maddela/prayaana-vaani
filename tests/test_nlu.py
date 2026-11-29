@@ -3,7 +3,7 @@ Run from the project folder:  python -m unittest discover -s tests -t ."""
 
 import unittest
 
-from app import data, nlu
+from app import data, fares, nlu, phonetic
 
 # Handy stop positions on the default route R39 (0-based).
 ASHTALAKSHMI, KOTI, MEHDIPATNAM, LANGAR, SUN_CITY, CBIT = 0, 7, 10, 11, 12, 16
@@ -44,7 +44,8 @@ class RequiredSentences(unittest.TestCase):
 
     def test_full_fare_from_to(self):
         r = parse("Three full ticket Koti to Sun City", current=ASHTALAKSHMI)
-        self.assertTicket(r, "Sun City", {"full": 3}, total=60)
+        # 12 km = 6 city stages: ₹20 (2019 table) + ₹10 infra fare (2025) = ₹30 each
+        self.assertTicket(r, "Sun City", {"full": 3}, total=90)
         self.assertEqual(r["order"]["from"], "Koti")
 
     def test_english_numbers_in_devanagari(self):
@@ -153,8 +154,8 @@ class Stops(unittest.TestCase):
         self.assertEqual(self.dest("langer house"), "Langar Houz")
 
     def test_secbad_nickname(self):
-        self.assertEqual(self.dest("Secbad to Paradise", route="R28", current=0), "Paradise")
-        r = nlu.parse_text("one full Secbad to Begumpet", route_id="R28")
+        self.assertEqual(self.dest("Secbad to Tarnaka", route="SEC-UPL", current=0), "Tarnaka")
+        r = nlu.parse_text("one full Secbad to Habsiguda", route_id="SEC-UPL")
         self.assertEqual(r["order"]["from"], "Secunderabad")
 
     def test_telugu_endings(self):
@@ -205,30 +206,104 @@ class RouteChecks(unittest.TestCase):
 
 
 class Fares(unittest.TestCase):
-    def test_minimum_covers_three_stops(self):
-        self.assertEqual([data.fare(n) for n in (1, 2, 3)], [15, 15, 15])
+    """Fares follow TSRTC's fare circular (w.e.f. 03.12.2019) + the 2025 city infra fare."""
 
-    def test_plus_five_every_two_stops(self):
-        self.assertEqual([data.fare(n) for n in (4, 5, 6, 7)], [20, 20, 25, 25])
+    def test_palle_velugu_matches_official_annexure_a(self):
+        official = [10, 10, 13, 17, 21, 25, 30, 34, 38, 42, 46, 50, 54, 59, 63, 67, 71,
+                    75, 79, 83, 88, 92, 96, 100]          # 5 km ... 120 km
+        self.assertEqual([fares.fare("palle_velugu", 5 * i) for i in range(1, 25)], official)
+        self.assertEqual(fares.fare("palle_velugu", 12), 13)   # part of a stage = full stage
 
-    def test_cap_and_metro(self):
-        self.assertEqual(data.fare(40), 70)
-        self.assertEqual(data.fare(5, "metro"), 25)
+    def test_city_tables_plus_infra_fare(self):
+        # Annexure B revised City Ordinary 10,10,15,15 ... + ₹5 (stages 1-3) / ₹10 (4+)
+        self.assertEqual([fares.fare("city_ordinary", 2 * i) for i in (1, 2, 3, 4, 10, 20)],
+                         [15, 15, 20, 25, 35, 45])
+        self.assertEqual([fares.fare("metro_express", 2 * i) for i in (1, 2, 4, 8)],
+                         [15, 20, 30, 35])
+        self.assertEqual(fares.city_stages(15.5), 8)
 
-    def test_free_passes_cost_nothing_on_metro(self):
-        r = parse("one ladies one full CBIT", service="metro")
-        # Mehdipatnam -> CBIT = 6 stops = ₹25, +₹5 metro = ₹30
-        self.assertEqual([l["fare_each"] for l in r["order"]["lines"]], [0, 30])
-        self.assertEqual(r["order"]["total"], 30)
+    def test_per_km_services_round_up(self):
+        # 100 km: Express 107 -> ₹110, Deluxe 118 -> ₹120, Super Luxury 136 -> ₹140,
+        # Rajadhani 166 -> ₹170 (AC rounds up to the next ₹10)
+        self.assertEqual([fares.fare(s, 100) for s in
+                          ("express", "deluxe", "super_luxury", "rajadhani")], [110, 120, 140, 170])
+
+    def test_minimum_fares(self):
+        self.assertEqual([fares.fare(s, 1) for s in ("palle_velugu", "express", "deluxe",
+                                                     "super_luxury", "rajadhani", "lahari_ac")],
+                         [10, 15, 20, 25, 35, 70])
+
+    def test_free_passes_cost_nothing_on_metro_express(self):
+        r = parse("one ladies one full CBIT", service="metro_express")
+        # Mehdipatnam -> CBIT = 15.5 km = 8 stages: Metro Express ₹25 + ₹10 infra
+        self.assertEqual([l["fare_each"] for l in r["order"]["lines"]], [0, 35])
+        self.assertEqual(r["order"]["total"], 35)
+
+    def test_mahalakshmi_free_on_express_not_on_deluxe(self):
+        express = nlu.parse_text("two ladies Warangal", route_id="MGBS-WGL", service="express")
+        self.assertEqual((express["order"]["total"], express["order"]["printable"]), (0, True))
+        deluxe = nlu.parse_text("two ladies Warangal", route_id="MGBS-WGL", service="deluxe")
+        self.assertFalse(deluxe["order"]["printable"])
+        self.assertEqual(deluxe["order"]["warnings"][0]["code"], "free_not_valid")
+        self.assertEqual(deluxe["order"]["lines"][0]["fare_each"], 170)   # what full fare would be
 
     def test_build_order_rejects_bad_input(self):
-        for args in [("R39", "ordinary", 5, 3, {"full": 1}),
-                     ("R39", "ordinary", 0, 3, {"vip": 1}),
-                     ("R39", "ordinary", 0, 3, {"full": 0}),
-                     ("R39", "ordinary", 0, 99, {"full": 1}),
+        for args in [("R39", "city_ordinary", 5, 3, {"full": 1}),
+                     ("R39", "city_ordinary", 0, 3, {"vip": 1}),
+                     ("R39", "city_ordinary", 0, 3, {"full": 0}),
+                     ("R39", "city_ordinary", 0, 99, {"full": 1}),
+                     ("R39", "deluxe", 0, 3, {"full": 1}),          # not on a city route
                      ("R39", "rocket", 0, 3, {"full": 1})]:
             with self.assertRaises(ValueError, msg=args):
-                data.build_order(*args)
+                fares.build_order(*args)
+
+
+class RoutesAndScripts(unittest.TestCase):
+    """New routes, return trips, cross-script sound matching, route preference."""
+
+    def test_every_route_has_a_return_trip(self):
+        back = data.ROUTES_BY_ID["MGBS-WGL-R"]
+        self.assertEqual(data.stop_ids(back)[0], "warangal")
+        self.assertEqual(back["stops"][-1], ("mgbs", 142))
+        self.assertEqual(data.ROUTES_BY_ID["R39"]["reverse_id"], "R39-R")
+
+    def test_default_service_is_first_on_route(self):
+        r = nlu.parse_text("one full Ghatkesar", route_id="MGBS-WGL")
+        self.assertEqual(r["order"]["service"], "palle_velugu")
+
+    def test_spellings_not_in_alias_list(self):
+        # None of these exact spellings are in data.py; the sound key matches them.
+        for text, route, to in [("కుకట్‌పల్లి", "KOTI-PTC", "Kukatpally"),
+                                ("హన్మకొండ", "MGBS-WGL", "Hanamkonda"),
+                                ("वारंगल", "MGBS-WGL", "Warangal"),
+                                ("మేడ్చెల్", "JBS-NZB", "Medchal"),
+                                ("Kamareddy ki", "JBS-NZB", "Kamareddy"),
+                                ("కరీంనగర్‌కు", "JBS-KNR", "Karimnagar")]:
+            r = nlu.parse_text("one full " + text, route_id=route)
+            self.assertEqual(r["status"], "ok", (text, r))
+            self.assertEqual(r["order"]["to"], to, text)
+
+    def test_ticket_word_other_spelling(self):
+        self.assertEqual(tickets_of(parse("two mahalaxmi CBIT")), {"mahalakshmi": 2})
+
+    def test_route_stop_preferred_without_asking(self):
+        # Both Uppal stops exist, but only Uppal X Road is on the Warangal route.
+        r = nlu.parse_text("two ladies Uppal", route_id="MGBS-WGL")
+        self.assertEqual((r["status"], r["order"]["to"]), ("ok", "Uppal X Road"))
+
+    def test_invalid_stop_keeps_tickets(self):
+        r = parse("two ladies one senior Warangal")          # Warangal is not on R39
+        self.assertEqual((r["reason"], r["tickets"]), ("not_on_route", {"mahalakshmi": 2, "senior": 1}))
+        r2 = parse("CBIT", pending_tickets=r["tickets"])   # conductor repeats ONLY the stop
+        self.assertEqual(tickets_of(r2), {"mahalakshmi": 2, "senior": 1})
+
+    def test_a_means_one(self):
+        self.assertEqual(tickets_of(parse("a senior CBIT")), {"senior": 1})
+
+    def test_sound_keys(self):
+        self.assertEqual(phonetic.key("కోఠి"), phonetic.key("koti"))
+        self.assertEqual(phonetic.key("అమీర్‌పేట"), phonetic.key("ameerpet"))
+        self.assertEqual(phonetic.key("ఘట్‌కేసర్"), phonetic.key("ghatkesar"))
 
 
 class FollowUps(unittest.TestCase):
@@ -250,18 +325,18 @@ class FollowUps(unittest.TestCase):
         self.assertEqual(tickets_of(r), {"mahalakshmi": 1})
 
     def test_ambiguous_similar_stops(self):
-        r = nlu.parse_text("two ladies Uppal", route_id="R15", current_index=0)
+        r = nlu.parse_text("two ladies Uppal", route_id="SEC-UPL", current_index=0)
         self.assertEqual(r["status"], "ambiguous")
-        self.assertEqual([o["id"] for o in r["options"]], ["uppal_bus_stop", "uppal_x_road"])
+        self.assertEqual([o["id"] for o in r["options"]], ["uppal_x_road", "uppal_depot"])
         self.assertEqual(r["tickets"], {"mahalakshmi": 2})
-        r2 = nlu.parse_text("Uppal X Road", route_id="R15", current_index=0,
+        r2 = nlu.parse_text("Uppal Depot", route_id="SEC-UPL", current_index=0,
                             pending_tickets=r["tickets"])
-        self.assertEqual(r2["order"]["to"], "Uppal X Road")
+        self.assertEqual(r2["order"]["to"], "Uppal Depot")
 
-    def test_ambiguity_resolved_by_route(self):
-        # Only one Uppal stop is still ahead of the bus -> no question needed.
-        r = nlu.parse_text("one ladies Uppal", route_id="R15", current_index=1)
-        self.assertEqual(r["order"]["to"], "Uppal X Road")
+    def test_ambiguity_resolved_by_position(self):
+        # The bus is AT Uppal X Road, so only Uppal Depot is still ahead -> no question.
+        r = nlu.parse_text("one ladies Uppal", route_id="SEC-UPL", current_index=7)
+        self.assertEqual(r["order"]["to"], "Uppal Depot")
 
 
 class Commands(unittest.TestCase):

@@ -59,7 +59,10 @@
       <div class="route-row">
         <label class="sr-only" for="routeSelect">Route</label>
         <select id="routeSelect" class="route-select"></select>
-        <span class="stop-code mono" id="stopCode">STOP –/–</span>
+        <button type="button" class="icon-btn reverse-btn" id="reverseBtn"
+                aria-label="Reverse direction (return trip)" title="Return trip">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l-4 4 4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg>
+        </button>
       </div>
       <div class="stop-row">
         <button type="button" class="arrow" id="prevStop" aria-label="Previous stop">
@@ -69,15 +72,13 @@
           <span class="caption">Current stop</span>
           <strong id="stopName">…</strong>
           <span class="local" id="stopLocal"></span>
+          <span class="stop-code mono" id="stopCode">STOP –/–</span>
         </div>
         <button type="button" class="arrow" id="nextStop" aria-label="Next stop">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
         </button>
       </div>
-      <div class="service-toggle" role="radiogroup" aria-label="Bus service">
-        <button type="button" role="radio" data-service="ordinary" aria-checked="true">City Ordinary</button>
-        <button type="button" role="radio" data-service="metro" aria-checked="false">Metro Express <span class="mono">+₹5</span></button>
-      </div>
+      <div class="service-chips" id="serviceChips" role="radiogroup" aria-label="Bus category"></div>
     </section>
 
     <!-- ============ CARD 2: PUSH-TO-TALK ============ -->
@@ -120,8 +121,13 @@
               <strong id="rTo"></strong><span class="local" id="rToLocal"></span></div>
             <div class="stops-count mono" id="rStops"></div>
           </div>
+          <div class="warn" id="rWarn" role="alert" hidden>
+            <p id="rWarnText"></p>
+            <button type="button" class="btn warn-btn" id="chargeFullBtn">Charge full fare instead</button>
+          </div>
           <ul class="lines" id="rLines"></ul>
           <div class="total-row"><span>Total</span><strong class="mono" id="rTotal"></strong></div>
+          <p class="fare-flag" id="rFareFlag">Indicative fare · see Demo &amp; Debug for the source</p>
           <div class="printed" id="rPrinted" hidden>
             <span class="caption">TICKET NO.</span>
             <strong class="mono" id="rBatch"></strong>

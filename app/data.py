@@ -1,163 +1,263 @@
 """
-data.py - everything the app KNOWS (no speech logic lives here).
+data.py - everything the app KNOWS about places and words (no logic here).
 
-  1. STOPS          every bus stop, with English / Telugu / Hindi names + nicknames
-  2. ROUTES         the 5 CBIT college bus routes (stop order)
-  3. TICKET_TYPES   Mahalakshmi, Senior, Student, Full fare
+  1. STOPS          every stop/stage, with English / Telugu / Hindi names + nicknames
+  2. ROUTES         real TGSRTC corridors: stop order + distance (km) from origin
+  3. TICKET_TYPES   Mahalakshmi, Senior pass, Student pass, Full ticket
   4. WORD LISTS     numbers, ticket words, command words in 3 languages/scripts
-  5. FARE RULES     fare() and build_order() - used by BOTH the parser and the
-                    server, so the price shown on screen is always the price
-                    that gets saved.
 
-Fares are APPROXIMATE demo values, NOT official TGSRTC fares.
+Fares live in fares.py.  Distances are APPROXIMATE road distances (public maps),
+because TGSRTC does not publish stage-wise distance tables.
 """
 
-import math
-
 # ---------------------------------------------------------------------------
-# 1. STOPS
-# Each entry: id -> (English name, Telugu name, Hindi name, [extra aliases])
-# The three names are automatically aliases too. Extra aliases cover other
-# spellings and nicknames people actually say ("Secbad", "see bit", ...).
+# 1. STOPS   id -> (English, Telugu, Hindi, [other spellings / nicknames])
+# The 3 names are aliases automatically. nlu.py also transliterates Telugu and
+# Hindi speech into Latin letters, so "కోఠి" and "Koti" meet in the middle even
+# without a hand-written alias.
 # ---------------------------------------------------------------------------
 STOPS = {
-    # --- Route 39 -----------------------------------------------------------
+    # --- Hyderabad: CBIT college corridor (R39) -----------------------------
     "ashtalakshmi": ("Ashtalakshmi Temple", "అష్టలక్ష్మి ఆలయం", "अष्टलक्ष्मी मंदिर",
-                     ["ashtalakshmi", "ashta lakshmi temple", "ashtalaxmi temple",
-                      "అష్టలక్ష్మి", "అష్టలక్ష్మి గుడి", "अष्टलक्ष्मी"]),
-    "kothapet": ("Kothapet", "కొత్తపేట", "कोठापेट", ["kotha pet", "kothapeta", "kottapet"]),
+                     ["ashtalakshmi", "ashta lakshmi temple", "అష్టలక్ష్మి గుడి"]),
+    "kothapet": ("Kothapet", "కొత్తపేట", "कोठापेट", ["kotha pet", "kottapet"]),
     "chaitanyapuri": ("Chaitanyapuri", "చైతన్యపురి", "चैतन्यपुरी", ["chaitanya puri"]),
     "dilsukhnagar": ("Dilsukhnagar", "దిల్‌సుఖ్‌నగర్", "दिलसुखनगर",
-                     ["dilsukh nagar", "dsnr", "dilshuknagar", "దిల్సుఖ్ నగర్"]),
-    "moosarambagh": ("Moosarambagh", "మూసారాంబాగ్", "मूसारामबाग",
-                     ["musarambagh", "moosaram bagh"]),
-    "malakpet": ("Malakpet", "మలక్‌పేట", "मलकपेट", ["malak pet", "malakpeta"]),
+                     ["dilsukh nagar", "dsnr", "dilshuknagar"]),
+    "moosarambagh": ("Moosarambagh", "మూసారాంబాగ్", "मूसारामबाग", ["musarambagh"]),
+    "malakpet": ("Malakpet", "మలక్‌పేట", "मलकपेट", ["malakpeta"]),
     "nalgonda_x": ("Nalgonda X Road", "నల్గొండ క్రాస్ రోడ్", "नलगोंडा क्रॉस रोड",
-                   ["nalgonda", "nalgonda x roads", "nalgonda cross road",
-                    "nalgonda cross roads", "nalgonda chowrasta", "నల్గొండ",
-                    "నల్గొండ చౌరస్తా", "నల్గొండ ఎక్స్ రోడ్", "नलगोंडा"]),
-    "koti": ("Koti", "కోఠి", "कोठी", ["kothi", "kothee", "కోటి", "कोटी"]),
+                   ["nalgonda x roads", "nalgonda cross road", "nalgonda chowrasta",
+                    "నల్గొండ చౌరస్తా"]),
+    "koti": ("Koti", "కోఠి", "कोठी", ["kothi", "కోటి", "कोटी", "koti women's college"]),
     "abids": ("Abids", "ఆబిడ్స్", "आबिड्स", ["abid", "abids circle", "అబిడ్స్"]),
     "lakdikapul": ("Lakdikapul", "లక్డీకాపూల్", "लकड़ी का पुल",
-                   ["lakdi ka pul", "lakadikapul", "lakdikapool", "लकडीकापुल",
-                    "లక్డికాపుల్"]),
+                   ["lakdi ka pul", "lakadikapul", "lakdikapool", "లక్డికాపుల్"]),
     "mehdipatnam": ("Mehdipatnam", "మెహదీపట్నం", "मेहदीपटनम",
-                    ["mehdipatnam", "mehedipatnam", "mehdipatanam", "మెహిదీపట్నం",
-                     "मेहदीपट्टनम"]),
+                    ["mehedipatnam", "mehdipatanam", "మెహిదీపట్నం"]),
     "langar_houz": ("Langar Houz", "లంగర్ హౌస్", "लंगर हौज़",
-                    ["langar house", "langar hauz", "langer house", "langarhouse",
-                     "लंगर हाउस", "లంగర్హౌస్"]),
-    "sun_city": ("Sun City", "సన్ సిటీ", "सन सिटी", ["suncity", "సన్‌సిటీ"]),
-    "bandlaguda": ("Bandlaguda", "బండ్లగూడ", "बंडलागुडा",
-                   ["bandla guda", "bandlaguda jagir", "बंडलगुडा"]),
-    "kali_mandir": ("Kali Mandir", "కాళీ మందిర్", "काली मंदिर",
-                    ["kali temple", "kalimandir", "కాళీ గుడి", "కాళి మందిర్"]),
+                    ["langar house", "langar hauz", "langer house", "लंगर हाउस"]),
+    "sun_city": ("Sun City", "సన్ సిటీ", "सन सिटी", ["suncity"]),
+    "bandlaguda": ("Bandlaguda", "బండ్లగూడ", "बंडलागुडा", ["bandla guda", "bandlaguda jagir"]),
+    "kali_mandir": ("Kali Mandir", "కాళీ మందిర్", "काली मंदिर", ["kali temple", "కాళీ గుడి"]),
     "appa_junction": ("Appa Junction", "అప్పా జంక్షన్", "अप्पा जंक्शन",
-                      ["appa", "appa jn", "appa x road", "అప్ప జంక్షన్"]),
+                      ["appa", "appa jn", "అప్ప జంక్షన్"]),
     "cbit": ("CBIT", "సీబీఐటీ", "सीबीआईटी",
              ["c b i t", "see bit", "sea bit", "c bit", "cbit college",
-              "chaitanya bharathi", "chaitanya bharati",
-              "chaitanya bharathi institute of technology", "gandipet",
+              "chaitanya bharathi", "chaitanya bharati", "gandipet",
               "సిబిఐటి", "సీబీఐటి", "చైతన్య భారతి", "सी बी आई टी", "चैतन्य भारती"]),
 
-    # --- Route 28 -----------------------------------------------------------
+    # --- Hyderabad: Koti -> Patancheru (NH-65 city corridor) ----------------
+    "nampally": ("Nampally", "నాంపల్లి", "नामपल्ली", ["nampalli", "nampally station"]),
+    "khairatabad": ("Khairatabad", "ఖైరతాబాద్", "खैरताबाद", ["khairtabad"]),
+    "punjagutta": ("Punjagutta", "పంజాగుట్ట", "पंजागुट्टा", ["panjagutta"]),
+    "ameerpet": ("Ameerpet", "అమీర్‌పేట", "अमीरपेट", ["ameer pet", "amirpet"]),
+    "sr_nagar": ("SR Nagar", "ఎస్ఆర్ నగర్", "एसआर नगर", ["s r nagar", "sanjeeva reddy nagar"]),
+    "erragadda": ("Erragadda", "ఎర్రగడ్డ", "एर्रागड्डा", ["erragada", "yerragadda"]),
+    "bharat_nagar": ("Bharat Nagar", "భరత్ నగర్", "भरत नगर", ["bharath nagar"]),
+    "moosapet": ("Moosapet", "మూసాపేట", "मूसापेट", ["musapet"]),
+    "kukatpally": ("Kukatpally", "కూకట్‌పల్లి", "कूकटपल्ली", ["kukatpalli", "kukatpally y junction"]),
+    "kphb": ("KPHB Colony", "కేపీహెచ్‌బీ కాలనీ", "केपीएचबी कॉलोनी",
+             ["kphb", "k p h b", "kukatpally housing board"]),
+    "jntu": ("JNTU", "జేఎన్‌టీయూ", "जेएनटीयू", ["j n t u", "jntu college"]),
+    "miyapur": ("Miyapur", "మియాపూర్", "मियापुर", ["miyapoor", "miyapur x road"]),
+    "chandanagar": ("Chandanagar", "చందానగర్", "चंदानगर", ["chanda nagar"]),
+    "bhel": ("BHEL", "బీహెచ్ఈఎల్", "भेल", ["b h e l", "bhel township", "bhel x road"]),
+    "patancheru": ("Patancheru", "పటాన్‌చెరు", "पटानचेरु", ["patancheruvu", "patancheru bus station"]),
+
+    # --- Hyderabad: Secunderabad -> Uppal (city) ----------------------------
     "secunderabad": ("Secunderabad", "సికింద్రాబాద్", "सिकंदराबाद",
                      ["secbad", "sec bad", "secunderabad station", "sikindrabad",
-                      "secundrabad", "సికిందరాబాద్", "सिकन्दराबाद"]),
-    "paradise": ("Paradise", "ప్యారడైజ్", "पैराडाइज़", ["paradise circle", "పారడైజ్"]),
-    "begumpet": ("Begumpet", "బేగంపేట", "बेगमपेट", ["begum pet", "begumpeta"]),
-    "lifestyle": ("Lifestyle", "లైఫ్‌స్టైల్", "लाइफस्टाइल", ["life style"]),
-    "punjagutta": ("Punjagutta", "పంజాగుట్ట", "पंजागुट्टा", ["panjagutta", "punja gutta"]),
-    "gvk": ("GVK", "జీవీకే", "जीवीके", ["g v k", "gvk one", "gvk mall"]),
-    "care_hospital": ("Care Hospital", "కేర్ హాస్పిటల్", "केयर हॉस्पिटल",
-                      ["care hospitals", "care"]),
-    "pension_office": ("Pension Office", "పెన్షన్ ఆఫీస్", "पेंशन ऑफिस",
-                       ["pension", "pension office road"]),
-    "nmdc": ("NMDC", "ఎన్ఎండీసీ", "एनएमडीसी", ["n m d c", "nmdc office"]),
-    "tolichowki": ("Tolichowki", "టోలిచౌకి", "टोलीचौकी",
-                   ["toli chowki", "tolichowky", "tolichouki"]),
-    "narayanamma": ("Narayanamma", "నారాయణమ్మ", "नारायणम्मा",
-                    ["narayanamma college", "narayanamma engineering college"]),
-    "dargah": ("Dargah", "దర్గా", "दरगाह", ["dargah hussain shah wali", "durgah"]),
-    "dps": ("DPS", "డీపీఎస్", "डीपीएस", ["d p s", "delhi public school"]),
-    "orr": ("ORR", "ఓఆర్ఆర్", "ओआरआर", ["o r r", "outer ring road", "ఔటర్ రింగ్ రోడ్"]),
-
-    # --- Route 16 -----------------------------------------------------------
-    "mettuguda": ("Mettuguda", "మెట్టుగూడ", "मेट्टूगुडा", ["mettu guda", "metuguda"]),
-    "chilakalaguda": ("Chilakalaguda", "చిలకలగూడ", "चिलकलगुडा",
-                      ["chilakala guda", "chilkalguda"]),
-    "padmarao_nagar": ("Padmarao Nagar", "పద్మారావు నగర్", "पद्माराव नगर",
-                       ["padma rao nagar", "padmaraonagar"]),
-    "musheerabad": ("Musheerabad", "ముషీరాబాద్", "मुशीराबाद", ["mushirabad"]),
-    "rtc_x_road": ("RTC X Road", "ఆర్టీసీ క్రాస్ రోడ్", "आरटीसी क्रॉस रोड",
-                   ["rtc x roads", "rtc cross road", "rtc cross roads", "r t c x road",
-                    "ఆర్టీసీ ఎక్స్ రోడ్", "ఆర్టీసీ చౌరస్తా"]),
-    "indira_park": ("Indira Park", "ఇందిరా పార్క్", "इंदिरा पार्क", ["indra park"]),
-
-    # --- Route 63 -----------------------------------------------------------
-    "miyapur": ("Miyapur", "మియాపూర్", "मियापुर", ["miyapoor", "miyapur x road"]),
-    "talkie_town": ("Talkie Town", "టాకీ టౌన్", "टॉकी टाउन", ["talkies town", "talky town"]),
-    "hafeezpet": ("Hafeezpet", "హఫీజ్‌పేట", "हफ़ीज़पेट", ["hafizpet", "hafeez pet"]),
-    "kondapur": ("Kondapur", "కొండాపూర్", "कोंडापुर", ["konda pur"]),
-    "kothaguda": ("Kothaguda X Road", "కొత్తగూడ క్రాస్ రోడ్", "कोठागुडा क्रॉस रोड",
-                  ["kothaguda", "kothaguda cross road", "kothaguda x roads",
-                   "కొత్తగూడ", "कोठागुडा"]),
-    "botanical_garden": ("Botanical Garden", "బొటానికల్ గార్డెన్", "बॉटनिकल गार्डन",
-                         ["botanical", "botanical gardens"]),
-    "govt_school": ("Govt School", "ప్రభుత్వ పాఠశాల", "सरकारी स्कूल",
-                    ["government school", "govt school", "గవర్నమెంట్ స్కూల్"]),
-    "gachibowli": ("Gachibowli", "గచ్చిబౌలి", "गाचीबौली", ["gachi bowli", "gachibowly"]),
-
-    # --- Route 15 -----------------------------------------------------------
-    # "uppal" alone is a deliberate alias of all three Uppal stops, so the app
-    # asks "Which one?" instead of guessing.
-    "uppal_depot": ("Uppal Depot", "ఉప్పల్ డిపో", "उप्पल डिपो", ["uppal", "uppal bus depot"]),
-    "uppal_bus_stop": ("Uppal Bus Stop", "ఉప్పల్ బస్ స్టాప్", "उप्पल बस स्टॉप",
-                       ["uppal", "uppal stop", "uppal busstop"]),
-    "uppal_x_road": ("Uppal X Road", "ఉప్పల్ క్రాస్ రోడ్", "उप्पल क्रॉस रोड",
-                     ["uppal", "uppal x roads", "uppal cross road", "uppal ring road",
-                      "ఉప్పల్ రింగ్ రోడ్"]),
-    "survey_of_india": ("Survey of India", "సర్వే ఆఫ్ ఇండియా", "सर्वे ऑफ इंडिया",
-                        ["survey", "survey of india office"]),
+                      "secundrabad", "సికిందరాబాద్"]),
+    "alugaddabavi": ("Alugaddabavi", "ఆలుగడ్డబావి", "आलुगड्डाबावी", ["alugadda bavi"]),
+    "mettuguda": ("Mettuguda", "మెట్టుగూడ", "मेट्टूगुडा", ["mettu guda"]),
+    "tarnaka": ("Tarnaka", "తార్నాక", "तरनाका", ["tar naka"]),
     "habsiguda": ("Habsiguda", "హబ్సిగూడ", "हब्सीगुडा", ["habsi guda"]),
-    "tarnaka": ("Tarnaka", "తార్నాక", "तरनाका", ["tar naka", "taranaka"]),
-    "adikmet": ("Adikmet", "అడిక్‌మెట్", "अडिकमेट", ["adik met", "adikmett"]),
-    "vidyanagar": ("Vidyanagar", "విద్యానగర్", "विद्यानगर", ["vidya nagar"]),
+    "ngri": ("NGRI", "ఎన్జీఆర్ఐ", "एनजीआरआई", ["n g r i"]),
+    "survey_of_india": ("Survey of India", "సర్వే ఆఫ్ ఇండియా", "सर्वे ऑफ इंडिया", ["survey"]),
+    # "uppal" alone is a deliberate alias of both Uppal stops -> "Which one?"
+    "uppal_x_road": ("Uppal X Road", "ఉప్పల్ క్రాస్ రోడ్", "उप्पल क्रॉस रोड",
+                     ["uppal", "uppal x roads", "uppal cross road", "uppal ring road"]),
+    "uppal_depot": ("Uppal Depot", "ఉప్పల్ డిపో", "उप्पल डिपो", ["uppal", "uppal bus depot"]),
 
-    # --- Known stops that are on NO route (so we can say "not on this route")
-    "ameerpet": ("Ameerpet", "అమీర్‌పేట", "अमीरपेट", ["ameer pet", "amirpet"]),
-    "nampally": ("Nampally", "నాంపల్లి", "नामपल्ली", ["nampalli", "nampally station"]),
-    "charminar": ("Charminar", "చార్మినార్", "चारमीनार", ["char minar", "चार मीनार"]),
+    # --- District: MGBS -> Warangal (NH-163) --------------------------------
+    "mgbs": ("MGBS", "ఎంజీబీఎస్", "एमजीबीएस",
+             ["m g b s", "mahatma gandhi bus station", "imlibun", "imliban",
+              "hyderabad bus stand", "ఇమ్లీబన్"]),
+    "amberpet": ("Amberpet", "అంబర్‌పేట", "अंबरपेट", ["amberpeta"]),
+    "ghatkesar": ("Ghatkesar", "ఘట్‌కేసర్", "घटकेसर", ["ghatkesar x road"]),
+    "bibinagar": ("Bibinagar", "బీబీనగర్", "बीबीनगर", ["bibi nagar"]),
+    "bhongir": ("Bhongir", "భువనగిరి", "भोंगीर", ["bhuvanagiri", "bhongiri", "भुवनगिरी"]),
+    "aler": ("Aler", "ఆలేరు", "आलेर", ["aleru"]),
+    "jangaon": ("Jangaon", "జనగామ", "जनगांव", ["janagama", "jangoan"]),
+    "raghunathpally": ("Raghunathpally", "రఘునాథపల్లి", "रघुनाथपल्ली", ["raghunathapalli"]),
+    "station_ghanpur": ("Station Ghanpur", "స్టేషన్ ఘన్‌పూర్", "स्टेशन घनपुर",
+                        ["station ghanpur", "ghanpur station", "ghanpur"]),
+    "kazipet": ("Kazipet", "కాజీపేట", "काजीपेट", ["kazipet junction", "khazipet"]),
+    "hanamkonda": ("Hanamkonda", "హనుమకొండ", "हनमकोंडा", ["hanumakonda", "hanmakonda"]),
+    "warangal": ("Warangal", "వరంగల్", "वरंगल", ["warangal bus station", "orugallu"]),
+
+    # --- District: JBS -> Karimnagar (Rajiv Rahadari) -----------------------
+    "jbs": ("JBS", "జేబీఎస్", "जेबीएस",
+            ["j b s", "jubilee bus station", "jubilee bus stand", "జూబ్లీ బస్ స్టేషన్"]),
+    "alwal": ("Alwal", "అల్వాల్", "अलवाल", []),
+    "thumkunta": ("Thumkunta", "తూంకుంట", "तूमकुंटा", ["tumkunta"]),
+    "shamirpet": ("Shamirpet", "శామీర్‌పేట", "शमीरपेट", ["shameerpet"]),
+    "gajwel": ("Gajwel", "గజ్వేల్", "गजवेल", []),
+    "pragnapur": ("Pragnapur", "ప్రజ్ఞాపూర్", "प्रज्ञापुर", ["pragnapur x road", "prajnapur"]),
+    "kukunoorpally": ("Kukunoorpally", "కుకునూర్‌పల్లి", "कुकुनूरपल्ली", ["kukunur palli"]),
+    "siddipet": ("Siddipet", "సిద్దిపేట", "सिद्दिपेट", ["siddipeta"]),
+    "bejjanki": ("Bejjanki", "బెజ్జంకి", "बेज्जंकी", []),
+    "thimmapur": ("Thimmapur", "తిమ్మాపూర్", "तिम्मापुर", ["lmd colony", "timmapur"]),
+    "alugunoor": ("Alugunoor", "అల్గునూర్", "अलगुनूर", ["algunoor", "alugunur"]),
+    "karimnagar": ("Karimnagar", "కరీంనగర్", "करीमनगर", ["karimnagar bus station", "karimnagar bus stand"]),
+
+    # --- District: MGBS -> Nalgonda ------------------------------------------
+    "lb_nagar": ("LB Nagar", "ఎల్బీ నగర్", "एलबी नगर", ["l b nagar", "lal bahadur nagar"]),
+    "hayathnagar": ("Hayathnagar", "హయత్‌నగర్", "हयातनगर", ["hayat nagar"]),
+    "abdullapurmet": ("Abdullapurmet", "అబ్దుల్లాపూర్‌మెట్", "अब्दुल्लापुरमेट", ["abdullapur met"]),
+    "choutuppal": ("Choutuppal", "చౌటుప్పల్", "चौटुप्पल", ["chautuppal"]),
+    "chityal": ("Chityal", "చిట్యాల", "चिट्याल", ["chityala"]),
+    "narketpally": ("Narketpally", "నార్కట్‌పల్లి", "नार्कटपल्ली", ["narketpalli", "narkatpally"]),
+    "nalgonda": ("Nalgonda", "నల్గొండ", "नलगोंडा", ["nalgonda bus station", "nalagonda"]),
+
+    # --- District: MGBS -> Mahbubnagar (NH-44 south) ------------------------
+    "aramghar": ("Aramghar", "ఆరాంఘర్", "आरामघर", ["aramghar x road"]),
+    "shamshabad": ("Shamshabad", "శంషాబాద్", "शमशाबाद", ["shamshabad x road"]),
+    "kothur": ("Kothur", "కొత్తూరు", "कोत्तूर", ["kothuru"]),
+    "shadnagar": ("Shadnagar", "షాద్‌నగర్", "शादनगर", ["shad nagar"]),
+    "balanagar_mbnr": ("Balanagar", "బాలానగర్", "बालानगर", []),
+    "rajapur": ("Rajapur", "రాజాపూర్", "राजापुर", []),
+    "jadcherla": ("Jadcherla", "జడ్చర్ల", "जडचर्ला", ["jadcharla"]),
+    "mahbubnagar": ("Mahbubnagar", "మహబూబ్‌నగర్", "महबूबनगर",
+                    ["mahabubnagar", "palamuru", "mahbubnagar bus station"]),
+
+    # --- District: JBS -> Nizamabad (NH-44 north) ---------------------------
+    "bowenpally": ("Bowenpally", "బోయిన్‌పల్లి", "बोवेनपल्ली", ["bowenpalli", "boinpally"]),
+    "kompally": ("Kompally", "కొంపల్లి", "कोम्पल्ली", ["kompalli"]),
+    "medchal": ("Medchal", "మేడ్చల్", "मेडचल", ["medchal checkpost"]),
+    "toopran": ("Toopran", "తూప్రాన్", "तूप्रान", ["tupran"]),
+    "ramayampet": ("Ramayampet", "రామాయంపేట", "रामायंपेट", ["ramayampeta"]),
+    "bhiknoor": ("Bhiknoor", "భిక్నూర్", "भिकनूर", ["bhikkanur"]),
+    "kamareddy": ("Kamareddy", "కామారెడ్డి", "कामारेड्डी", ["kamareddi"]),
+    "dichpally": ("Dichpally", "డిచ్‌పల్లి", "डिचपल्ली", ["dichpalli"]),
+    "nizamabad": ("Nizamabad", "నిజామాబాద్", "निज़ामाबाद", ["nizamabad bus station", "indur"]),
+
+    # --- District: MGBS -> Bhadrachalam (long distance) ---------------------
+    "suryapet": ("Suryapet", "సూర్యాపేట", "सूर्यापेट", ["suryapeta"]),
+    "khammam": ("Khammam", "ఖమ్మం", "खम्मम", ["khammam bus station"]),
+    "kothagudem": ("Kothagudem", "కొత్తగూడెం", "कोठागुडेम", ["kothagudem bus station"]),
+    "palvancha": ("Palvancha", "పాల్వంచ", "पालवंचा", ["paloncha"]),
+    "bhadrachalam": ("Bhadrachalam", "భద్రాచలం", "भद्राचलम", ["bhadradri"]),
+
+    # --- Known places on NO route here (so we can say "not on this route")
+    "charminar": ("Charminar", "చార్మినార్", "चारमीनार", ["char minar"]),
+    "gachibowli": ("Gachibowli", "గచ్చిబౌలి", "गाचीबौली", ["gachi bowli"]),
+    "begumpet": ("Begumpet", "బేగంపేట", "बेगमपेट", ["begum pet"]),
+    "adilabad": ("Adilabad", "ఆదిలాబాద్", "आदिलाबाद", []),
+    "vijayawada": ("Vijayawada", "విజయవాడ", "विजयवाड़ा", ["bezawada"]),
 }
 
 # ---------------------------------------------------------------------------
-# 2. ROUTES  (stop order from CBIT's published 2025 college bus routes)
+# 2. ROUTES   real TGSRTC corridors. Each stop is (stop_id, km from origin).
+# "services" = the bus categories that actually ply this corridor.
+# Every route also exists in the return direction (id + "-R"), built below.
 # ---------------------------------------------------------------------------
-ROUTES = [
-    {"id": "R39", "name": "R39 · Ashtalakshmi Temple → CBIT", "stops": [
-        "ashtalakshmi", "kothapet", "chaitanyapuri", "dilsukhnagar", "moosarambagh",
-        "malakpet", "nalgonda_x", "koti", "abids", "lakdikapul", "mehdipatnam",
-        "langar_houz", "sun_city", "bandlaguda", "kali_mandir", "appa_junction", "cbit"]},
-    {"id": "R28", "name": "R28 · Secunderabad → CBIT", "stops": [
-        "secunderabad", "paradise", "begumpet", "lifestyle", "punjagutta", "gvk",
-        "care_hospital", "pension_office", "nmdc", "tolichowki", "narayanamma",
-        "dargah", "dps", "orr", "cbit"]},
-    {"id": "R16", "name": "R16 · Mettuguda → CBIT", "stops": [
-        "mettuguda", "chilakalaguda", "padmarao_nagar", "musheerabad", "rtc_x_road",
-        "indira_park", "lakdikapul", "langar_houz", "sun_city", "bandlaguda",
-        "kali_mandir", "appa_junction", "cbit"]},
-    {"id": "R63", "name": "R63 · Miyapur → CBIT", "stops": [
-        "miyapur", "talkie_town", "hafeezpet", "kondapur", "kothaguda",
-        "botanical_garden", "govt_school", "gachibowli", "orr", "cbit"]},
-    {"id": "R15", "name": "R15 · Uppal Depot → CBIT", "stops": [
-        "uppal_depot", "uppal_bus_stop", "uppal_x_road", "survey_of_india",
-        "habsiguda", "tarnaka", "adikmet", "vidyanagar", "cbit"]},
+CITY = ["city_ordinary", "metro_express", "e_express"]
+
+BASE_ROUTES = [
+    {"id": "R39", "kind": "city", "name": "R39 · Ashtalakshmi Temple → CBIT",
+     "note": "CBIT college route (stop order from CBIT's published 2025 routes)",
+     "services": CITY, "stops": [
+        ("ashtalakshmi", 0), ("kothapet", 1.5), ("chaitanyapuri", 2.5),
+        ("dilsukhnagar", 4), ("moosarambagh", 5.5), ("malakpet", 7), ("nalgonda_x", 8),
+        ("koti", 10), ("abids", 11.5), ("lakdikapul", 13), ("mehdipatnam", 16.5),
+        ("langar_houz", 19), ("sun_city", 22), ("bandlaguda", 24), ("kali_mandir", 26),
+        ("appa_junction", 28), ("cbit", 32)]},
+    {"id": "KOTI-PTC", "kind": "city", "name": "Koti → Patancheru (NH-65)",
+     "services": CITY, "stops": [
+        ("koti", 0), ("nampally", 2.5), ("lakdikapul", 4), ("khairatabad", 5),
+        ("punjagutta", 7), ("ameerpet", 9), ("sr_nagar", 10), ("erragadda", 11.5),
+        ("bharat_nagar", 13), ("moosapet", 14), ("kukatpally", 16), ("kphb", 18),
+        ("jntu", 19.5), ("miyapur", 23), ("chandanagar", 25), ("bhel", 28),
+        ("patancheru", 32)]},
+    {"id": "SEC-UPL", "kind": "city", "name": "Secunderabad → Uppal Depot",
+     "services": CITY, "stops": [
+        ("secunderabad", 0), ("alugaddabavi", 1.5), ("mettuguda", 2.5), ("tarnaka", 5),
+        ("habsiguda", 7), ("ngri", 8), ("survey_of_india", 9), ("uppal_x_road", 10.5),
+        ("uppal_depot", 12)]},
+    {"id": "MGBS-WGL", "kind": "district", "name": "MGBS → Warangal (NH-163)",
+     "services": ["palle_velugu", "express", "deluxe", "e_deluxe", "super_luxury", "rajadhani"],
+     "stops": [
+        ("mgbs", 0), ("amberpet", 6), ("uppal_x_road", 11), ("ghatkesar", 25),
+        ("bibinagar", 38), ("bhongir", 48), ("aler", 72), ("jangaon", 85),
+        ("raghunathpally", 98), ("station_ghanpur", 112), ("kazipet", 130),
+        ("hanamkonda", 136), ("warangal", 142)]},
+    {"id": "JBS-KNR", "kind": "district", "name": "JBS → Karimnagar (Rajiv Rahadari)",
+     "note": "E-Super Luxury runs Karimnagar–JBS since Sep 2024",
+     "services": ["palle_velugu", "express", "deluxe", "super_luxury", "e_super_luxury", "rajadhani"],
+     "stops": [
+        ("jbs", 0), ("alwal", 7), ("thumkunta", 22), ("shamirpet", 30), ("gajwel", 58),
+        ("pragnapur", 62), ("kukunoorpally", 80), ("siddipet", 100), ("bejjanki", 122),
+        ("thimmapur", 145), ("alugunoor", 152), ("karimnagar", 162)]},
+    {"id": "MGBS-NLG", "kind": "district", "name": "MGBS → Nalgonda",
+     "services": ["palle_velugu", "express", "deluxe", "e_deluxe"],
+     "stops": [
+        ("mgbs", 0), ("dilsukhnagar", 7), ("lb_nagar", 10), ("hayathnagar", 20),
+        ("abdullapurmet", 27), ("choutuppal", 50), ("chityal", 63), ("narketpally", 75),
+        ("nalgonda", 96)]},
+    {"id": "MGBS-MBNR", "kind": "district", "name": "MGBS → Mahbubnagar (NH-44)",
+     "services": ["palle_velugu", "express", "deluxe", "super_luxury"],
+     "stops": [
+        ("mgbs", 0), ("aramghar", 13), ("shamshabad", 25), ("kothur", 45),
+        ("shadnagar", 55), ("balanagar_mbnr", 68), ("rajapur", 75), ("jadcherla", 82),
+        ("mahbubnagar", 98)]},
+    {"id": "JBS-NZB", "kind": "district", "name": "JBS → Nizamabad (NH-44)",
+     "services": ["express", "deluxe", "super_luxury", "rajadhani"],
+     "stops": [
+        ("jbs", 0), ("bowenpally", 4), ("kompally", 14), ("medchal", 30), ("toopran", 50),
+        ("ramayampet", 80), ("bhiknoor", 100), ("kamareddy", 110), ("dichpally", 150),
+        ("nizamabad", 172)]},
+    {"id": "MGBS-BDC", "kind": "district", "name": "MGBS → Bhadrachalam (via Khammam)",
+     "services": ["express", "deluxe", "super_luxury", "rajadhani", "lahari_ac", "lahari_non_ac"],
+     "stops": [
+        ("mgbs", 0), ("lb_nagar", 10), ("choutuppal", 50), ("narketpally", 75),
+        ("suryapet", 135), ("khammam", 195), ("kothagudem", 280), ("palvancha", 290),
+        ("bhadrachalam", 315)]},
 ]
+
+
+def _build_routes():
+    """Add the return trip of every route: same stops reversed, km re-measured."""
+    routes = []
+    for r in BASE_ROUTES:
+        total = r["stops"][-1][1]
+        first, last = STOPS[r["stops"][0][0]][0], STOPS[r["stops"][-1][0]][0]
+        forward = dict(r, reverse_id=r["id"] + "-R")
+        back = dict(r, id=r["id"] + "-R", reverse_id=r["id"],
+                    name=r["name"].replace(f"{first} → {last}", f"{last} → {first}"),
+                    stops=[(s, round(total - km, 1)) for s, km in reversed(r["stops"])])
+        routes += [forward, back]
+    return routes
+
+
+ROUTES = _build_routes()
 ROUTES_BY_ID = {r["id"]: r for r in ROUTES}
 DEFAULT_ROUTE = "R39"
 
+
+def stop_ids(route):
+    return [s for s, _ in route["stops"]]
+
+
+def stop_name(stop_id):
+    return STOPS[stop_id][0]
+
+
 # ---------------------------------------------------------------------------
-# 3. TICKET TYPES AND SERVICES
+# 3. TICKET TYPES
+# "free" types are ₹0 only on services where fares.SERVICES[...]["free_ok"] is
+# True (Mahalakshmi rules); on other buses the app warns and offers full fare.
 # ---------------------------------------------------------------------------
 TICKET_TYPES = [
     {"id": "mahalakshmi", "label": "Mahalakshmi", "short": "MLX", "free": True,
@@ -166,22 +266,11 @@ TICKET_TYPES = [
      "te": "సీనియర్", "hi": "सीनियर"},
     {"id": "student", "label": "Student Pass", "short": "STU", "free": True,
      "te": "విద్యార్థి", "hi": "स्टूडेंट"},
-    {"id": "full", "label": "Full Fare", "short": "FUL", "free": False,
+    {"id": "full", "label": "Full Ticket", "short": "FUL", "free": False,
      "te": "ఫుల్ టికెట్", "hi": "फुल टिकट"},
 ]
 TYPES_BY_ID = {t["id"]: t for t in TICKET_TYPES}
 TYPE_ORDER = [t["id"] for t in TICKET_TYPES]
-
-SERVICES = [
-    {"id": "ordinary", "label": "City Ordinary", "surcharge": 0},
-    {"id": "metro", "label": "Metro Express", "surcharge": 5},
-]
-SERVICES_BY_ID = {s["id"]: s for s in SERVICES}
-
-FARE_NOTE = ("Approximate demo fares, NOT official TGSRTC fares: ₹15 covers the first "
-             "3 stops, then +₹5 every 2 stops, capped at ₹70. Metro Express adds ₹5 "
-             "to charged tickets. Mahalakshmi, Senior and Student passes are ₹0.")
-
 MAX_PER_TYPE = 60  # a bus can't hold more than this of one ticket type
 
 # ---------------------------------------------------------------------------
@@ -221,7 +310,8 @@ NUMBER_WORDS = {
 # Sound-alikes Chrome writes instead of a number. They only count as a number
 # when the very next word is a ticket word ("to Mahalakshmi" = 2 Mahalakshmi,
 # but "Koti to Sun City" keeps "to" as a connector).
-NUMBER_HOMOPHONES = {"to": 2, "too": 2, "tu": 2, "for": 4, "fore": 4, "won": 1}
+NUMBER_HOMOPHONES = {"to": 2, "too": 2, "tu": 2, "for": 4, "fore": 4, "won": 1,
+                     "a": 1, "an": 1}
 
 TICKET_WORDS = {
     "mahalakshmi": [
@@ -274,65 +364,10 @@ FROM_AFTER = {"nunchi", "nundi", "se", "నుంచి", "నుండి", "�
 SUFFIXES = ["నుంచి", "నుండి", "వరకు", "నికి", "కి", "కు", "కీ", "లో", "లు", "ki", "ku"]
 
 
-# ---------------------------------------------------------------------------
-# 5. FARE RULES
-# ---------------------------------------------------------------------------
-def fare(stops_travelled, service="ordinary"):
-    """Full-fare price for one passenger.
-    ₹15 for the first 3 stops, +₹5 for every 2 extra stops, max ₹70.
-    Metro Express adds ₹5 on top."""
-    extra_blocks = math.ceil(max(0, stops_travelled - 3) / 2)
-    base = min(70, 15 + 5 * extra_blocks)
-    return base + SERVICES_BY_ID[service]["surcharge"]
-
-
-def stop_name(stop_id):
-    return STOPS[stop_id][0]
-
-
-def build_order(route_id, service, from_index, to_index, tickets):
-    """Validate a ticket request and price it. Raises ValueError on bad input.
-    tickets = {"mahalakshmi": 2, "senior": 1}"""
-    route = ROUTES_BY_ID.get(route_id)
-    if route is None:
-        raise ValueError("unknown route")
-    if service not in SERVICES_BY_ID:
-        raise ValueError("unknown service")
-    stops = route["stops"]
-    if not (isinstance(from_index, int) and isinstance(to_index, int)):
-        raise ValueError("stop indexes must be integers")
-    if not (0 <= from_index < len(stops) and 0 <= to_index < len(stops)):
-        raise ValueError("stop index out of range")
-    if to_index <= from_index:
-        raise ValueError("destination must be ahead of boarding stop")
-    if not isinstance(tickets, dict) or not tickets:
-        raise ValueError("no tickets")
-
-    stops_travelled = to_index - from_index
-    lines, total = [], 0
-    for type_id in TYPE_ORDER:                      # always the same line order
-        count = tickets.get(type_id, 0)
-        if count == 0:
-            continue
-        if not isinstance(count, int) or isinstance(count, bool) or not 0 < count <= MAX_PER_TYPE:
-            raise ValueError("bad count for " + type_id)
-        each = 0 if TYPES_BY_ID[type_id]["free"] else fare(stops_travelled, service)
-        lines.append({"type": type_id, "label": TYPES_BY_ID[type_id]["label"],
-                      "count": count, "fare_each": each, "total": each * count})
-        total += each * count
-    unknown = set(tickets) - set(TYPE_ORDER)
-    if unknown or not lines:
-        raise ValueError("unknown ticket type")
-
-    return {"route_id": route_id, "service": service,
-            "from_index": from_index, "to_index": to_index,
-            "from": stop_name(stops[from_index]), "to": stop_name(stops[to_index]),
-            "stops_travelled": stops_travelled, "lines": lines, "total": total}
-
-
 def public_routes():
     """Shape used by GET /api/routes."""
-    return [{"id": r["id"], "name": r["name"],
-             "stops": [{"id": s, "name": STOPS[s][0], "te": STOPS[s][1], "hi": STOPS[s][2]}
-                       for s in r["stops"]]}
+    return [{"id": r["id"], "name": r["name"], "kind": r["kind"], "reverse_id": r["reverse_id"],
+             "services": r["services"], "note": r.get("note", ""),
+             "stops": [{"id": s, "name": STOPS[s][0], "te": STOPS[s][1], "hi": STOPS[s][2], "km": km}
+                       for s, km in r["stops"]]}
             for r in ROUTES]

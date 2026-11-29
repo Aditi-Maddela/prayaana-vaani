@@ -18,7 +18,7 @@ import os
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from app import data, nlu
+from app import data, fares, nlu
 from app.store import METHODS, Store
 
 STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
@@ -48,8 +48,8 @@ def api_routes(app, body):
         "routes": data.public_routes(),
         "ticket_types": [{"id": t["id"], "label": t["label"], "short": t["short"],
                           "te": t["te"], "hi": t["hi"]} for t in data.TICKET_TYPES],
-        "services": [{"id": s["id"], "label": s["label"]} for s in data.SERVICES],
-        "fare_note": data.FARE_NOTE,
+        "services": fares.public_services(),
+        "fare_note": fares.FARE_NOTE,
         "cancel_window_seconds": app.cancel_window,
         "default_route": data.DEFAULT_ROUTE,
     }
@@ -70,12 +70,15 @@ def api_issue(app, body):
     transcript = body.get("transcript")
     if transcript is not None and not isinstance(transcript, str):
         raise ApiError(400, "transcript must be a string")
+    route = data.ROUTES_BY_ID.get(body.get("route_id"))
+    service = body.get("service") or (route["services"][0] if route else None)
     try:
-        order = data.build_order(body.get("route_id"), body.get("service", "ordinary"),
-                                 body.get("from_index"), body.get("to_index"),
-                                 body.get("tickets"))
+        order = fares.build_order(body.get("route_id"), service, body.get("from_index"),
+                                  body.get("to_index"), body.get("tickets"))
     except ValueError as err:
         raise ApiError(400, str(err))
+    if not order["printable"]:           # e.g. Mahalakshmi on a Deluxe bus
+        raise ApiError(400, "; ".join(w["message"] for w in order["warnings"]))
     return 201, app.store.issue(order, method, (transcript or "")[:500] or None)
 
 

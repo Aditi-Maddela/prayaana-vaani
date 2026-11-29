@@ -19,8 +19,8 @@ const FIRST_WORD_MS = 5000;     // ...but gives you 5 s to start speaking
 const MAX_LISTEN_MS = 12000;    // never listen longer than 12 s
 
 const state = {
-  routes: [], types: [], fareNote: "", cancelWindow: 30,
-  routeId: "R39", stopIndex: 0, service: "ordinary", lang: "te",
+  routes: [], types: [], services: [], fareNote: "", cancelWindow: 30,
+  routeId: "R39", stopIndex: 0, service: null, lang: "te",
   receipt: null,      // { order, method, transcript, printed: {batch_id}|null, cancelled }
   pending: { tickets: null, stop: null, count: null },   // follow-up memory
   cardMode: false,
@@ -33,7 +33,7 @@ function loadSettings() {
     if (LANGS[saved.lang]) state.lang = saved.lang;
     if (typeof saved.routeId === "string") state.routeId = saved.routeId;
     if (Number.isInteger(saved.stopIndex)) state.stopIndex = saved.stopIndex;
-    if (saved.service === "metro" || saved.service === "ordinary") state.service = saved.service;
+    if (typeof saved.service === "string") state.service = saved.service;   // checked in renderRoute
   } catch (e) { /* private mode or blocked storage: just use defaults */ }
 }
 function saveSettings() {
@@ -56,6 +56,7 @@ const T = {
     no_speech: "I didn't hear anything.", summary: "{n} tickets today, {cash} rupees cash.",
     card: "Card OK. Say the stop.", hold: "Hold or tap to speak", sub: "Space bar works too",
     listening: "Listening… Speak stop & passengers", thinking: "Understanding…",
+    free_invalid: "{type} is not valid on {service}. Charge full fare?", say_stop: "Say the stop again.",
   },
   te: {
     ready: "{to}, {amount}. ప్రింట్ కోసం సరే అనండి.", free: "ఉచితం", rupees: "{n} రూపాయలు",
@@ -68,6 +69,7 @@ const T = {
     no_speech: "ఏమీ వినిపించలేదు.", summary: "ఈరోజు {n} టికెట్లు, {cash} రూపాయలు.",
     card: "కార్డ్ సరే. స్టాప్ చెప్పండి.", hold: "నొక్కి మాట్లాడండి", sub: "Hold or tap to speak · Space",
     listening: "Listening… Speak stop & passengers", thinking: "అర్థం చేసుకుంటోంది…",
+    free_invalid: "{service} బస్సులో {type} చెల్లదు. ఫుల్ టికెట్ ఇవ్వాలా?", say_stop: "స్టాప్ మళ్ళీ చెప్పండి.",
   },
   hi: {
     ready: "{to}, {amount}. प्रिंट के लिए ओके बोलिए.", free: "मुफ्त", rupees: "{n} रुपये",
@@ -80,6 +82,7 @@ const T = {
     no_speech: "कुछ सुनाई नहीं दिया.", summary: "आज {n} टिकट, {cash} रुपये.",
     card: "कार्ड ठीक है. स्टॉप बोलिए.", hold: "दबाकर बोलिए", sub: "Hold or tap to speak · Space",
     listening: "Listening… Speak stop & passengers", thinking: "समझ रहा है…",
+    free_invalid: "{service} में {type} मान्य नहीं. फुल टिकट दें?", say_stop: "स्टॉप फिर से बोलिए.",
   },
 };
 function t(key, vars = {}, lang = state.lang) {
@@ -158,18 +161,26 @@ function showBanner(html) { const b = $("banner"); b.innerHTML = html; b.hidden 
 function debug(obj) { $("debug").textContent = JSON.stringify(obj, null, 2); }
 
 /* ====================== 4. ROUTE & STOP CARD ====================== */
+function service(id = state.service) { return state.services.find((s) => s.id === id) || { id, label: id }; }
+
 function renderRoute() {
   const r = route();
   state.stopIndex = Math.max(0, Math.min(state.stopIndex, r.stops.length - 2));
+  if (!r.services.includes(state.service)) state.service = r.services[0];  // only buses that run here
   const stop = stopAt(state.stopIndex);
   $("routeSelect").value = r.id;
   $("stopName").textContent = stop.name;
   $("stopLocal").textContent = state.lang === "en" ? stop.te : localName(stop);
-  $("stopCode").textContent = `STOP ${state.stopIndex + 1}/${r.stops.length}`;
+  $("stopCode").textContent = `STOP ${state.stopIndex + 1}/${r.stops.length} · ${stop.km} km`;
   $("prevStop").disabled = state.stopIndex === 0;
   $("nextStop").disabled = state.stopIndex >= r.stops.length - 2;   // last stop = terminus
-  document.querySelectorAll(".service-toggle button").forEach((b) =>
-    b.setAttribute("aria-checked", String(b.dataset.service === state.service)));
+  $("serviceChips").replaceChildren(...r.services.map((id) => {
+    const svc = service(id);
+    return el("button", { type: "button", role: "radio", "aria-checked": String(id === state.service),
+      title: svc.assumption || "", onclick: () => changeService(id) },
+      svc.label + (svc.verified ? "" : " *"),
+      el("span", { class: "free-tag" }, svc.free_ok ? "Mahalakshmi free" : "All pay"));
+  }));
   renderKeypadDest();
   saveSettings();
 }
@@ -179,9 +190,16 @@ function moveStop(step) {
   const rc = state.receipt;
   if (rc && !rc.printed && rc.order.from_index < state.stopIndex) clearReceipt();
 }
-function changeRoute(id) {
-  state.routeId = id; state.stopIndex = 0;
+function changeRoute(id, stopIndex = 0) {
+  state.routeId = id; state.stopIndex = stopIndex;
   clearPending(); clearReceipt(); renderRoute();
+}
+/** Return trip: same corridor, opposite direction; stay at the same physical stop. */
+function reverseRoute() {
+  const r = route(), here = stopAt(state.stopIndex).id;
+  const back = state.routes.find((x) => x.id === r.reverse_id);
+  if (!back) return;
+  changeRoute(back.id, Math.max(0, back.stops.findIndex((s) => s.id === here)));
 }
 function changeService(service) {
   state.service = service; renderRoute();
@@ -389,8 +407,14 @@ function handleParse(res, heardText, source) {
       const method = state.cardMode ? "card" : source === "keypad" ? "manual" : "voice";
       const transcript = (source === "typed" ? "[typed] " : "") + heardText;
       showReceipt(res.order, method, transcript);
-      setPrompt(heard + " ✓", "good");
       const toStop = stopAt(res.order.to_index);
+      if (!res.order.printable) {                    // e.g. Mahalakshmi on a Deluxe bus
+        const vars = warnVars(res.order);
+        setPrompt(heard + " ⚠ " + t("free_invalid", vars), "ask");
+        speak("free_invalid", vars);
+        break;
+      }
+      setPrompt(heard + " ✓", "good");
       speak("ready", { to: localName(toStop), toStop, amount: res.order.total ? t("rupees", { n: res.order.total }) : t("free") });
       break;
     }
@@ -420,8 +444,11 @@ function handleParse(res, heardText, source) {
       break;
     case "invalid": {
       clearPending();
+      // Keep the passengers, so the conductor only repeats the STOP.
+      if (res.tickets && Object.keys(res.tickets).length) state.pending.tickets = res.tickets;
       const key = { not_on_route: "not_on_route", not_ahead: "not_ahead", boarding_passed: "boarding_passed" }[res.reason];
-      const msg = key ? t(key, { stop: res.stop }) : (res.reason === "unknown_route" ? "Unknown route." : t("not_understood"));
+      let msg = key ? t(key, { stop: res.stop }) : (res.reason === "unknown_route" ? "Unknown route." : (res.detail || t("not_understood")));
+      if (key && state.pending.tickets) msg += " " + t("say_stop");
       setPrompt(heard + " ✗ " + msg, "error");
       if (key) speak(key, { stop: res.stop });
       break;
@@ -438,6 +465,7 @@ function handleParse(res, heardText, source) {
 function runCommand(cmd) {
   const rc = state.receipt;
   if (cmd === "confirm") {
+    if (rc && !rc.printed && !rc.order.printable) { speak("free_invalid", warnVars(rc.order)); return; }
     if (rc && !rc.printed) printReceipt();
     else { setPrompt(t("nothing_print")); speak("nothing_print"); }
   } else if (cmd === "reject") {
@@ -489,19 +517,27 @@ function renderReceipt() {
   $("receiptBody").hidden = !rc;
   if (!rc) return;
   const o = rc.order, toStop = stopAt(o.to_index);
-  $("rService").textContent = (o.service === "metro" ? "METRO EXPRESS" : "CITY ORDINARY") + " · " + o.route_id;
+  $("rService").textContent = (o.service_label || service(o.service).label).toUpperCase() + " · " + o.route_id;
   $("rFrom").textContent = o.from;
   $("rTo").textContent = o.to;
   $("rToLocal").textContent = toStop ? (state.lang === "en" ? toStop.te : localName(toStop)) : "";
-  $("rStops").textContent = `${o.stops_travelled} stop${o.stops_travelled === 1 ? "" : "s"}`;
+  $("rStops").textContent = `${o.stops_travelled} stop${o.stops_travelled === 1 ? "" : "s"} · ${o.km} km` +
+    (o.stages ? ` · ${o.stages} stage${o.stages === 1 ? "" : "s"}` : "");
   $("rLines").replaceChildren(...o.lines.map((l) => {
     const info = typeInfo(l.type);
-    return el("li", {},
+    return el("li", { class: l.eligible === false ? "ineligible" : "" },
       el("span", { class: "badge" }, String(l.count)),
       el("span", { class: "line-name" }, info.label, el("small", {}, state.lang === "en" ? "" : (info[state.lang] || ""))),
-      el("span", { class: "line-fare" }, rupees(l.total), el("small", {}, l.fare_each ? `${rupees(l.fare_each)} each` : "free")));
+      el("span", { class: "line-fare" }, l.eligible === false ? "✗" : rupees(l.total),
+        el("small", {}, l.eligible === false ? "not valid" : l.fare_each ? `${rupees(l.fare_each)} each` : "free")));
   }));
   $("rTotal").textContent = rupees(o.total);
+  const blocked = o.printable === false && !rc.printed;
+  $("rWarn").hidden = !blocked;
+  if (blocked) $("rWarnText").textContent = o.warnings.map((w) => w.message).join(". ") + ".";
+  $("rFareFlag").textContent = o.verified_fare === false
+    ? `* ${service(o.service).assumption || "Assumed rate"} Indicative fare.`
+    : "Indicative fare from TSRTC's fare circular · see Demo & Debug";
   $("rPrinted").hidden = !rc.printed;
   $("rPrinted").classList.toggle("cancelled", rc.cancelled);
   if (rc.printed) {
@@ -510,7 +546,24 @@ function renderReceipt() {
   }
   $("rActions").hidden = !!rc.printed;
   $("rAfter").hidden = !rc.printed || rc.cancelled;
-  $("printBtn").disabled = false;
+  $("printBtn").disabled = o.printable === false;
+}
+
+function warnVars(order) {
+  const bad = order.lines.filter((l) => l.eligible === false).map((l) => typeInfo(l.type).label);
+  return { type: bad.join(", "), service: order.service_label || service(order.service).label };
+}
+
+/** "Charge full fare": turn the not-valid free tickets into full tickets, re-price. */
+function chargeFullFare() {
+  const rc = state.receipt;
+  if (!rc || rc.printed) return;
+  const tickets = {};
+  for (const l of rc.order.lines) {
+    const type = l.eligible === false ? "full" : l.type;
+    tickets[type] = (tickets[type] || 0) + l.count;
+  }
+  priceOrder(rc.order.from_index, rc.order.to_index, tickets, rc.method, rc.transcript);
 }
 
 async function printReceipt() {
@@ -595,11 +648,20 @@ async function loadRecent() {
 }
 
 /* ====================== 8. DRAWER, LANGUAGE, START-UP ====================== */
+// Sample commands. "at" sets the route + current stop first, so each one works.
 const SAMPLES = [
-  "Two Mahalakshmi, one senior, CBIT", "రెండు మహాలక్ష్మి ఒక సీనియర్ కోఠి",
-  "ఇద్దరు లేడీస్ లంగర్ హౌస్", "दो महालक्ष्मी एक सीनियर सीबीआईटी",
-  "Three full ticket Koti to Sun City", "टू महालक्ष्मी वन सीनियर सीबीआईटी",
-  "two ladies", "rendu ladies Ameerpet", "OK", "cancel last", "lekka",
+  { text: "Two Mahalakshmi, one senior, CBIT", at: ["R39", 10] },
+  { text: "రెండు మహాలక్ష్మి ఒక సీనియర్ కోఠి", at: ["R39", 0] },
+  { text: "ఇద్దరు లేడీస్ లంగర్ హౌస్", at: ["R39", 10] },
+  { text: "दो महालक्ष्मी एक सीनियर सीबीआईटी", at: ["R39", 10] },
+  { text: "Three full ticket Koti to Sun City", at: ["R39", 0] },
+  { text: "टू महालक्ष्मी वन सीनियर सीबीआईटी", at: ["R39", 10] },
+  { text: "rendu ladies oka full Hanamkonda", at: ["MGBS-WGL", 0] },
+  { text: "ముగ్గురు ఫుల్ భువనగిరి", at: ["MGBS-WGL", 0] },
+  { text: "do ladies करीमनगर", at: ["JBS-KNR", 0] },
+  { text: "two ladies Uppal", at: ["SEC-UPL", 0] },
+  { text: "two ladies Warangal", at: ["R39", 10] },
+  { text: "OK" }, { text: "cancel last" }, { text: "lekka" },
 ];
 
 function setCardMode(on) {
@@ -664,8 +726,8 @@ function setupControls() {
   $("routeSelect").addEventListener("change", (e) => changeRoute(e.target.value));
   $("prevStop").addEventListener("click", () => moveStop(-1));
   $("nextStop").addEventListener("click", () => moveStop(1));
-  document.querySelectorAll(".service-toggle button").forEach((b) =>
-    b.addEventListener("click", () => changeService(b.dataset.service)));
+  $("reverseBtn").addEventListener("click", reverseRoute);
+  $("chargeFullBtn").addEventListener("click", chargeFullFare);
   $("printBtn").addEventListener("click", printReceipt);
   $("discardBtn").addEventListener("click", () => runCommand("reject"));
   $("cancelLastBtn").addEventListener("click", cancelLast);
@@ -688,7 +750,11 @@ function setupControls() {
     if (text) sendParse([{ text, confidence: 1 }], "typed");
   });
   $("samples").replaceChildren(...SAMPLES.map((s) =>
-    el("button", { type: "button", class: "chip", onclick: () => { $("typedInput").value = s; sendParse([{ text: s, confidence: 1 }], "typed"); } }, s)));
+    el("button", { type: "button", class: "chip", onclick: () => {
+      if (s.at && (s.at[0] !== state.routeId || s.at[1] !== state.stopIndex)) changeRoute(s.at[0], s.at[1]);
+      $("typedInput").value = s.text;
+      sendParse([{ text: s.text, confidence: 1 }], "typed");
+    } }, s.text + (s.at ? `  · ${s.at[0]}` : ""))));
   $("resetBtn").addEventListener("click", async () => {
     if (!confirm("Delete all demo tickets?")) return;
     await api("/api/reset", {}); clearReceipt(); clearPending(); loadSummary(); loadRecent();
@@ -714,14 +780,16 @@ async function init() {
   setupMic(); setupLangMenu(); setupControls();
   try {
     const cfg = await api("/api/routes");
-    state.routes = cfg.routes; state.types = cfg.ticket_types;
+    state.routes = cfg.routes; state.types = cfg.ticket_types; state.services = cfg.services;
     state.fareNote = cfg.fare_note; state.cancelWindow = cfg.cancel_window_seconds;
     if (!state.routes.some((r) => r.id === state.routeId)) { state.routeId = cfg.default_route || state.routes[0].id; state.stopIndex = 0; }
   } catch (e) {
     showBanner(e.message);
     return;
   }
-  $("routeSelect").replaceChildren(...state.routes.map((r) => el("option", { value: r.id }, r.name)));
+  const group = (kind, label) => el("optgroup", { label },
+    ...state.routes.filter((r) => r.kind === kind).map((r) => el("option", { value: r.id }, r.name)));
+  $("routeSelect").replaceChildren(group("city", "Hyderabad city"), group("district", "District / long distance"));
   $("fareNote").textContent = state.fareNote;
   renderKeypad();
   setLang(state.lang);

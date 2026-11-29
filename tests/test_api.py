@@ -49,7 +49,7 @@ class ApiTest(unittest.TestCase):
 
     def issue(self, **overrides):
         body = {"route_id": "R39", "from_index": MEHDIPATNAM, "to_index": CBIT,
-                "tickets": {"mahalakshmi": 2}, "method": "voice", "service": "ordinary"}
+                "tickets": {"mahalakshmi": 2}, "method": "voice", "service": "city_ordinary"}
         body.update(overrides)
         return self.call("POST", "/api/tickets", body)
 
@@ -60,15 +60,21 @@ class ApiTest(unittest.TestCase):
     def test_routes(self):
         status, body = self.call("GET", "/api/routes")
         self.assertEqual(status, 200)
-        self.assertEqual([r["id"] for r in body["routes"]], ["R39", "R28", "R16", "R63", "R15"])
+        ids = [r["id"] for r in body["routes"]]
+        self.assertEqual(ids[:2], ["R39", "R39-R"])           # every route has a return trip
+        self.assertIn("MGBS-WGL", ids)
+        self.assertEqual(len(ids), 18)
         r39 = body["routes"][0]
         self.assertEqual(len(r39["stops"]), 17)
         self.assertEqual(r39["stops"][MEHDIPATNAM]["name"], "Mehdipatnam")
         self.assertEqual({t["id"] for t in body["ticket_types"]},
                          {"mahalakshmi", "senior", "student", "full"})
         self.assertTrue(all({"id", "label", "short"} <= set(t) for t in body["ticket_types"]))
-        self.assertEqual([s["id"] for s in body["services"]], ["ordinary", "metro"])
-        self.assertIn("not official", body["fare_note"].lower())
+        self.assertEqual({s["id"] for s in body["services"]} >= {
+            "city_ordinary", "metro_express", "palle_velugu", "express", "deluxe", "e_deluxe",
+            "super_luxury", "e_super_luxury", "rajadhani", "lahari_ac", "lahari_non_ac"}, True)
+        self.assertEqual(r39["stops"][MEHDIPATNAM]["km"], 16.5)
+        self.assertIn("INDICATIVE", body["fare_note"])
         self.assertEqual(body["cancel_window_seconds"], 30)
 
     def test_home_page_is_the_app(self):
@@ -123,13 +129,13 @@ class ApiTest(unittest.TestCase):
                                     transcript="Three full ticket Koti to Sun City")
         self.assertEqual(status, 201)
         self.assertRegex(issued["batch_id"], r"^PV-\d{4}-0001$")
-        self.assertEqual(issued["total"], 60)
+        self.assertEqual(issued["total"], 90)        # 12 km = 6 stages: ₹20 + ₹10 infra
 
         self.issue(tickets={"mahalakshmi": 2, "senior": 1}, method="card")
         _, summary = self.call("GET", "/api/summary")
         self.assertEqual(summary["by_type"], {"mahalakshmi": 2, "senior": 1, "student": 0,
                                               "full": 3})
-        self.assertEqual((summary["total_tickets"], summary["cash"]), (6, 60))
+        self.assertEqual((summary["total_tickets"], summary["cash"]), (6, 90))
         self.assertEqual(summary["by_method"], {"voice": 3, "manual": 0, "card": 3})
         self.assertEqual(summary["cancelled_batches"], 0)
 
@@ -137,9 +143,23 @@ class ApiTest(unittest.TestCase):
         status, body = self.issue(tickets={"full": 1}, total=1, fare_each=0,
                                   lines=[{"type": "full", "count": 1, "total": 1}])
         self.assertEqual(status, 201)
-        self.assertEqual(body["total"], 25)          # Mehdipatnam -> CBIT = 6 stops
-        _, metro = self.issue(tickets={"full": 1}, service="metro")
-        self.assertEqual(metro["total"], 30)
+        self.assertEqual(body["total"], 30)          # 15.5 km = 8 stages: ₹20 + ₹10 infra
+        _, metro = self.issue(tickets={"full": 1}, service="metro_express")
+        self.assertEqual(metro["total"], 35)         # Metro Express 8 stages: ₹25 + ₹10
+
+    def test_free_ticket_on_premium_bus_rejected(self):
+        status, body = self.issue(route_id="MGBS-WGL", from_index=0, to_index=12,
+                                  service="deluxe", tickets={"mahalakshmi": 1})
+        self.assertEqual(status, 400)
+        self.assertIn("not valid on Deluxe", body["error"])
+        status, body = self.issue(route_id="MGBS-WGL", from_index=0, to_index=12,
+                                  service="express", tickets={"mahalakshmi": 1, "full": 1})
+        self.assertEqual((status, body["total"]), (201, 155))   # 142 km x ₹1.07 -> ₹155
+
+    def test_service_must_run_on_route(self):
+        status, body = self.issue(service="rajadhani")      # no Rajadhani on a city route
+        self.assertEqual(status, 400)
+        self.assertIn("does not run on this route", body["error"])
 
     def test_batch_ids_increase_and_recent_list(self):
         ids = [self.issue()[1]["batch_id"] for _ in range(3)]
@@ -192,7 +212,7 @@ class ApiTest(unittest.TestCase):
         status, body = self.call("POST", "/api/tickets/cancel-last", {})
         self.assertEqual((status, body), (200, {"batch_id": second["batch_id"], "cancelled": True}))
         _, summary = self.call("GET", "/api/summary")
-        self.assertEqual((summary["total_tickets"], summary["cash"]), (2, 50))
+        self.assertEqual((summary["total_tickets"], summary["cash"]), (2, 60))
         self.assertEqual(summary["cancelled_batches"], 1)
         _, recent = self.call("GET", "/api/tickets")
         self.assertEqual(recent["recent"][0]["status"], "cancelled")

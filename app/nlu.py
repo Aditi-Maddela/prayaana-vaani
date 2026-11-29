@@ -20,10 +20,11 @@ picks the first guess that makes a complete, valid ticket.
 import unicodedata
 from difflib import SequenceMatcher
 
-from app import data
+from app import data, fares, phonetic
 
-FUZZY_THRESHOLD = 0.82     # how similar a word must be to a stop name (0..1)
-FUZZY_MIN_ALIAS = 7        # names shorter than this must match EXACTLY
+FUZZY_THRESHOLD = 0.82     # how similar a word must sound to a stop name (0..1)
+FUZZY_MIN_KEY = 6          # sound keys shorter than this must match EXACTLY
+ON_ROUTE_BONUS = 0.08      # prefer stops on the bus's own route over look-alikes
 TIE_MARGIN = 0.05          # two stops this close in score -> ask "Which one?"
 LOW_CONFIDENCE = 0.75      # below this, Chrome is unsure of what it heard
 MAX_NGRAM = 4              # stop names are at most 4 words long
@@ -85,21 +86,29 @@ FROM_AFTER = {normalize(w) for w in data.FROM_AFTER}
 LONGEST_TYPE_PHRASE = max(len(p) for p in TYPE_PHRASES)
 
 
+def sound_key(words):
+    """Sound key of a group of words in ANY script (see phonetic.py).
+    'లంగర్ హౌస్', 'Langar House' and 'langer house' come out (nearly) equal."""
+    return phonetic.key("".join(words))
+
+
 def _build_stop_index():
-    """exact:  'langarhouse' -> {'langar_houz'}   (spaces removed, so 'c b i t'
-               and 'cbit' are the same key)
-       fuzzy:  [('langarhouse', 'langar_houz'), ...] only for names of 7+ letters"""
+    """exact:  'kot' -> {'koti'}            (sound key of every alias)
+       fuzzy:  [("langarus", "langar_houz"), ...] only for keys of 6+ letters"""
     exact, fuzzy = {}, []
     for stop_id, (name, te, hi, extra) in data.STOPS.items():
         for alias in [name, te, hi] + extra:
-            key = normalize(alias).replace(" ", "")
+            key = sound_key(normalize(alias).split())
             exact.setdefault(key, set()).add(stop_id)
-            if len(key) >= FUZZY_MIN_ALIAS and (key, stop_id) not in fuzzy:
+            if len(key) >= FUZZY_MIN_KEY and (key, stop_id) not in fuzzy:
                 fuzzy.append((key, stop_id))
     return exact, fuzzy
 
 
 EXACT_STOPS, FUZZY_STOPS = _build_stop_index()
+# Single ticket words by sound too, so "mahalaxmi"/"మహాలక్ష్మీ" spellings still count.
+TYPE_KEYS = {sound_key(list(p)): t for p, t in TYPE_PHRASES.items()
+             if len(p) == 1 and len(sound_key(list(p))) >= 5}
 
 
 # ---------------------------------------------------------------------------
@@ -139,6 +148,11 @@ def classify(words):
                     break
             if kind == "other" and word in FILLERS:
                 kind = "filler"
+            if kind == "other":                           # ticket word, other spelling?
+                for variant in word_variants(word):
+                    if sound_key([variant]) in TYPE_KEYS:
+                        kind, value = "type", TYPE_KEYS[sound_key([variant])]
+                        break
         items.append(_item(kind, value, [word], i, i + 1))
         i += 1
 
@@ -214,15 +228,15 @@ def _similarity(a, b):
 
 
 def _score_phrase(words):
-    """Best (score, stop_id) list for a group of 1-4 words."""
-    forms = {"".join(words)}
+    """{stop_id: score} for a group of 1-4 words, compared by SOUND KEY."""
+    forms = {sound_key(words)}
     for variant in word_variants(words[-1]):              # "సన్ సిటీకి" -> "సన్ సిటీ"
-        forms.add("".join(words[:-1] + [variant]))
+        forms.add(sound_key(words[:-1] + [variant]))
     scores = {}
     for form in forms:
         for stop_id in EXACT_STOPS.get(form, ()):
             scores[stop_id] = 1.0
-        if len(form) >= 5:
+        if len(form) >= FUZZY_MIN_KEY:
             for alias, stop_id in FUZZY_STOPS:
                 if scores.get(stop_id, 0) < 1.0:
                     s = _similarity(form, alias)
@@ -231,11 +245,14 @@ def _score_phrase(words):
     return scores
 
 
-def find_stops(items):
+def find_stops(items, on_route=frozenset()):
     """Returns a list (in spoken order) of matches:
        {"stop": id, "score", "start", "end", "rivals": [ids that scored about the same]}
     Only "other" words are searched; numbers, ticket words and fillers split
-    the sentence into runs, so "Koti to Sun City" gives runs [koti] [sun city]."""
+    the sentence into runs, so "Koti to Sun City" gives runs [koti] [sun city].
+    Stops on the bus's own route get a small bonus, so a near-match on the
+    route beats a look-alike elsewhere; an EXACT off-route name still wins
+    (and is then reported as "not on this route")."""
     runs, current = [], []
     for item in items:
         if item["kind"] == "other":
@@ -252,22 +269,23 @@ def find_stops(items):
             for b in range(a + 1, min(a + MAX_NGRAM, len(run)) + 1):
                 words = [x["text"] for x in run[a:b]]
                 for stop_id, score in _score_phrase(words).items():
-                    candidates.append({"stop": stop_id, "score": score,
+                    rank = score + (ON_ROUTE_BONUS if stop_id in on_route else 0)
+                    candidates.append({"stop": stop_id, "score": score, "rank": rank,
                                        "start": run[a]["start"], "end": run[b - 1]["end"]})
 
-    # Best score first; for equal scores the longer phrase wins.
-    candidates.sort(key=lambda c: (-c["score"], -(c["end"] - c["start"]), c["start"]))
+    # Best rank first; for equal ranks the longer phrase wins.
+    candidates.sort(key=lambda c: (-c["rank"], -(c["end"] - c["start"]), c["start"]))
     chosen = []
     for c in candidates:
         if any(_overlap(c, x) for x in chosen) or any(c["stop"] == x["stop"] for x in chosen):
             continue
         c["rivals"] = sorted({d["stop"] for d in candidates
                               if d["stop"] != c["stop"] and _overlap(c, d)
-                              and d["score"] >= c["score"] - TIE_MARGIN
+                              and d["rank"] >= c["rank"] - TIE_MARGIN
                               and d["end"] - d["start"] >= c["end"] - c["start"]})
         chosen.append(c)
 
-    best_two = sorted(chosen, key=lambda c: -c["score"])[:2]
+    best_two = sorted(chosen, key=lambda c: -c["rank"])[:2]
     return sorted(best_two, key=lambda c: c["start"])
 
 
@@ -293,7 +311,7 @@ def find_command(words):
 # 5. One sentence -> one result
 # ---------------------------------------------------------------------------
 def _stop_ref(route, stop_id):
-    stops = route["stops"]
+    stops = data.stop_ids(route)
     return {"id": stop_id, "name": data.stop_name(stop_id),
             "index": stops.index(stop_id) if stop_id in stops else None}
 
@@ -304,7 +322,7 @@ def _resolve_rivals(match, route, from_index):
     if not match["rivals"]:
         return match["stop"], None
     group = [match["stop"]] + match["rivals"]
-    stops = route["stops"]
+    stops = data.stop_ids(route)
     on_route = [s for s in group if s in stops]
     ahead = [s for s in on_route if stops.index(s) > from_index]
     pool = ahead or on_route
@@ -324,22 +342,22 @@ def _clean_tickets(raw):
 
 
 def parse_text(text, route_id=data.DEFAULT_ROUTE, current_index=0, pending_tickets=None,
-               pending_stop=None, pending_count=None, default_type=None, service="ordinary"):
+               pending_stop=None, pending_count=None, default_type=None, service=None):
     heard = normalize(text)
     base = {"heard": heard}
     route = data.ROUTES_BY_ID.get(route_id)
     if route is None:
         return dict(base, status="invalid", reason="unknown_route", stop=None)
-    stops = route["stops"]
+    stops = data.stop_ids(route)
     if not isinstance(current_index, int) or not 0 <= current_index < len(stops):
         current_index = 0
-    if service not in data.SERVICES_BY_ID:
-        service = "ordinary"
+    if service not in route["services"]:
+        service = route["services"][0]              # e.g. City Ordinary / Palle Velugu
 
     words = heard.split()
     items = classify(words)
     tickets, loose_count, implicit = bind_counts(items)
-    matches = find_stops(items)
+    matches = find_stops(items, on_route=frozenset(stops))
     base["understood"] = [{"word": x["text"], "kind": x["kind"], "value": x["value"]}
                           for x in items]
 
@@ -349,6 +367,15 @@ def parse_text(text, route_id=data.DEFAULT_ROUTE, current_index=0, pending_ticke
         if command:
             return dict(base, status="command", command=command)
         return dict(base, status="not_understood")
+
+    # Tickets we already know about (said now, or remembered from the last
+    # question). Sent back with every "invalid" so the conductor only has to
+    # repeat the STOP, never the whole order.
+    known = tickets or _clean_tickets(pending_tickets)
+
+    def invalid(reason, stop_id):
+        return dict(base, status="invalid", reason=reason,
+                    stop=data.stop_name(stop_id), tickets=known)
 
     # Which match is the boarding stop and which the destination?
     from_match, to_match = None, None
@@ -361,35 +388,31 @@ def parse_text(text, route_id=data.DEFAULT_ROUTE, current_index=0, pending_ticke
     elif len(matches) == 1:
         to_match = matches[0]
 
-    # Resolve sound-alike stops ("Uppal" -> Depot / Bus Stop / X Road?).
+    # Resolve sound-alike stops ("Uppal" -> Depot or X Road?).
     from_index = current_index
     if from_match:
         from_id, options = _resolve_rivals(from_match, route, -1)
         if options:
-            return dict(base, status="ambiguous", options=options, tickets=tickets)
+            return dict(base, status="ambiguous", options=options, tickets=known)
         if from_id not in stops:
-            return dict(base, status="invalid", reason="not_on_route",
-                        stop=data.stop_name(from_id))
+            return invalid("not_on_route", from_id)
         from_index = stops.index(from_id)
         if from_index < current_index:
-            return dict(base, status="invalid", reason="boarding_passed",
-                        stop=data.stop_name(from_id))
+            return invalid("boarding_passed", from_id)
 
     to_index = None
     if to_match:
         to_id, options = _resolve_rivals(to_match, route, from_index)
         if options:
-            return dict(base, status="ambiguous", options=options, tickets=tickets)
+            return dict(base, status="ambiguous", options=options, tickets=known)
         if to_id not in stops:
-            return dict(base, status="invalid", reason="not_on_route",
-                        stop=data.stop_name(to_id))
+            return invalid("not_on_route", to_id)
         to_index = stops.index(to_id)
     elif isinstance(pending_stop, int) and 0 <= pending_stop < len(stops):
         to_index = pending_stop                      # answer to "Which ticket type?"
 
     if to_index is not None and to_index <= from_index:
-        return dict(base, status="invalid", reason="not_ahead",
-                    stop=data.stop_name(stops[to_index]))
+        return invalid("not_ahead", stops[to_index])
 
     # Fill in missing tickets from the follow-up state or the default type.
     if not tickets:
@@ -403,9 +426,10 @@ def parse_text(text, route_id=data.DEFAULT_ROUTE, current_index=0, pending_ticke
 
     if tickets and to_index is not None:
         try:
-            order = data.build_order(route_id, service, from_index, to_index, tickets)
+            order = fares.build_order(route_id, service, from_index, to_index, tickets)
         except ValueError as err:
-            return dict(base, status="invalid", reason="bad_order", stop=None, detail=str(err))
+            return dict(base, status="invalid", reason="bad_order", stop=None,
+                        detail=str(err), tickets=known)
         return dict(base, status="ok", order=order)
     if tickets:
         return dict(base, status="need_stop", tickets=tickets)
@@ -468,7 +492,7 @@ def understand(payload):
         "pending_stop": get_int("pending_stop"),
         "pending_count": get_int("pending_count"),
         "default_type": payload.get("default_type"),
-        "service": payload.get("service") or "ordinary",
+        "service": payload.get("service"),
     }
     results = [parse_text(a["text"], **kwargs) for a in alts]
 

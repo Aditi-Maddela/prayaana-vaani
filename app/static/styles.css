@@ -104,9 +104,18 @@ body.recording .logo .wave { animation-duration: .8s; }
 .current-stop { flex: 1; min-width: 0; text-align: center; }
 .current-stop strong { display: block; font-size: 24px; font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
 .local { display: block; color: var(--muted); font-size: 14px; min-height: 1.2em; }
-.service-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--bg); border-radius: 14px; }
-.service-toggle button { min-height: 44px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font-weight: 600; font-size: 14px; }
-.service-toggle button[aria-checked="true"] { background: var(--emerald); color: #04120c; }
+.service-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px; background: var(--bg); border-radius: 14px; }
+.service-chips button { flex: 1 1 auto; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font-weight: 600; font-size: 14px; }
+.service-chips button[aria-checked="true"] { background: var(--emerald); color: #04120c; }
+.service-chips .free-tag { display: block; font-size: 10px; font-weight: 700; letter-spacing: .04em; opacity: .8; }
+.reverse-btn { flex: none; }
+.current-stop .stop-code { display: inline-block; margin-top: 4px; }
+.warn { margin: 0 0 10px; padding: 12px; border-radius: 14px; border: 1px solid var(--amber); background: rgba(245,158,11,.1); }
+.warn p { margin: 0 0 8px; color: #FDE68A; font-weight: 700; }
+.warn-btn { width: 100%; border-color: var(--amber); color: var(--text); }
+.lines li.ineligible { opacity: .7; }
+.lines li.ineligible .badge { background: var(--amber); }
+.fare-flag { margin: 0; font-size: 12px; color: var(--muted); }
 
 /* ---------- card 2: mic ---------- */
 .mic {
