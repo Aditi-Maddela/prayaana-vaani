@@ -40,8 +40,9 @@ and turns it into a ticket preview that must be confirmed before anything is iss
 - **Follow-up questions** instead of starting over: "Which stop?", "Which ticket type?",
   "Which one?" (for similar stops such as Uppal X Road / Uppal Depot), and "Did you mean…?"
   when speech confidence is low.
-- **Mahalakshmi eligibility per bus category:** free tickets are accepted only on buses where
-  the scheme applies; on Deluxe and above the receipt warns and offers **Charge full fare**.
+- **Fare and eligibility safety:** free tickets only where a source supports it; unverified fares
+  or eligibility block the ticket with a "needs verification" message; on Deluxe and above (or for
+  unverified passes) the conductor can explicitly **Charge full fare**.
 - **9 TGSRTC corridors in both directions** (Hyderabad city and district routes), with a
   return-trip (⇄) button.
 - **12 bus categories** with deterministic fare rules (see [Fares](#fares-and-eligibility)).
@@ -152,7 +153,7 @@ Not yet tested on Docker Desktop for Windows/macOS.*
 python -m unittest discover -s tests -t .
 ```
 
-91 tests (standard-library `unittest`): the parser in all three languages and scripts, stop
+122 tests (standard-library `unittest`): the parser in all three languages and scripts, stop
 matching, fares and eligibility, route checks, follow-ups, speech alternatives, commands, and the
 HTTP API (parse → issue → summary, rejected orders, bad JSON, cancel window, reset).
 
@@ -195,35 +196,56 @@ HTTP API (parse → issue → summary, rejected orders, bad JSON, cancel window,
 ## Fares and eligibility
 
 All prices are computed on the server by fixed rules in `app/fares.py`; prices sent by the
-browser are ignored. Sources:
+browser are ignored. **Fares and eligibility are two separate checks**, and a rule is used only
+when it has an identifiable source. Anything unverified is **blocked**, never guessed.
 
-- **TSRTC fare-revision circular, effective 03.12.2019** — per-km rates, minimum fares, rounding,
-  Palle Velugu 5-km stage table (Annexure A) and city 2-km stage table (Annexure B).
-- **Hyderabad city "infrastructure fare", effective 06.10.2025** (news reports) — +₹5 for stages
-  1–3 and +₹10 from stage 4 on City Ordinary, Metro Express and e-buses.
-- **Mahalakshmi scheme (from 09.12.2023)** — free on City Ordinary, Metro Express, Palle Velugu
-  and Express (news reports and Telangana government district site).
+Sources:
 
-| Category | Rule used | Mahalakshmi free |
+- **[C2019] TSRTC fare-revision circular, effective 03.12.2019** — per-km rates, minimum fares,
+  rounding, Palle Velugu 5-km stage table (Annexure A), city 2-km stage table up to 20 stages
+  (Annexure B). Read as a copy reproduced at teachersbadi.in, not on a TGSRTC website.
+- **[I2025] Hyderabad city "infrastructure fare", effective 06.10.2025** — news reports: +₹5 for
+  stages 1–3 and +₹10 from stage 4 on City Ordinary and Metro Express.
+- **[M2023] Mahalakshmi scheme coverage** — news reports (secondary sources), **not** an official
+  circular: free on City Ordinary, Metro Express, Palle Velugu and Express.
+
+### Fare rules (full ticket)
+
+| Category | Rule used | Source | Tickets issued? |
+|---|---|---|---|
+| City Ordinary / Metro Express | City stage table + infrastructure fare (up to 20 stages) | C2019 + I2025 | Yes (beyond 20 stages: blocked) |
+| Palle Velugu | 83 paise/km, 5-km stages, min ₹10 | C2019 | Yes |
+| Express | 107 paise/km, round up to ₹5, min ₹15 | C2019 | Yes |
+| Deluxe | 118 paise/km, round up to ₹5, min ₹20 | C2019 | Yes |
+| Super Luxury | 136 paise/km, round up to ₹5, min ₹25 | C2019 | Yes |
+| Rajadhani (AC) | 166 paise/km, round up to ₹10, min ₹35 | C2019 | Yes |
+| E-Express, E-Deluxe, E-Super Luxury, Lahari AC, Lahari Non-AC | **No sourced fare** | — | **No — "fare needs verification"** |
+
+All issued fares are **indicative prototype fares**, not guaranteed current official TGSRTC fares:
+toll, passenger cess, GST on AC buses and the 2022 diesel cess are not included, and distances
+between stops are approximate. Each receipt shows its fare basis.
+
+### Passenger eligibility
+
+| Passenger | Rule | Source |
 |---|---|---|
-| City Ordinary / Metro Express | Official stage table + infrastructure fare | Yes |
-| E-Express | Same as Metro Express *(assumption)* | Yes *(assumption)* |
-| Palle Velugu | 83 paise/km, 5-km stages, min ₹10 | Yes |
-| Express | 107 paise/km, round up to ₹5, min ₹15 | Yes |
-| Deluxe / E-Deluxe* | 118 paise/km, round up to ₹5, min ₹20 | No |
-| Super Luxury / E-Super Luxury* | 136 paise/km, round up to ₹5, min ₹25 | No |
-| Rajadhani (AC) | 166 paise/km, round up to ₹10, min ₹35 | No |
-| Lahari AC / Non-AC* | No published rate found; AC-sleeper / Super Luxury rate used | No |
+| Full ticket | Pays the category fare | C2019 |
+| Mahalakshmi on City Ordinary, Metro Express, Palle Velugu, Express | ₹0 | M2023 (news reports) |
+| Mahalakshmi on Deluxe, Super Luxury, Rajadhani, E-Deluxe, E-Super Luxury, Lahari | Not covered → blocked; conductor may **Charge full fare** where that fare is sourced | M2023 (scheme scope) |
+| Mahalakshmi on E-Express | **Unverified** → blocked | — |
+| Senior Pass, Student Pass | **Unverified on every category** → never issued free; conductor may **Charge full fare** | — |
 
-\* Categories marked in the app with `*` use an assumed rate.
+The server refuses to save any order that has a blocked line, and requires `service` on every
+`POST /api/tickets` (no default category is ever chosen for you).
 
 ## Limitations
 
 - **No official TGSRTC integration.** The app is not connected to TGSRTC's ticketing machines,
   servers, pass database or reservation system. It stores tickets only in its own SQLite file.
-- **Indicative fares only.** Rules follow the sources above, but toll, passenger cess, GST on AC
-  buses and the 2022 diesel-cess slabs are not included; some categories use assumed rates;
-  current fares may differ. Do not use for real fare collection.
+- **Indicative fares only.** Base fares follow the 2019 circular (plus the 2025 city fare), but toll,
+  passenger cess, GST on AC buses and the 2022 diesel-cess slabs are not included and current
+  fares may differ. Mahalakshmi coverage is based on news reports. Do not use for real fare
+  collection.
 - **Approximate routes.** Corridors are real TGSRTC corridors, but stop lists and distances (km)
   come from public maps, not official stage tables. No route numbers are claimed. R39 is a CBIT
   college bus route kept for the demo and priced with city fares.
@@ -233,8 +255,9 @@ browser are ignored. Sources:
   nothing is printed.
 - **Eligibility is not verified.** The app applies category rules per bus type, but checking a
   passenger's ID, residency, age or pass is still the conductor's job.
-- **Senior and Student pass rules** (₹0 on the same buses as Mahalakshmi) are simplified
-  assumptions, not verified TGSRTC pass rules.
+- **Senior and Student pass rules are not verified**, so these passengers are never issued free
+  tickets; the conductor can only charge full fare. E-bus and Lahari categories cannot issue
+  tickets until a fare source is added.
 - **Voice needs internet** and Chrome; recognition accuracy in a noisy bus has not been
   field-tested. Android Chrome has not been tested yet.
 - **Single device, single conductor.** No login, no sync between devices.

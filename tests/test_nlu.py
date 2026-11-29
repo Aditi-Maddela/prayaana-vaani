@@ -230,8 +230,10 @@ class Fares(unittest.TestCase):
 
     def test_minimum_fares(self):
         self.assertEqual([fares.fare(s, 1) for s in ("palle_velugu", "express", "deluxe",
-                                                     "super_luxury", "rajadhani", "lahari_ac")],
-                         [10, 15, 20, 25, 35, 70])
+                                                     "super_luxury", "rajadhani")],
+                         [10, 15, 20, 25, 35])
+        # Lahari has no sourced rate: no fare is invented or borrowed.
+        self.assertIsNone(fares.fare("lahari_ac", 1))
 
     def test_free_passes_cost_nothing_on_metro_express(self):
         r = parse("one ladies one full CBIT", service="metro_express")

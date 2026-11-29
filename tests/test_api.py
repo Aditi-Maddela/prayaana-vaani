@@ -132,12 +132,17 @@ class ApiTest(unittest.TestCase):
         self.assertRegex(issued["batch_id"], r"^PV-\d{4}-0001$")
         self.assertEqual(issued["total"], 90)        # 12 km = 6 stages: ₹20 + ₹10 infra
 
-        self.issue(tickets={"mahalakshmi": 2, "senior": 1}, method="card")
+        status, _ = self.issue(tickets={"mahalakshmi": 2}, method="card")
+        self.assertEqual(status, 201)
+        # Senior pass eligibility is unverified: never issued as free, nothing saved.
+        status, body = self.issue(tickets={"mahalakshmi": 1, "senior": 1}, method="card")
+        self.assertEqual(status, 400)
+        self.assertIn("needs verification", body["error"])
         _, summary = self.call("GET", "/api/summary")
-        self.assertEqual(summary["by_type"], {"mahalakshmi": 2, "senior": 1, "student": 0,
+        self.assertEqual(summary["by_type"], {"mahalakshmi": 2, "senior": 0, "student": 0,
                                               "full": 3})
-        self.assertEqual((summary["total_tickets"], summary["cash"]), (6, 90))
-        self.assertEqual(summary["by_method"], {"voice": 3, "manual": 0, "card": 3})
+        self.assertEqual((summary["total_tickets"], summary["cash"]), (5, 90))
+        self.assertEqual(summary["by_method"], {"voice": 3, "manual": 0, "card": 2})
         self.assertEqual(summary["cancelled_batches"], 0)
 
     def test_server_recomputes_price(self):

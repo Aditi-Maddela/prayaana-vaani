@@ -351,8 +351,12 @@ def parse_text(text, route_id=data.DEFAULT_ROUTE, current_index=0, pending_ticke
     stops = data.stop_ids(route)
     if not isinstance(current_index, int) or not 0 <= current_index < len(stops):
         current_index = 0
-    if service not in route["services"]:
-        service = route["services"][0]              # e.g. City Ordinary / Palle Velugu
+    if service is None:
+        service = route["services"][0]              # nothing chosen yet: route's first category
+    elif service not in route["services"]:          # never swap in another category's fare
+        name = fares.SERVICES_BY_ID[service]["label"] if service in fares.SERVICES_BY_ID else str(service)
+        return dict(base, status="invalid", reason="bad_order", stop=None,
+                    detail="%s does not run on this route" % name)
 
     words = heard.split()
     items = classify(words)

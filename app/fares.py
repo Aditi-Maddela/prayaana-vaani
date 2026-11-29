@@ -1,26 +1,40 @@
 """
-fares.py - TGSRTC bus categories and how each one is priced.
+fares.py - TGSRTC bus categories, fare rules and passenger eligibility.
 
-SOURCES (also listed in the README):
-  [C2019] TSRTC fare-revision circular, effective 03.12.2019 (per-km rates,
-          minimum fares, rounding rules, Annexure A = Palle Velugu stage table,
-          Annexure B = city stage table). Reproduced at teachersbadi.in.
-  [I2025] Hyderabad city "infrastructure fare", effective 06.10.2025:
-          City Ordinary / Metro Express / e-Ordinary / e-Express: +₹5 for the
-          first 3 stages, +₹10 from the 4th stage (Siasat, NewsMeter, Telangana Today).
-  [M2023] Mahalakshmi free travel (from 09.12.2023) for women, girls and
-          transgender persons of Telangana in Palle Velugu, Express, City
-          Ordinary and Metro Express buses (Hans India, Siasat, Telangana Today).
+Two separate questions, answered by two separate tables:
+  1. FARE         What does a full ticket cost on this bus?      -> SERVICES / fare()
+  2. ELIGIBILITY  Does this passenger type ride free on this bus? -> eligibility()
 
-NOT INCLUDED (no machine-readable source found): toll plaza tariff, passenger
-cess, GST on AC services, the 2022 distance-slab diesel cess. Distances between
-stops are approximate. So every fare is labelled INDICATIVE - check against the
-depot's fare table before using this for real money.
+A rule is used ONLY if it has an identifiable source below. If not, the app
+does not guess: fare() returns None / eligibility() returns "unverified", and
+build_order() marks the order NOT PRINTABLE with a "needs verification" warning.
+
+SOURCES
+  C2019  TSRTC fare-revision circular, effective 03.12.2019: per-km rates,
+         minimum fares, rounding, Annexure A (Palle Velugu 5-km stage table),
+         Annexure B (city 2-km stage table, up to 20 stages). Read as a copy
+         reproduced at teachersbadi.in - not on a TGSRTC website.
+  I2025  Hyderabad city "infrastructure fare", effective 06.10.2025: +₹5 for
+         stages 1-3, +₹10 from stage 4 on City Ordinary / Metro Express.
+         Secondary source: news reports (Siasat, NewsMeter, Telangana Today).
+  M2023  Mahalakshmi free travel (from 09.12.2023) on Palle Velugu, Express,
+         City Ordinary and Metro Express. Secondary source: news reports
+         (Hans India, Siasat, Telangana Today) - NOT an official circular.
+
+All fares are INDICATIVE prototype fares, not guaranteed current official
+fares: toll, passenger cess, GST on AC buses and the 2022 diesel cess are not
+included, and distances between stops are approximate.
 """
 
 import math
 
 from app import data
+
+SOURCES = {
+    "C2019": "TSRTC fare circular w.e.f. 03.12.2019 (copy at teachersbadi.in)",
+    "I2025": "Hyderabad city infrastructure fare w.e.f. 06.10.2025 (news reports)",
+    "M2023": "Mahalakshmi scheme coverage (news reports, not an official circular)",
+}
 
 # City stage table, Annexure B of [C2019]: fare by number of 2-km stages (1..20).
 CITY_TABLE = {
@@ -31,49 +45,48 @@ CITY_TABLE = {
 }
 
 # Every bus category the conductor can choose.
-#   scheme      "city" = 2-km stage table, "palle" = 5-km stage table,
-#               "km" = paise per km with a minimum and rounding
-#   free_ok     Mahalakshmi / free passes accepted on this bus?  [M2023]
-#   verified    False = rate or free rule is our best assumption, shown in the UI
+#   fare_source  which source the fare rule comes from; None = no source found,
+#                so NO fare is calculated (no borrowing another category's rate)
+#   scheme       "city" = 2-km stage table, "palle" = 5-km stage table,
+#                "km" = paise per km with a minimum and rounding
 SERVICES = [
-    {"id": "city_ordinary", "label": "City Ordinary", "kind": "city", "scheme": "city",
-     "table": "city_ordinary", "infra": True, "free_ok": True, "verified": True},
-    {"id": "metro_express", "label": "Metro Express", "kind": "city", "scheme": "city",
-     "table": "metro_express", "infra": True, "free_ok": True, "verified": True},
-    {"id": "e_express", "label": "E-Express (electric)", "kind": "city", "scheme": "city",
-     "table": "metro_express", "infra": True, "free_ok": True, "verified": False,
-     "assumption": "Priced like Metro Express; free travel assumed as on Metro Express."},
-    {"id": "palle_velugu", "label": "Palle Velugu", "kind": "district", "scheme": "palle",
-     "paise_per_km": 83, "minimum": 10, "free_ok": True, "verified": True},
-    {"id": "express", "label": "Express", "kind": "district", "scheme": "km",
-     "paise_per_km": 107, "minimum": 15, "round_to": 5, "free_ok": True, "verified": True},
-    {"id": "deluxe", "label": "Deluxe", "kind": "district", "scheme": "km",
-     "paise_per_km": 118, "minimum": 20, "round_to": 5, "free_ok": False, "verified": True},
-    {"id": "e_deluxe", "label": "E-Deluxe (electric)", "kind": "district", "scheme": "km",
-     "paise_per_km": 118, "minimum": 20, "round_to": 5, "free_ok": False, "verified": False,
-     "assumption": "Priced like Deluxe."},
-    {"id": "super_luxury", "label": "Super Luxury", "kind": "district", "scheme": "km",
-     "paise_per_km": 136, "minimum": 25, "round_to": 5, "free_ok": False, "verified": True},
+    {"id": "city_ordinary", "label": "City Ordinary", "kind": "city",
+     "fare_source": "C2019+I2025", "scheme": "city", "table": "city_ordinary", "infra": True},
+    {"id": "metro_express", "label": "Metro Express", "kind": "city",
+     "fare_source": "C2019+I2025", "scheme": "city", "table": "metro_express", "infra": True},
+    {"id": "e_express", "label": "E-Express (electric)", "kind": "city", "fare_source": None},
+    {"id": "palle_velugu", "label": "Palle Velugu", "kind": "district",
+     "fare_source": "C2019", "scheme": "palle", "paise_per_km": 83, "minimum": 10},
+    {"id": "express", "label": "Express", "kind": "district",
+     "fare_source": "C2019", "scheme": "km", "paise_per_km": 107, "minimum": 15, "round_to": 5},
+    {"id": "deluxe", "label": "Deluxe", "kind": "district",
+     "fare_source": "C2019", "scheme": "km", "paise_per_km": 118, "minimum": 20, "round_to": 5},
+    {"id": "e_deluxe", "label": "E-Deluxe (electric)", "kind": "district", "fare_source": None},
+    {"id": "super_luxury", "label": "Super Luxury", "kind": "district",
+     "fare_source": "C2019", "scheme": "km", "paise_per_km": 136, "minimum": 25, "round_to": 5},
     {"id": "e_super_luxury", "label": "E-Super Luxury (electric)", "kind": "district",
-     "scheme": "km", "paise_per_km": 136, "minimum": 25, "round_to": 5, "free_ok": False,
-     "verified": False, "assumption": "Priced like Super Luxury."},
-    {"id": "rajadhani", "label": "Rajadhani (AC)", "kind": "district", "scheme": "km",
-     "paise_per_km": 166, "minimum": 35, "round_to": 10, "free_ok": False, "verified": True},
-    {"id": "lahari_ac", "label": "Lahari AC Sleeper", "kind": "district", "scheme": "km",
-     "paise_per_km": 273, "minimum": 70, "round_to": 10, "free_ok": False, "verified": False,
-     "assumption": "No published Lahari rate found; uses the AC-sleeper (Vennela) rate."},
-    {"id": "lahari_non_ac", "label": "Lahari Non-AC Sleeper", "kind": "district", "scheme": "km",
-     "paise_per_km": 136, "minimum": 25, "round_to": 5, "free_ok": False, "verified": False,
-     "assumption": "No published Lahari rate found; uses the Super Luxury rate."},
+     "fare_source": None},
+    {"id": "rajadhani", "label": "Rajadhani (AC)", "kind": "district",
+     "fare_source": "C2019", "scheme": "km", "paise_per_km": 166, "minimum": 35, "round_to": 10},
+    {"id": "lahari_ac", "label": "Lahari AC Sleeper", "kind": "district", "fare_source": None},
+    {"id": "lahari_non_ac", "label": "Lahari Non-AC Sleeper", "kind": "district", "fare_source": None},
 ]
 SERVICES_BY_ID = {s["id"]: s for s in SERVICES}
 
-FARE_NOTE = ("INDICATIVE fares built from TSRTC's fare circular (w.e.f. 03.12.2019: per-km "
-             "rates, minimum fares, stage tables) plus Hyderabad's city infrastructure fare "
-             "(w.e.f. 06.10.2025). Toll, passenger cess, GST and the 2022 diesel-cess slabs "
-             "are not included and distances are approximate - check the depot fare table. "
-             "Mahalakshmi, Senior and Student passes are ₹0 only on City Ordinary, Metro "
-             "Express, Palle Velugu and Express.")
+# Mahalakshmi coverage [M2023]. Categories in neither set are "unverified".
+MAHALAKSHMI_FREE = {"city_ordinary", "metro_express", "palle_velugu", "express"}
+MAHALAKSHMI_NOT_COVERED = {"deluxe", "e_deluxe", "super_luxury", "e_super_luxury",
+                           "rajadhani", "lahari_ac", "lahari_non_ac"}
+
+FARE_NOTE = ("INDICATIVE prototype fares - not guaranteed current official TGSRTC fares. "
+             "Base fares follow TSRTC's fare circular (w.e.f. 03.12.2019) plus Hyderabad's "
+             "city infrastructure fare (w.e.f. 06.10.2025, news reports). Toll, passenger "
+             "cess, GST and the 2022 diesel cess are NOT included and distances are "
+             "approximate. E-Express, E-Deluxe, E-Super Luxury and Lahari have no sourced "
+             "fare, so they cannot issue tickets. Mahalakshmi is free on City Ordinary, "
+             "Metro Express, Palle Velugu and Express according to news reports (not an "
+             "official circular). Senior and Student pass rules are not verified, so those "
+             "passengers are never issued free tickets; the conductor may charge full fare.")
 
 
 def _round_up(amount, step):
@@ -86,15 +99,16 @@ def city_stages(km):
 
 
 def fare(service_id, km):
-    """Full-ticket price in rupees for one passenger travelling `km` km."""
+    """Full-ticket price in rupees for one passenger travelling `km` km,
+    or None when no sourced rule covers it (the caller must then block issue)."""
     svc = SERVICES_BY_ID[service_id]
+    if svc["fare_source"] is None:
+        return None
     if svc["scheme"] == "city":
         stages = city_stages(km)
-        table = CITY_TABLE[svc["table"]]
-        if stages <= 20:
-            base = table[stages - 1]
-        else:   # [C2019]: beyond 20 stages "fixed by GHZ"; we add ₹5 per 4 stages
-            base = table[-1] + 5 * math.ceil((stages - 20) / 4)
+        if stages > 20:                 # [C2019] tables stop at 20 stages ("fixed by GHZ")
+            return None
+        base = CITY_TABLE[svc["table"]][stages - 1]
         if svc.get("infra"):                                   # [I2025]
             base += 5 if stages <= 3 else 10
         return base
@@ -107,16 +121,44 @@ def fare(service_id, km):
     return max(svc["minimum"], _round_up(raw, svc["round_to"]))
 
 
+def eligibility(type_id, service_id):
+    """Does this passenger type travel free on this bus?
+    Returns "pays", "free" or "unverified" - never guesses "free"."""
+    if type_id == "full":
+        return "pays"
+    if type_id == "mahalakshmi":
+        if service_id in MAHALAKSHMI_FREE:
+            return "free"
+        if service_id in MAHALAKSHMI_NOT_COVERED:
+            return "pays"          # not covered by the scheme -> needs a full ticket
+        return "unverified"
+    return "unverified"            # Senior / Student pass rules: no source found
+
+
+def fare_basis(svc, km):
+    if svc["fare_source"] is None:
+        return "No sourced fare for %s - ticket cannot be issued." % svc["label"]
+    parts = ["Indicative base fare per TSRTC circular 03.12.2019"]
+    if "I2025" in svc["fare_source"]:
+        parts.append("+ 2025 city infrastructure fare (news reports)")
+    return " ".join(parts) + "; excludes cess/GST; distance %s km is approximate." % km
+
+
 def build_order(route_id, service, from_index, to_index, tickets):
     """Validate a ticket request and price it. Raises ValueError on bad input.
     tickets = {"mahalakshmi": 2, "full": 1}
-    Free tickets on a bus that doesn't accept them are NOT silently charged:
-    the line gets "eligible": False, the order "printable": False and a warning,
-    so the conductor can choose "Charge full fare"."""
+
+    Nothing is ever silently assumed. A line that cannot be priced or whose free
+    eligibility is not established makes the order NOT PRINTABLE with a warning:
+      free_not_valid          Mahalakshmi on a bus the scheme doesn't cover
+      eligibility_unverified  Senior / Student pass, or Mahalakshmi on E-Express
+      fare_unverified         the bus category (or trip length) has no sourced fare
+    The conductor can then "Charge full fare" when the full fare is known
+    (order["can_charge_full"]); otherwise the ticket cannot be issued."""
     route = data.ROUTES_BY_ID.get(route_id)
     if route is None:
         raise ValueError("unknown route")
-    if service not in SERVICES_BY_ID:
+    if not isinstance(service, str) or service not in SERVICES_BY_ID:
         raise ValueError("unknown service")
     if service not in route["services"]:
         raise ValueError("%s does not run on this route" % SERVICES_BY_ID[service]["label"])
@@ -137,39 +179,62 @@ def build_order(route_id, service, from_index, to_index, tickets):
     km = round(stops[to_index][1] - stops[from_index][1], 1)
     full = fare(service, km)
     lines, total, warnings = [], 0, []
+
+    def warn(type_id, code, message):
+        warnings.append({"type": type_id, "code": code, "message": message})
+
     for type_id in data.TYPE_ORDER:                     # always the same line order
         count = tickets.get(type_id, 0)
         if count == 0:
             continue
         if not isinstance(count, int) or isinstance(count, bool) or not 0 < count <= data.MAX_PER_TYPE:
             raise ValueError("bad count for " + type_id)
-        info = data.TYPES_BY_ID[type_id]
-        eligible = not info["free"] or svc["free_ok"]
-        each = 0 if info["free"] and eligible else full
-        line = {"type": type_id, "label": info["label"], "count": count,
-                "fare_each": each, "total": each * count if eligible else 0,
-                "eligible": eligible}
-        if not eligible:
-            warnings.append({"type": type_id, "code": "free_not_valid",
-                             "message": "%s is not valid on %s" % (info["label"], svc["label"])})
-        lines.append(line)
-        total += line["total"]
+        label = data.TYPES_BY_ID[type_id]["label"]
+        rule = eligibility(type_id, service)
+        each, status = full, None
+        if rule == "free":
+            each, status = 0, "free"
+        elif rule == "unverified":
+            status = "eligibility_unverified"
+            warn(type_id, status, "%s eligibility on %s needs verification - not issued as free"
+                 % (label, svc["label"]))
+        elif type_id != "full":                         # free type, bus not covered
+            status = "not_valid"
+            warn(type_id, "free_not_valid", "%s is not valid on %s" % (label, svc["label"]))
+        elif full is None:
+            status = "fare_unverified"
+            warn(type_id, status, "Fare for %s needs verification - ticket cannot be issued"
+                 % svc["label"])
+        else:
+            status = "paid"
+        ok = status in ("free", "paid")
+        lines.append({"type": type_id, "label": label, "count": count,
+                      "fare_each": each, "total": each * count if ok else 0,
+                      "status": status, "eligible": ok})
+        total += lines[-1]["total"]
     if not lines:
         raise ValueError("no tickets")
+    if full is None and not any(w["code"] == "fare_unverified" for w in warnings):
+        warn(None, "fare_unverified", "Fare for %s needs verification - full fare cannot be charged"
+             % svc["label"])
 
     out = {"route_id": route_id, "service": service, "service_label": svc["label"],
            "from_index": from_index, "to_index": to_index,
            "from": data.stop_name(stops[from_index][0]), "to": data.stop_name(stops[to_index][0]),
            "km": km, "stops_travelled": to_index - from_index,
            "lines": lines, "total": total, "printable": not warnings, "warnings": warnings,
-           "verified_fare": svc["verified"]}
-    if svc["scheme"] == "city":
+           "can_charge_full": bool(warnings) and full is not None,
+           "fare_verified": full is not None, "fare_source": svc["fare_source"],
+           "fare_basis": fare_basis(svc, km) if full is not None or svc["fare_source"] is None
+           else "No sourced fare beyond the 20-stage city table - ticket cannot be issued."}
+    if svc.get("scheme") == "city":
         out["stages"] = city_stages(km)
     return out
 
 
 def public_services():
     """Shape used by GET /api/routes."""
-    return [{"id": s["id"], "label": s["label"], "kind": s["kind"], "free_ok": s["free_ok"],
-             "verified": s["verified"], "assumption": s.get("assumption", "")}
+    return [{"id": s["id"], "label": s["label"], "kind": s["kind"],
+             "fare_verified": s["fare_source"] is not None, "fare_source": s["fare_source"],
+             "mahalakshmi": eligibility("mahalakshmi", s["id"])}
             for s in SERVICES]

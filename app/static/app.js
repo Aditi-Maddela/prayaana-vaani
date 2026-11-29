@@ -58,6 +58,7 @@ const T = {
     card: "Card OK. Say the stop.", hold: "Hold or tap to speak", sub: "Space bar works too",
     listening: "Listening… Speak stop & passengers", thinking: "Understanding…",
     free_invalid: "{type} is not valid on {service}. Charge full fare?", say_stop: "Say the stop again.",
+    needs_check: "Needs verification. Ticket not issued.",
   },
   te: {
     ready: "{to}, {amount}. ప్రింట్ కోసం సరే అనండి.", free: "ఉచితం", rupees: "{n} రూపాయలు",
@@ -71,6 +72,7 @@ const T = {
     card: "కార్డ్ సరే. స్టాప్ చెప్పండి.", hold: "నొక్కి మాట్లాడండి", sub: "Hold or tap to speak · Space",
     listening: "Listening… Speak stop & passengers", thinking: "అర్థం చేసుకుంటోంది…",
     free_invalid: "{service} బస్సులో {type} చెల్లదు. ఫుల్ టికెట్ ఇవ్వాలా?", say_stop: "స్టాప్ మళ్ళీ చెప్పండి.",
+    needs_check: "ధృవీకరణ అవసరం. టికెట్ ఇవ్వలేదు.",
   },
   hi: {
     ready: "{to}, {amount}. प्रिंट के लिए ओके बोलिए.", free: "मुफ्त", rupees: "{n} रुपये",
@@ -84,6 +86,7 @@ const T = {
     card: "कार्ड ठीक है. स्टॉप बोलिए.", hold: "दबाकर बोलिए", sub: "Hold or tap to speak · Space",
     listening: "Listening… Speak stop & passengers", thinking: "समझ रहा है…",
     free_invalid: "{service} में {type} मान्य नहीं. फुल टिकट दें?", say_stop: "स्टॉप फिर से बोलिए.",
+    needs_check: "सत्यापन ज़रूरी. टिकट जारी नहीं हुआ.",
   },
 };
 function t(key, vars = {}, lang = state.lang) {
@@ -181,9 +184,11 @@ function renderRoute() {
   $("serviceChips").replaceChildren(...r.services.map((id) => {
     const svc = service(id);
     return el("button", { type: "button", role: "radio", "aria-checked": String(id === state.service),
-      title: svc.assumption || "", onclick: () => changeService(id) },
-      svc.label + (svc.verified ? "" : " *"),
-      el("span", { class: "free-tag" }, svc.free_ok ? "Mahalakshmi free" : "All pay"));
+      title: svc.fare_verified ? "" : "No sourced fare: tickets cannot be issued on this category",
+      onclick: () => changeService(id) },
+      svc.label,
+      el("span", { class: "free-tag" }, !svc.fare_verified ? "Fare unverified"
+        : svc.mahalakshmi === "free" ? "Mahalakshmi free" : svc.mahalakshmi === "pays" ? "All pay" : "MLX unverified"));
   }));
   renderKeypadDest();
   renderRadar();
@@ -424,9 +429,9 @@ function handleParse(res, heardText, source) {
       showReceipt(res.order, method, transcript);
       const toStop = stopAt(res.order.to_index);
       if (!res.order.printable) {                    // e.g. Mahalakshmi on a Deluxe bus
-        const vars = warnVars(res.order);
-        setPrompt(heard + " ⚠ " + t("free_invalid", vars), "ask");
-        speak("free_invalid", vars);
+        const [key, vars] = blockedReason(res.order);
+        setPrompt(heard + " ⚠ " + res.order.warnings.map((w) => w.message).join(". "), "ask");
+        speak(key, vars);
         break;
       }
       setPrompt(heard + " ✓", "good");
@@ -480,7 +485,7 @@ function handleParse(res, heardText, source) {
 function runCommand(cmd) {
   const rc = state.receipt;
   if (cmd === "confirm") {
-    if (rc && !rc.printed && !rc.order.printable) { speak("free_invalid", warnVars(rc.order)); return; }
+    if (rc && !rc.printed && !rc.order.printable) { speak(...blockedReason(rc.order)); return; }
     if (rc && !rc.printed) printReceipt();
     else { setPrompt(t("nothing_print")); speak("nothing_print"); }
   } else if (cmd === "reject") {
@@ -614,8 +619,11 @@ function renderRadar() {
     kind = rc.printed ? "done" : o.printable === false ? "warn" : "";
     const free = o.total === 0 && o.printable !== false;
     badge = {
-      title: o.to, fare: free ? "₹0 FREE" : "₹" + o.total, free,
-      tag: rc.cancelled ? "cancelled" : rc.printed ? "printed · " + rc.printed.batch_id : o.printable === false ? "free ticket not valid" : "say OK to print",
+      title: o.to, fare: o.printable === false ? "" : free ? "₹0 FREE" : "₹" + o.total, free,
+      tag: rc.cancelled ? "cancelled" : rc.printed ? "printed · " + rc.printed.batch_id
+        : o.printable === false ? ({ free_not_valid: "free ticket not valid", fare_unverified: "fare needs verification",
+            eligibility_unverified: "eligibility needs verification" }[o.warnings[0].code] || "check")
+        : "say OK to print",
       warn: o.printable === false || rc.cancelled,
     };
   }
@@ -708,19 +716,20 @@ function renderReceipt() {
     (o.stages ? ` · ${o.stages} stage${o.stages === 1 ? "" : "s"}` : "");
   $("rLines").replaceChildren(...o.lines.map((l) => {
     const info = typeInfo(l.type);
-    return el("li", { class: l.eligible === false ? "ineligible" : "" },
+    const blocked = l.status !== "free" && l.status !== "paid";
+    const note = { free: "free", not_valid: "not valid", eligibility_unverified: "verify eligibility",
+                   fare_unverified: "fare unverified" }[l.status] || `${rupees(l.fare_each)} each`;
+    return el("li", { class: blocked ? "ineligible" : "" },
       el("span", { class: "badge" }, String(l.count)),
       el("span", { class: "line-name" }, info.label, el("small", {}, state.lang === "en" ? "" : (info[state.lang] || ""))),
-      el("span", { class: "line-fare" }, l.eligible === false ? "✗" : rupees(l.total),
-        el("small", {}, l.eligible === false ? "not valid" : l.fare_each ? `${rupees(l.fare_each)} each` : "free")));
+      el("span", { class: "line-fare" }, blocked ? "✗" : rupees(l.total), el("small", {}, note)));
   }));
   $("rTotal").textContent = rupees(o.total);
   const blocked = o.printable === false && !rc.printed;
   $("rWarn").hidden = !blocked;
   if (blocked) $("rWarnText").textContent = o.warnings.map((w) => w.message).join(". ") + ".";
-  $("rFareFlag").textContent = o.verified_fare === false
-    ? `* ${service(o.service).assumption || "Assumed rate"} Indicative fare.`
-    : "Indicative fare from TSRTC's fare circular · see Demo & Debug";
+  $("chargeFullBtn").hidden = !o.can_charge_full;      // only when the full fare is known
+  $("rFareFlag").textContent = o.fare_basis || "";
   $("rPrinted").hidden = !rc.printed;
   $("rPrinted").classList.toggle("cancelled", rc.cancelled);
   if (rc.printed) {
@@ -733,18 +742,22 @@ function renderReceipt() {
   renderRadar();
 }
 
-function warnVars(order) {
-  const bad = order.lines.filter((l) => l.eligible === false).map((l) => typeInfo(l.type).label);
-  return { type: bad.join(", "), service: order.service_label || service(order.service).label };
+/** What to say when an order cannot be printed: [translation key, vars]. */
+function blockedReason(order) {
+  const notValid = order.lines.filter((l) => l.status === "not_valid").map((l) => typeInfo(l.type).label);
+  if (notValid.length && order.can_charge_full && order.warnings.every((w) => w.code === "free_not_valid"))
+    return ["free_invalid", { type: notValid.join(", "), service: order.service_label || service(order.service).label }];
+  return ["needs_check", {}];
 }
 
 /** "Charge full fare": turn the not-valid free tickets into full tickets, re-price. */
 function chargeFullFare() {
   const rc = state.receipt;
-  if (!rc || rc.printed) return;
+  if (!rc || rc.printed || !rc.order.can_charge_full) return;
   const tickets = {};
   for (const l of rc.order.lines) {
-    const type = l.eligible === false ? "full" : l.type;
+    // Conductor chose to charge full fare for tickets that are not valid / not verified as free.
+    const type = l.status === "not_valid" || l.status === "eligibility_unverified" ? "full" : l.type;
     tickets[type] = (tickets[type] || 0) + l.count;
   }
   priceOrder(rc.order.from_index, rc.order.to_index, tickets, rc.method, rc.transcript);

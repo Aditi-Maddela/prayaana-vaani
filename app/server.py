@@ -70,14 +70,15 @@ def api_issue(app, body):
     transcript = body.get("transcript")
     if transcript is not None and not isinstance(transcript, str):
         raise ApiError(400, "transcript must be a string")
-    route = data.ROUTES_BY_ID.get(body.get("route_id"))
-    service = body.get("service") or (route["services"][0] if route else None)
+    service = body.get("service")
+    if not isinstance(service, str) or not service:      # never pick a default bus category
+        raise ApiError(400, "service is required")
     try:
         order = fares.build_order(body.get("route_id"), service, body.get("from_index"),
                                   body.get("to_index"), body.get("tickets"))
     except ValueError as err:
         raise ApiError(400, str(err))
-    if not order["printable"]:           # e.g. Mahalakshmi on a Deluxe bus
+    if not order["printable"]:   # free ticket not valid / eligibility or fare unverified
         raise ApiError(400, "; ".join(w["message"] for w in order["warnings"]))
     return 201, app.store.issue(order, method, (transcript or "")[:500] or None)
 
