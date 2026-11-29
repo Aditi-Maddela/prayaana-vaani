@@ -42,6 +42,21 @@ Every ticket — paid or ₹0 — is a manual interaction, repeated hundreds of 
 15 Aug 2025)** and **Karnataka (Shakti, since June 2023)** [Reported], with the same
 "zero ticket for every woman" workload.
 
+## 2b. Evidence that conductors face this today
+
+| Evidence | Source | Label |
+|---|---|---|
+| Bus occupancy rose from 67% to 89% after Mahalakshmi; the crush makes it hard for conductors to hand out tickets, while they also give change and check Aadhaar or passes | Siasat, *In Hyderabad, TGSRTC buses are strained and women pay the price* | [Reported] |
+| Buses built for 49–54 passengers carry around 80; conductors must verify IDs and issue zero tickets | TGNNS, *Mahalakshmi Free Bus Scheme: Celebrating 200 Crore Rides* (2025) | [Reported] |
+| 1,417 special buses run for the Dasara rush | Telangana Today, *TGSRTC runs 1,417 special buses to manage Dasara travel rush* | [Reported] |
+| "Mahalakshmi scheme enhances work burden on TGSRTC employees" | Telangana Today (headline) | [Reported] |
+| Zero tickets issued wrongly (e.g. a Mahalakshmi ticket to a male passenger) | Telangana Today; Munsif Daily | [Reported] |
+| In a rush, a zero ticket is sometimes issued to the **next stage** instead of the passenger's real stop, so ₹5–₹10 more is reimbursed for that trip | First-hand field observation by the builder; **not yet found in published reports** | [Estimate] |
+
+**Illustrative cost of the "next stage" problem:** if 1% of ~35 lakh daily zero tickets were ₹5 too
+high, that is 35,000 × ₹5 = **₹1.75 lakh a day ≈ ₹6.4 crore a year** [Estimate]. Prayana Vaani issues
+the exact stop the conductor speaks, matched against the route.
+
 ## 3. Cost of the problem (expected effects — not measured)
 
 - **Revenue leakage:** on short, crowded hops a conductor who cannot keep up with menu scrolling
@@ -99,3 +114,10 @@ All three are **[Target]** values. None has been measured with real conductors y
 - Telangana Today, TSRTC issues zero tickets to women: https://telanganatoday.com/tsrtc-issues-zero-tickets-to-women-passengers
 - Deccan Herald, Andhra Pradesh launches Stree Shakti: https://www.deccanherald.com/india/andhra-pradesh/tdp-led-andhra-govt-launches-stree-shakti-free-bus-travel-scheme-for-women-on-independence-day-3683012
 - Vikaspedia, free bus travel for women (Karnataka Shakti): https://en.vikaspedia.in/viewcontent/women/women-empowerment/free-bus-travel-for-women
+- Siasat, TGSRTC buses are strained: https://www.siasat.com/in-hyderabad-tgsrtc-buses-are-strained-and-women-pay-the-price-3544788/
+- Telangana Today, work burden on TGSRTC employees: https://telanganatoday.com/mahalakshmi-scheme-enhances-work-burden-on-tgsrtc-employees
+- Telangana Today, 1,417 special buses for Dasara: https://telanganatoday.com/tgsrtc-runs-1417-special-buses-to-manage-dasara-travel-rush
+- TGNNS, 200 crore rides and overcrowding: https://www.tgnns.com/telangana/mahalakshmi-free-bus-scheme-celebrating-200-crore-rides-for-women-in-telangana/2025/07/22/
+- Telangana Today, Mahalakshmi ticket to male passenger: https://telanganatoday.com/rtc-bus-conductor-issues-mahalakshmi-ticket-to-male-passenger-in-hyderabad
+- Munsif Daily, Mahalakshmi ticket issued to a man: https://munsifdaily.com/hyderabad-rtc-scandal-conductor-issues/
+- The South First, what drivers and conductors face: https://thesouthfirst.com/telangana/challenges-drivers-conductors-telanganas-mahalakshmi-scheme/
