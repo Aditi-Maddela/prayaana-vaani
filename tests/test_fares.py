@@ -20,18 +20,38 @@ import urllib.request
 from app import data, fares
 from app.server import make_server
 
+# The app has exactly 3 routes per state. Bus categories that run on none of
+# them (Rajadhani, Lahari, electric premium, Pushpak, ...) are still in the fare
+# engine, so their rules are tested on a TEST-ONLY highway added for this module.
+TEST_ROUTE = {"id": "TEST-HWY", "kind": "district", "state": "TG", "name": "Test highway",
+              "reverse_id": "TEST-HWY", "services": [
+                  "e_deluxe", "rajadhani", "e_super_luxury", "lahari_ac", "lahari_non_ac",
+                  "e_metro_ac", "pushpak_ac", "e_garuda"],
+              "stops": [("mgbs", 0), ("choutuppal", 50), ("nalgonda", 96), ("warangal", 142)]}
+
+
+def setUpModule():
+    data.ROUTES_BY_ID[TEST_ROUTE["id"]] = TEST_ROUTE
+
+
+def tearDownModule():
+    data.ROUTES_BY_ID.pop(TEST_ROUTE["id"], None)
+
+
 # One route on which each bus category runs (first stop -> last stop).
 ROUTE_FOR = {
     "city_ordinary": "R39", "metro_express": "R39", "e_express": "R39",
-    "palle_velugu": "MGBS-WGL", "express": "MGBS-WGL", "deluxe": "MGBS-WGL",
-    "e_deluxe": "MGBS-WGL", "super_luxury": "MGBS-WGL", "rajadhani": "MGBS-WGL",
-    "e_super_luxury": "JBS-KNR", "lahari_ac": "MGBS-BDC", "lahari_non_ac": "MGBS-BDC",
-    "e_metro_ac": "219", "pushpak_ac": "PUSHPAK-AC",
-    "metro_deluxe": "SEC-UPL", "metro_luxury_ac": "10H", "e_garuda": "MGBS-VJA",
-    # Karnataka and Andhra Pradesh sample corridors
-    "bmtc_ordinary": "BMTC-ECITY", "bmtc_vajra": "BMTC-ECITY", "ksrtc_express": "BLR-MYS",
-    "ksrtc_rajahamsa": "BLR-MYS", "ksrtc_airavat": "BLR-MYS", "ap_palle_velugu": "VJA-GNT",
-    "ap_express": "VJA-GNT", "ap_ultra_deluxe": "VJA-GNT", "ap_super_luxury": "VJA-GNT",
+    "metro_deluxe": "R39", "metro_luxury_ac": "R39",
+    "palle_velugu": "NLG-MGBS", "express": "NLG-MGBS", "deluxe": "NLG-MGBS",
+    "super_luxury": "NLG-MGBS",
+    "e_deluxe": "TEST-HWY", "rajadhani": "TEST-HWY", "e_super_luxury": "TEST-HWY",
+    "lahari_ac": "TEST-HWY", "lahari_non_ac": "TEST-HWY", "e_metro_ac": "TEST-HWY",
+    "pushpak_ac": "TEST-HWY", "e_garuda": "TEST-HWY",
+    # Karnataka and Andhra Pradesh routes
+    "bmtc_ordinary": "500D", "bmtc_vajra": "500D", "ksrtc_express": "MYS-BLR",
+    "ksrtc_rajahamsa": "MYS-BLR", "ksrtc_airavat": "BLR-HBL", "ap_palle_velugu": "GNT-VJA",
+    "ap_express": "GNT-VJA", "ap_ultra_deluxe": "VJA-VSKP", "ap_super_luxury": "VJA-VSKP",
+    "ap_city_ordinary": "VJA-CITY", "ap_metro_express": "VJA-CITY",
 }
 # Telangana's own categories (the TGSRTC fare circular applies only to these).
 TG_SERVICES = {sid for sid, s in fares.SERVICES_BY_ID.items() if s["state"] == "TG"}
@@ -41,7 +61,7 @@ NO_FARE = {"e_express", "e_deluxe", "e_super_luxury", "lahari_ac", "lahari_non_a
            "metro_luxury_ac", "e_garuda"}
 KM_TABLE_FARE = {"metro_deluxe"}  # reported km bands up to 20 km (see test_conductor_ops.py)
 PAIR_FARE = {"pushpak_ac"}      # only reported stop pairs are priced (see test_routes_voice.py)
-MAHALAKSHMI_FREE = {"city_ordinary", "metro_express", "palle_velugu", "express"}
+MAHALAKSHMI_FREE = {"city_ordinary", "metro_express", "palle_velugu", "express", "e_express"}
 
 
 def order(service, tickets):
@@ -116,15 +136,21 @@ class MahalakshmiMatrix(unittest.TestCase):
             self.assertFalse(o["can_charge_full"], service)
             self.assertIn("fare_unverified", [w["code"] for w in o["warnings"]], service)
 
-    def test_unverified_on_e_express(self):
+    def test_e_express_mahalakshmi_is_zero_fare(self):
+        # Scheme coverage is reported (E2024); the fare is not, so the ₹0 ticket is
+        # issued with its reimbursement value marked "not verified" ...
         o = order("e_express", {"mahalakshmi": 1})
+        self.assertTrue(o["printable"])
+        self.assertEqual((status_of(o, "mahalakshmi"), o["total"]), ("free", 0))
+        self.assertIn("not verified", o["zero_value_note"])
+        # ... but a PAID ticket on e-Express still needs a sourced fare.
+        o = order("e_express", {"mahalakshmi": 1, "full": 1})
         self.assertFalse(o["printable"])
-        self.assertEqual(status_of(o, "mahalakshmi"), "eligibility_unverified")
+        self.assertEqual(status_of(o, "full"), "fare_unverified")
 
     def test_eligibility_function_never_guesses_free(self):
         for service in TG_SERVICES:
-            expected = ("free" if service in MAHALAKSHMI_FREE else
-                        "unverified" if service == "e_express" else "pays")
+            expected = "free" if service in MAHALAKSHMI_FREE else "pays"
             self.assertEqual(fares.eligibility("mahalakshmi", service), expected, service)
 
 
@@ -176,7 +202,7 @@ class InvalidCombinations(unittest.TestCase):
         with self.assertRaises(ValueError):
             fares.build_order("R39", "rajadhani", 0, 5, {"full": 1})
         with self.assertRaises(ValueError):
-            fares.build_order("MGBS-WGL", "city_ordinary", 0, 5, {"full": 1})
+            fares.build_order("NLG-MGBS", "city_ordinary", 0, 5, {"full": 1})
 
     def test_unknown_or_missing_service(self):
         for service in (None, "", "rocket", 5):
@@ -251,7 +277,6 @@ class ServerSafety(unittest.TestCase):
         before = self.snapshot()
         attempts = [("city_ordinary", {"senior": 1}),
                     ("metro_express", {"student": 2}),
-                    ("e_express", {"mahalakshmi": 1}),
                     ("e_express", {"full": 1}),
                     ("deluxe", {"mahalakshmi": 1}),
                     ("lahari_ac", {"full": 1}),
@@ -270,13 +295,13 @@ class ServerSafety(unittest.TestCase):
         self.assertEqual(self.issue("express", {"mahalakshmi": 2, "full": 1})[0], 201)
         summary = self.call("GET", "/api/summary")[1]
         self.assertEqual(summary["by_type"]["mahalakshmi"], 2)
-        self.assertEqual(summary["cash"], fares.fare("express", 142))
+        self.assertEqual(summary["cash"], fares.fare("express", 96))      # Nalgonda -> MGBS
 
     def test_routes_api_reports_fare_and_eligibility_status(self):
         services = {s["id"]: s for s in self.call("GET", "/api/routes")[1]["services"]}
         self.assertFalse(services["lahari_ac"]["fare_verified"])
         self.assertTrue(services["express"]["fare_verified"])
-        self.assertEqual(services["e_express"]["mahalakshmi"], "unverified")
+        self.assertEqual(services["e_express"]["mahalakshmi"], "free")
         self.assertEqual(services["deluxe"]["mahalakshmi"], "pays")
 
 

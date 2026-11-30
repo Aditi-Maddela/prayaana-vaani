@@ -24,7 +24,9 @@ STATES = {
         "scheme": {
             "name": "Mahalakshmi", "short": "MLX", "te": "మహాలక్ష్మి", "hi": "महालक्ष्मी",
             "since": "2023-12-09", "source": "M2023",
-            "free": {"city_ordinary", "metro_express", "palle_velugu", "express"},
+            # e-Express: TGSRTC officials said the scheme applies to the non-AC electric
+            # Metro buses (IndToday report) - source "E2024".
+            "free": {"city_ordinary", "metro_express", "palle_velugu", "express", "e_express"},
             # Not in the reported free list. AC buses (E-Metro AC, Pushpak) included.
             "not_covered": {"deluxe", "e_deluxe", "super_luxury", "e_super_luxury",
                             "rajadhani", "lahari_ac", "lahari_non_ac", "e_metro_ac",
@@ -32,7 +34,7 @@ STATES = {
         },
     },
     "KA": {
-        "id": "KA", "name": "Karnataka", "rtc": "KSRTC · BMTC", "default_route": "BLR-MYS",
+        "id": "KA", "name": "Karnataka", "rtc": "KSRTC · BMTC", "default_route": "500D",
         "color": "#E0473B",
         "scheme": {
             "name": "Shakti", "short": "SKT", "te": "శక్తి", "hi": "शक्ति",
@@ -44,12 +46,12 @@ STATES = {
         },
     },
     "AP": {
-        "id": "AP", "name": "Andhra Pradesh", "rtc": "APSRTC", "default_route": "VJA-GNT",
+        "id": "AP", "name": "Andhra Pradesh", "rtc": "APSRTC", "default_route": "VJA-CITY",
         "color": "#2F7DD1",
         "scheme": {
             "name": "Stree Shakti", "short": "SSK", "te": "స్త్రీ శక్తి", "hi": "स्त्री शक्ति",
             "since": "2025-08-15", "source": "A2025",
-            "free": {"ap_palle_velugu", "ap_express"},
+            "free": {"ap_palle_velugu", "ap_express", "ap_city_ordinary", "ap_metro_express"},
             "not_covered": {"ap_ultra_deluxe", "ap_super_luxury"},
         },
     },

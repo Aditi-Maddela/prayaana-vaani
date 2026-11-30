@@ -53,6 +53,8 @@ SOURCES = {
     "C2019": "TSRTC fare circular w.e.f. 03.12.2019 (copy at teachersbadi.in)",
     "I2025": "Hyderabad city infrastructure fare w.e.f. 06.10.2025 (news reports)",
     "M2023": "Mahalakshmi scheme coverage (news reports, not an official circular)",
+    "E2024": "Mahalakshmi on non-AC electric (e-Express / Green Metro) buses, per TGSRTC "
+             "officials quoted by IndToday - news report, not an official circular",
     "S2023": "Karnataka Shakti scheme coverage (news reports, not an official order)",
     "A2025": "Andhra Pradesh Stree Shakti coverage (news reports, not an official order)",
     "K2026": "KSRTC Bengaluru-Mysuru fare after the 05.11.2026 revision (news report)",
@@ -135,6 +137,10 @@ SERVICES = [
      "fare_source": None},
 
     # --- Andhra Pradesh (APSRTC) ------------------------------------------
+    {"id": "ap_city_ordinary", "label": "APSRTC City Ordinary", "kind": "city", "state": "AP",
+     "fare_source": None},
+    {"id": "ap_metro_express", "label": "APSRTC Metro Express", "kind": "city", "state": "AP",
+     "fare_source": None},
     {"id": "ap_palle_velugu", "label": "APSRTC Palle Velugu", "kind": "district", "state": "AP",
      "fare_source": None},
     {"id": "ap_express", "label": "APSRTC Express", "kind": "district", "state": "AP",
@@ -453,9 +459,11 @@ def build_order(route_id, service, from_index, to_index, tickets, amounts=None):
         total += lines[-1]["total"]
     if not lines:
         raise ValueError("no tickets")
-    # Also for ₹0 scheme tickets: the zero ticket records the fare the state
-    # reimburses, so without a sourced fare even a free ticket is not issued.
-    if journey and full is None and not any(w["code"] == "fare_unverified" for w in warnings):
+    # A ₹0 scheme ticket is issued when the SCHEME coverage is sourced, even if
+    # this bus has no sourced fare; its reimbursement value is then shown as
+    # "not verified". Any PAID journey line still needs a sourced fare.
+    paid_journey = [l for l in lines if l["type"] in JOURNEY_TYPES and l["status"] != "free"]
+    if paid_journey and full is None and not any(w["code"] == "fare_unverified" for w in warnings):
         if any(l["status"] == "free" for l in lines):
             msg = ("Fare for %s on this trip needs verification - even a ₹0 %s ticket "
                    "records that fare, so it cannot be issued" % (svc["label"], scheme["name"]))
@@ -474,6 +482,9 @@ def build_order(route_id, service, from_index, to_index, tickets, amounts=None):
            "fare_verified": full is not None, "fare_source": svc["fare_source"],
            "half_basis": half_basis(service) if "half" in tickets else None,
            "special_basis": special_basis(tickets) or None,
+           "zero_value_note": ("Reimbursement value of the ₹0 ticket not verified - no "
+                               "sourced fare for %s." % svc["label"])
+           if full is None and any(l["status"] == "free" for l in lines) else None,
            "fare_basis": "" if not journey else
            fare_basis(svc, km) if full is not None or svc["fare_source"] is None
            else "No reported fare for this stop pair - ticket cannot be issued."

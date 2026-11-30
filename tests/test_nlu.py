@@ -4,6 +4,15 @@ Run from the project folder:  python -m unittest discover -s tests -t ."""
 import unittest
 
 from app import data, fares, nlu, phonetic
+from tests import fixtures
+
+
+def setUpModule():          # extra corridors for parser tests only (see fixtures.py)
+    fixtures.install()
+
+
+def tearDownModule():
+    fixtures.remove()
 
 # Handy stop positions on the default route R39 (0-based).
 ASHTALAKSHMI, KOTI, MEHDIPATNAM, LANGAR, SUN_CITY, APPA, NARSINGI, CBIT = 0, 7, 10, 11, 12, 15, 16, 17

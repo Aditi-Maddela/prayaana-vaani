@@ -14,7 +14,7 @@ from app import data, fares, nlu, payments
 from app.store import Store
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-MLG = "MGBS-MLG"
+NLG = "NLG-MGBS"
 MEHDIPATNAM, CBIT = 10, 17
 
 
@@ -69,7 +69,7 @@ class HalfTicketEveryInput(CityHalfAssumption, unittest.TestCase):
 
     def test_district_half_needs_no_assumption(self):
         fares.CITY_HALF_ASSUMPTION = False
-        r = parse("two half one full Miryalaguda", route=MLG, current=0)
+        r = parse("two half one full MGBS", route=NLG, current=0)
         self.assertTrue(r["order"]["printable"])
         self.assertIn("TSRTC circular", r["order"]["half_basis"])
 
@@ -77,45 +77,53 @@ class HalfTicketEveryInput(CityHalfAssumption, unittest.TestCase):
         self.assertEqual(parse("one off CBIT")["reason"], "half_or_off")
 
 
-class HomeTownRoutes(unittest.TestCase):
-    def test_routes_exist_and_are_ordered(self):
-        for rid, first, last in [("MGBS-MLG", "MGBS", "Miryalaguda"),
-                                 ("NLG-MLG", "Nalgonda", "Miryalaguda"),
-                                 ("NLG-MLG-R", "Miryalaguda", "Nalgonda")]:
-            r = data.ROUTES_BY_ID[rid]
-            names = [data.stop_name(s) for s, _ in r["stops"]]
-            self.assertEqual((names[0], names[-1]), (first, last), rid)
-            kms = [km for _, km in r["stops"]]
-            self.assertEqual(kms, sorted(kms), rid)
-            self.assertEqual(len(set(kms)), len(kms), rid)
-            self.assertIn("Vemulapally", names)
-            self.assertEqual(r["state"], "TG")
-        self.assertEqual(data.ROUTES_BY_ID["NLG-MLG-R"]["name"], "Miryalaguda → Nalgonda")
+class NineRoutes(unittest.TestCase):
+    """Exactly 3 routes per state, each with its return trip."""
+    EXPECTED = {
+        "TG": [("R39", "city", "Ashtalakshmi Temple", "CBIT"),
+               ("IBP-HYT", "rural", "Ibrahimpatnam", "Hayathnagar"),
+               ("NLG-MGBS", "district", "Nalgonda", "MGBS")],
+        "KA": [("500D", "city", "Silk Board", "Hebbal"),
+               ("MYS-BLR", "district", "Mysuru", "Majestic"),
+               ("BLR-HBL", "intercity", "Majestic", "Hubballi")],
+        "AP": [("VJA-CITY", "city", "Benz Circle", "Gannavaram"),
+               ("GNT-VJA", "district", "Guntur", "Vijayawada"),
+               ("VJA-VSKP", "intercity", "Vijayawada", "Visakhapatnam")],
+    }
 
-    def test_tickets_on_every_service(self):
-        for rid in ("MGBS-MLG", "NLG-MLG", "NLG-MLG-R"):
-            r = data.ROUTES_BY_ID[rid]
-            last = len(r["stops"]) - 1
-            for sid in r["services"]:
-                o = fares.build_order(rid, sid, 0, last, {"full": 1})
-                self.assertTrue(o["printable"], (rid, sid))
-                self.assertGreater(o["total"], 0)
+    def test_structure(self):
+        self.assertEqual(len(data.ROUTES), 18)
+        for st, routes in self.EXPECTED.items():
+            mine = [r for r in data.ROUTES if r["state"] == st and not r["id"].endswith("-R")]
+            self.assertEqual(len(mine), 3, st)
+            for rid, kind, first, last in routes:
+                r = data.ROUTES_BY_ID[rid]
+                names = [data.stop_name(s) for s, _ in r["stops"]]
+                self.assertEqual((r["kind"], names[0], names[-1]), (kind, first, last), rid)
+                kms = [km for _, km in r["stops"]]
+                self.assertEqual(kms, sorted(set(kms)), rid)          # strictly increasing
+                back = data.ROUTES_BY_ID[rid + "-R"]
+                self.assertEqual(data.stop_name(back["stops"][0][0]), last, rid)
 
-    def test_mahalakshmi_and_voice(self):
-        r = parse("rendu ladies oka full Miryalaguda", route=MLG, current=0)
-        self.assertEqual(r["status"], "ok", r)
-        self.assertEqual(r["order"]["to"], "Miryalaguda")
+    def test_sourced_tiers_issue_tickets(self):
+        for rid, sid in [("R39", "city_ordinary"), ("R39", "metro_express"), ("IBP-HYT", "palle_velugu"),
+                         ("NLG-MGBS", "express"), ("NLG-MGBS", "palle_velugu"), ("NLG-MGBS", "deluxe"),
+                         ("NLG-MGBS", "super_luxury")]:
+            last = len(data.ROUTES_BY_ID[rid]["stops"]) - 1
+            o = fares.build_order(rid, sid, 0, min(last, 5), {"full": 1})
+            self.assertTrue(o["printable"], (rid, sid))
+            self.assertGreater(o["total"], 0)
+
+    def test_voice_on_new_routes(self):
+        r = parse("rendu ladies oka full MGBS", route=NLG, current=0)
+        self.assertEqual((r["status"], r["order"]["to"]), ("ok", "MGBS"))
         self.assertEqual(lines_of(r)["mahalakshmi"], (2, "free"))
-        r = parse("ఒక ఫుల్ మిర్యాలగూడ", route="NLG-MLG", current=0)
-        self.assertEqual(r["order"]["to"], "Miryalaguda")
-        r = parse("one full Nalgonda", route="NLG-MLG-R", current=1)
-        self.assertEqual((r["status"], r["order"]["from"], r["order"]["to"]),
-                         ("ok", "Vemulapally", "Nalgonda"))
-
-    def test_madugulapally_spellings(self):
-        for word in ("Madugulapally", "madgulapally", "మాడుగులపల్లి"):
-            r = parse("one full " + word, route="NLG-MLG", current=0)
-            self.assertEqual(r["order"]["to"], "Madugulapally", word)
+        r = parse("ఒక ఫుల్ నల్గొండ", route="NLG-MGBS-R", current=1)
+        self.assertEqual((r["order"]["from"], r["order"]["to"]), ("Dilsukhnagar", "Nalgonda"))
+        r = parse("one ladies Hayathnagar", route="IBP-HYT", current=0)
+        self.assertEqual((r["order"]["to"], r["order"]["service"]), ("Hayathnagar", "palle_velugu"))
+        r = parse("one full Hebbal", route="500D", current=0)
+        self.assertEqual(r["order"]["to"], "Hebbal")
 
 
 class StopEdgeCases(unittest.TestCase):
@@ -193,7 +201,7 @@ class ShiftEdgeCases(unittest.TestCase):
         self.assertEqual(self.store.summary()["total_tickets"], 2)
 
     def test_scheme_name_in_ticket_list(self):
-        o = fares.build_order("BLR-MYS", "ksrtc_express", 0, 8, {"mahalakshmi": 1})
+        o = fares.build_order("MYS-BLR-R", "ksrtc_express", 0, 8, {"mahalakshmi": 1})
         self.store.issue(o, "voice")
         self.assertEqual(self.store.recent()[0]["items"][0]["label"], "Shakti")
 
@@ -208,9 +216,12 @@ class ServiceAudit(unittest.TestCase):
                 continue
             self.assertTrue(any(fares.SERVICES_BY_ID[s]["fare_source"] for s in r["services"]), r["id"])
 
-    def test_every_service_runs_somewhere(self):
+    def test_route_services_are_known_and_tg_has_all_free_tiers(self):
         used = {s for r in data.ROUTES for s in r["services"]}
-        self.assertEqual(used, set(fares.SERVICES_BY_ID))
+        self.assertLessEqual(used, set(fares.SERVICES_BY_ID))
+        tg = {s for r in data.ROUTES if r["state"] == "TG" for s in r["services"]}
+        self.assertLessEqual({"city_ordinary", "metro_express", "express", "e_express", "palle_velugu"}, tg)
+        self.assertLessEqual({"metro_deluxe", "metro_luxury_ac", "deluxe"}, tg)
 
     def test_public_services_have_icons(self):
         icons = {s["icon"] for s in fares.public_services()}

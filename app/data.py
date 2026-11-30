@@ -224,6 +224,42 @@ STOPS = {
                       ["srirangapattana", "ಶ್ರೀರಂಗಪಟ್ಟಣ"]),
     "mysuru": ("Mysuru", "మైసూరు", "मैसूर", ["mysore", "mysuru bus stand", "ಮೈಸೂರು"]),
 
+    # --- Telangana rural: Ibrahimpatnam -> Hayathnagar (Palle Velugu) --------
+    "ibrahimpatnam": ("Ibrahimpatnam", "ఇబ్రహీంపట్నం", "इब्राहिमपटनम", ["ibrahimpatnam bus stand", "ibp"]),
+    "sheriguda": ("Sheriguda", "షేరిగూడ", "शेरिगुडा", ["sherguda"]),
+    "turkayamjal": ("Turkayamjal", "తుర్కయాంజాల్", "तुर्कयमजाल", ["turkayamjal x road", "turkyamjal"]),
+    "injapur": ("Injapur", "ఇంజాపూర్", "इंजापुर", ["injapoor"]),
+
+    # --- Karnataka: BMTC 500D (outer ring road) and KSRTC Airavat -------------
+    "agara": ("Agara", "అగర", "अगरा", ["agara lake", "ಅಗರ"]),
+    "bellandur": ("Bellandur", "బెళ్లందూర్", "बेलंदूर", ["bellanduru", "ಬೆಳ್ಳಂದೂರು"]),
+    "marathahalli": ("Marathahalli", "మారతహళ్లి", "मराठाहल्ली", ["marathahalli bridge", "ಮಾರತ್ತಹಳ್ಳಿ"]),
+    "kr_puram": ("KR Puram", "కేఆర్ పురం", "केआर पुरम", ["k r puram", "krishnarajapuram", "ಕೆ ಆರ್ ಪುರಂ"]),
+    "kalyan_nagar": ("Kalyan Nagar", "కళ్యాణ్ నగర్", "कल्याण नगर", ["kalyannagar", "ಕಲ್ಯಾಣ ನಗರ"]),
+    "hennur_cross": ("Hennur Cross", "హెణ్ణూర్ క్రాస్", "हेन्नूर क्रॉस", ["hennur", "ಹೆಣ್ಣೂರು ಕ್ರಾಸ್"]),
+    "nagawara": ("Nagawara", "నాగవార", "नागवारा", ["nagavara", "ನಾಗವಾರ"]),
+    "manyata": ("Manyata Tech Park", "మాన్యత టెక్ పార్క్", "मान्यता टेक पार्क",
+                ["manyata", "manyata embassy", "ಮಾನ್ಯತಾ"]),
+    "hebbal": ("Hebbal", "హెబ్బాళ్", "हेब्बाल", ["hebbal bridge", "hebbal flyover", "ಹೆಬ್ಬಾಳ"]),
+    "tumakuru": ("Tumakuru", "తుమకూరు", "तुमकुरु", ["tumkur", "ತುಮಕೂರು"]),
+    "chitradurga": ("Chitradurga", "చిత్రదుర్గ", "चित्रदुर्ग", ["ಚಿತ್ರದುರ್ಗ"]),
+    "davanagere": ("Davanagere", "దావణగెరె", "दावणगेरे", ["davangere", "ದಾವಣಗೆರೆ"]),
+    "haveri": ("Haveri", "హావేరి", "हावेरी", ["ಹಾವೇರಿ"]),
+    "hubballi": ("Hubballi", "హుబ్బళ్లి", "हुब्बल्ली", ["hubli", "hubli bus stand", "ಹುಬ್ಬಳ್ಳಿ"]),
+
+    # --- Andhra Pradesh: Vijayawada city and Vijayawada -> Visakhapatnam ------
+    "benz_circle": ("Benz Circle", "బెంజ్ సర్కిల్", "बेंज सर्कल", ["benz"]),
+    "ramavarappadu": ("Ramavarappadu", "రామవరప్పాడు", "रामवरप्पाडु", ["ramavarapadu ring"]),
+    "enikepadu": ("Enikepadu", "ఎనికేపాడు", "एनिकेपाडु", []),
+    "gannavaram": ("Gannavaram", "గన్నవరం", "गन्नावरम", ["gannavaram airport", "vijayawada airport"]),
+    "eluru": ("Eluru", "ఏలూరు", "एलुरु", ["ellore"]),
+    "rajahmundry": ("Rajamahendravaram", "రాజమహేంద్రవరం", "राजमहेंद्रवरम",
+                    ["rajahmundry", "rajamundry", "రాజమండ్రి"]),
+    "tuni": ("Tuni", "తుని", "तुनी", []),
+    "anakapalle": ("Anakapalle", "అనకాపల్లి", "अनकापल्ली", ["anakapalli"]),
+    "visakhapatnam": ("Visakhapatnam", "విశాఖపట్నం", "विशाखापट्टनम",
+                      ["vizag", "vishakapatnam", "dwaraka bus station", "విశాఖ"]),
+
     # --- Andhra Pradesh (AP): APSRTC Vijayawada -> Guntur ---------------------
     "vijayawada": ("Vijayawada", "విజయవాడ", "विजयवाड़ा",
                    ["bezawada", "pnbs", "pandit nehru bus station", "బెజవాడ"]),
@@ -241,138 +277,67 @@ STOPS = {
 # ---------------------------------------------------------------------------
 CITY = ["city_ordinary", "metro_express", "metro_deluxe", "e_express"]
 
-# "kind" groups the routes on screen: city -> "City Services",
-# district -> "District Services", airport -> "Airport (Pushpak)".
+# "kind" = the service category a conductor picks first:
+# city | rural | district | intercity. Exactly 3 routes per state.
 
 BASE_ROUTES = [
+    # ===================== Telangana (TGSRTC) - 3 routes =====================
     {"id": "R39", "kind": "city", "name": "R39 · Ashtalakshmi Temple → CBIT",
      "note": "CBIT college route (stop order from CBIT's published 2025 routes)",
-     "services": CITY, "stops": [
+     "services": ["city_ordinary", "metro_express", "e_express", "metro_deluxe", "metro_luxury_ac"],
+     "stops": [
         ("ashtalakshmi", 0), ("kothapet", 1.5), ("chaitanyapuri", 2.5),
         ("dilsukhnagar", 4), ("moosarambagh", 5.5), ("malakpet", 7), ("nalgonda_x", 8),
         ("koti", 10), ("abids", 11.5), ("lakdikapul", 13), ("mehdipatnam", 16.5),
         ("langar_houz", 19), ("sun_city", 22), ("bandlaguda", 24), ("kali_mandir", 26),
         ("appa_junction", 28), ("narsingi", 30), ("cbit", 32)]},
-    {"id": "219", "kind": "city", "name": "219 · Secunderabad → Patancheru",
-     "note": "Stops from reports on the 219 e-Metro AC launch (Dec 2023); km approximate",
-     "services": ["city_ordinary", "metro_express", "metro_deluxe", "e_metro_ac"], "stops": [
-        ("secunderabad", 0), ("paradise", 1.5), ("bowenpally", 5), ("balanagar_hyd", 9),
-        ("kukatpally", 13), ("miyapur", 19), ("lingampally", 24), ("bhel", 27),
-        ("patancheru", 32)]},
-    {"id": "10H", "kind": "city", "name": "10H · Secunderabad → Kondapur",
-     "note": "Stops per the Nov 2026 KBR-park diversion (Siasat / Telangana Today); km approximate",
-     "services": ["city_ordinary", "metro_express", "metro_deluxe", "metro_luxury_ac"], "stops": [
-        ("secunderabad", 0), ("begumpet", 5), ("maitrivanam", 8), ("yousufguda", 10),
-        ("venkatagiri", 11.5), ("peddamma_temple", 13.5), ("madhapur_ps", 15.5),
-        ("kondapur", 19)]},
-    {"id": "PUSHPAK-MYP", "kind": "airport", "name": "Pushpak · Miyapur → RGIA Airport",
-     "note": "Zone fares by boarding point (airportbus.in, Oct 2026); stop order from public maps, "
-             "km approximate",
-     "services": ["pushpak_ac"], "stops": [
-        ("miyapur", 0), ("allwyn_x_road", 4), ("kothaguda", 8), ("shilparamam", 10.5),
-        ("gachibowli", 13), ("rgia", 45)]},
-    {"id": "PUSHPAK-AC", "kind": "airport", "name": "Pushpak AC · JBS → RGIA Airport",
-     "note": "Pushpak 'AC' route via Paryatak Bhavan, NMDC, Mehdipatnam, Aramghar; km approximate",
-     "services": ["pushpak_ac"], "stops": [
-        ("jbs", 0), ("secunderabad", 2), ("paryatak_bhavan", 6), ("nmdc", 12),
-        ("mehdipatnam", 14), ("aramghar", 24), ("shamshabad", 33), ("rgia", 40)]},
-    {"id": "KOTI-PTC", "kind": "city", "name": "Koti → Patancheru (NH-65)",
-     "services": CITY, "stops": [
-        ("koti", 0), ("nampally", 2.5), ("lakdikapul", 4), ("khairatabad", 5),
-        ("punjagutta", 7), ("ameerpet", 9), ("sr_nagar", 10), ("erragadda", 11.5),
-        ("bharat_nagar", 13), ("moosapet", 14), ("kukatpally", 16), ("kphb", 18),
-        ("jntu", 19.5), ("miyapur", 23), ("chandanagar", 25), ("bhel", 28),
-        ("patancheru", 32)]},
-    {"id": "SEC-UPL", "kind": "city", "name": "Secunderabad → Uppal Depot",
-     "services": CITY, "stops": [
-        ("secunderabad", 0), ("alugaddabavi", 1.5), ("mettuguda", 2.5), ("tarnaka", 5),
-        ("habsiguda", 7), ("ngri", 8), ("survey_of_india", 9), ("uppal_x_road", 10.5),
-        ("uppal_depot", 12)]},
-    {"id": "MGBS-WGL", "kind": "district", "name": "MGBS → Warangal (NH-163)",
-     "services": ["palle_velugu", "express", "deluxe", "e_deluxe", "super_luxury", "rajadhani"],
-     "stops": [
-        ("mgbs", 0), ("amberpet", 6), ("uppal_x_road", 11), ("ghatkesar", 25),
-        ("bibinagar", 38), ("bhongir", 48), ("aler", 72), ("jangaon", 85),
-        ("raghunathpally", 98), ("station_ghanpur", 112), ("kazipet", 130),
-        ("hanamkonda", 136), ("warangal", 142)]},
-    {"id": "JBS-KNR", "kind": "district", "name": "JBS → Karimnagar (Rajiv Rahadari)",
-     "note": "E-Super Luxury runs Karimnagar–JBS since Sep 2024",
-     "services": ["palle_velugu", "express", "deluxe", "super_luxury", "e_super_luxury", "rajadhani"],
-     "stops": [
-        ("jbs", 0), ("alwal", 7), ("thumkunta", 22), ("shamirpet", 30), ("gajwel", 58),
-        ("pragnapur", 62), ("kukunoorpally", 80), ("siddipet", 100), ("bejjanki", 122),
-        ("thimmapur", 145), ("alugunoor", 152), ("karimnagar", 162)]},
-    {"id": "MGBS-NLG", "kind": "district", "name": "MGBS → Nalgonda",
-     "services": ["palle_velugu", "express", "deluxe", "e_deluxe"],
-     "stops": [
-        ("mgbs", 0), ("dilsukhnagar", 7), ("lb_nagar", 10), ("hayathnagar", 20),
-        ("abdullapurmet", 27), ("choutuppal", 50), ("chityal", 63), ("narketpally", 75),
-        ("nalgonda", 96)]},
-    {"id": "MGBS-MBNR", "kind": "district", "name": "MGBS → Mahbubnagar (NH-44)",
-     "services": ["palle_velugu", "express", "deluxe", "super_luxury"],
-     "stops": [
-        ("mgbs", 0), ("aramghar", 13), ("shamshabad", 25), ("kothur", 45),
-        ("shadnagar", 55), ("balanagar_mbnr", 68), ("rajapur", 75), ("jadcherla", 82),
-        ("mahbubnagar", 98)]},
-    {"id": "JBS-NZB", "kind": "district", "name": "JBS → Nizamabad (NH-44)",
-     "services": ["express", "deluxe", "super_luxury", "rajadhani"],
-     "stops": [
-        ("jbs", 0), ("bowenpally", 4), ("kompally", 14), ("medchal", 30), ("toopran", 50),
-        ("ramayampet", 80), ("bhiknoor", 100), ("kamareddy", 110), ("dichpally", 150),
-        ("nizamabad", 172)]},
-    {"id": "MGBS-BDC", "kind": "district", "name": "MGBS → Bhadrachalam (via Khammam)",
-     "services": ["express", "deluxe", "super_luxury", "rajadhani", "lahari_ac", "lahari_non_ac"],
-     "stops": [
-        ("mgbs", 0), ("lb_nagar", 10), ("choutuppal", 50), ("narketpally", 75),
-        ("suryapet", 135), ("khammam", 195), ("kothagudem", 280), ("palvancha", 290),
-        ("bhadrachalam", 315)]},
+    {"id": "IBP-HYT", "kind": "rural", "name": "Ibrahimpatnam → Hayathnagar",
+     "note": "Rural Palle Velugu sample; stop order from public maps, km approximate - "
+             "verify with the depot",
+     "services": ["palle_velugu"], "stops": [
+        ("ibrahimpatnam", 0), ("sheriguda", 5), ("turkayamjal", 11), ("injapur", 15),
+        ("hayathnagar", 21)]},
+    {"id": "NLG-MGBS", "kind": "district", "name": "Nalgonda → MGBS",
+     "note": "NH-65 via Narketpally and Choutuppal; km approximate",
+     "services": ["express", "palle_velugu", "deluxe", "super_luxury"], "stops": [
+        ("nalgonda", 0), ("narketpally", 21), ("chityal", 33), ("choutuppal", 46),
+        ("abdullapurmet", 69), ("hayathnagar", 76), ("lb_nagar", 86), ("dilsukhnagar", 89),
+        ("mgbs", 96)]},
 
-    # Hometown corridors on the Narketpally-Addanki highway (NH-565 section):
-    # Nalgonda -> Madugulapally (toll plaza) -> Vemulapally -> Miryalaguda.
-    # Nalgonda-Miryalaguda is about 40-44 km by road; per-stop km approximate.
-    {"id": "MGBS-MLG", "kind": "district", "name": "MGBS → Miryalaguda (via Nalgonda)",
-     "services": ["palle_velugu", "express", "deluxe", "super_luxury"],
-     "stops": [
-        ("mgbs", 0), ("dilsukhnagar", 7), ("lb_nagar", 10), ("hayathnagar", 20),
-        ("abdullapurmet", 27), ("choutuppal", 50), ("chityal", 63), ("narketpally", 75),
-        ("nalgonda", 96), ("madugulapally", 116), ("vemulapally", 128),
-        ("miryalaguda", 138)]},
-    {"id": "NLG-MLG", "kind": "district", "name": "Nalgonda → Miryalaguda",
-     "note": "Return trip Miryalaguda → Nalgonda is NLG-MLG-R",
-     "services": ["palle_velugu", "express"],
-     "stops": [
-        ("nalgonda", 0), ("madugulapally", 20), ("vemulapally", 32), ("miryalaguda", 42)]},
-
-    {"id": "MGBS-VJA", "kind": "district", "name": "MGBS → Vijayawada (NH-65)",
-     "note": "Interstate; km approximate. Mahalakshmi is not valid outside Telangana.",
-     "services": ["super_luxury", "rajadhani", "e_garuda"], "stops": [
-        ("mgbs", 0), ("lb_nagar", 10), ("choutuppal", 50), ("suryapet", 135), ("kodad", 175),
-        ("vijayawada", 275)]},
-
-    # --- Karnataka sample corridors (stop order from public maps; km approximate)
-    {"id": "BLR-MYS", "kind": "district", "state": "KA", "name": "Majestic → Mysuru (KSRTC)",
-     "note": "Sample KSRTC corridor on the Bengaluru-Mysuru road",
-     "services": ["ksrtc_express", "ksrtc_rajahamsa", "ksrtc_airavat"], "stops": [
-        ("kempegowda_bs", 0), ("kengeri", 15), ("bidadi", 33), ("ramanagara", 48),
-        ("channapatna", 60), ("maddur", 80), ("mandya", 100), ("srirangapatna", 128),
-        ("mysuru", 143)]},
-    {"id": "BMTC-ECITY", "kind": "city", "state": "KA",
-     "name": "Majestic → Electronic City (BMTC)",
-     "note": "Sample BMTC city corridor via Hosur Road",
+    # ===================== Karnataka (KSRTC / BMTC) - 3 routes ===============
+    {"id": "500D", "kind": "city", "state": "KA", "name": "500D · Silk Board → Hebbal",
+     "note": "BMTC outer-ring-road route; stops from public route listings, km approximate",
      "services": ["bmtc_ordinary", "bmtc_vajra"], "stops": [
-        ("kempegowda_bs", 0), ("town_hall", 2.5), ("lalbagh", 5), ("dairy_circle", 7),
-        ("madiwala", 9.5), ("silk_board", 11.5), ("bommanahalli", 13.5), ("hosa_road", 16),
-        ("electronic_city", 19)]},
+        ("silk_board", 0), ("agara", 4), ("bellandur", 8), ("marathahalli", 12),
+        ("kr_puram", 18), ("kalyan_nagar", 21.5), ("hennur_cross", 23), ("nagawara", 25),
+        ("manyata", 26.5), ("hebbal", 29)]},
+    {"id": "MYS-BLR", "kind": "district", "state": "KA", "name": "Mysuru → Majestic",
+     "note": "KSRTC on the Bengaluru-Mysuru road; km approximate",
+     "services": ["ksrtc_express", "ksrtc_rajahamsa"], "stops": [
+        ("mysuru", 0), ("srirangapatna", 15), ("mandya", 43), ("maddur", 63),
+        ("channapatna", 83), ("ramanagara", 95), ("bidadi", 110), ("kengeri", 128),
+        ("kempegowda_bs", 143)]},
+    {"id": "BLR-HBL", "kind": "intercity", "state": "KA", "name": "Majestic → Hubballi",
+     "note": "KSRTC Airavat on NH-48; km approximate",
+     "services": ["ksrtc_airavat"], "stops": [
+        ("kempegowda_bs", 0), ("tumakuru", 70), ("chitradurga", 200), ("davanagere", 265),
+        ("haveri", 340), ("hubballi", 410)]},
 
-    # --- Andhra Pradesh sample corridor --------------------------------------
-    {"id": "VJA-GNT", "kind": "district", "state": "AP", "name": "Vijayawada → Guntur (APSRTC)",
-     "note": "Sample APSRTC corridor via Mangalagiri",
-     "services": ["ap_palle_velugu", "ap_express", "ap_ultra_deluxe", "ap_super_luxury"],
-     "stops": [
-        ("vijayawada", 0), ("tadepalli", 7), ("mangalagiri", 14), ("kaza", 19),
-        ("guntur", 33)]},
+    # ===================== Andhra Pradesh (APSRTC) - 3 routes =================
+    {"id": "VJA-CITY", "kind": "city", "state": "AP", "name": "Benz Circle → Gannavaram",
+     "note": "Vijayawada city sample on NH-16; km approximate",
+     "services": ["ap_city_ordinary", "ap_metro_express"], "stops": [
+        ("benz_circle", 0), ("ramavarappadu", 4), ("enikepadu", 9), ("gannavaram", 18)]},
+    {"id": "GNT-VJA", "kind": "district", "state": "AP", "name": "Guntur → Vijayawada",
+     "note": "APSRTC via Mangalagiri; km approximate",
+     "services": ["ap_palle_velugu", "ap_express"], "stops": [
+        ("guntur", 0), ("kaza", 14), ("mangalagiri", 19), ("tadepalli", 26), ("vijayawada", 33)]},
+    {"id": "VJA-VSKP", "kind": "intercity", "state": "AP", "name": "Vijayawada → Visakhapatnam",
+     "note": "APSRTC on NH-16; km approximate",
+     "services": ["ap_super_luxury", "ap_ultra_deluxe"], "stops": [
+        ("vijayawada", 0), ("eluru", 60), ("rajahmundry", 150), ("tuni", 255),
+        ("anakapalle", 320), ("visakhapatnam", 350)]},
 ]
-
 
 def _build_routes():
     """Add the return trip of every route: same stops reversed, km re-measured."""

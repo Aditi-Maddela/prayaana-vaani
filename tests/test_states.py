@@ -13,8 +13,8 @@ import urllib.request
 from app import data, fares, nlu, phonetic, states
 from app.server import make_server
 
-MYS = len(data.ROUTES_BY_ID["BLR-MYS"]["stops"]) - 1      # Mysuru
-MANDYA = [s for s, _ in data.ROUTES_BY_ID["BLR-MYS"]["stops"]].index("mandya")
+MYS = len(data.ROUTES_BY_ID["MYS-BLR-R"]["stops"]) - 1      # Mysuru
+MANDYA = [s for s, _ in data.ROUTES_BY_ID["MYS-BLR-R"]["stops"]].index("mandya")
 
 
 def status_of(o, type_id):
@@ -48,7 +48,7 @@ class Config(unittest.TestCase):
         self.assertEqual(states.DEFAULT_STATE, "TG")
         self.assertEqual(data.DEFAULT_ROUTE, "R39")
         self.assertEqual(fares.MAHALAKSHMI_FREE,
-                         {"city_ordinary", "metro_express", "palle_velugu", "express"})
+                         {"city_ordinary", "metro_express", "palle_velugu", "express", "e_express"})
 
 
 class Eligibility(unittest.TestCase):
@@ -80,32 +80,35 @@ class Fares(unittest.TestCase):
                 self.assertIsNone(fares.fare(sid, km), (sid, km))   # km alone never prices
 
     def test_reported_pair_both_directions(self):
-        o = fares.build_order("BLR-MYS", "ksrtc_express", 0, MYS, {"full": 2, "mahalakshmi": 1})
+        o = fares.build_order("MYS-BLR-R", "ksrtc_express", 0, MYS, {"full": 2, "mahalakshmi": 1})
         self.assertTrue(o["printable"], o["warnings"])
         self.assertEqual(o["total"], 2 * 197)
         self.assertEqual(status_of(o, "mahalakshmi"), "free")
         self.assertEqual(o["lines"][0]["label"], "Shakti")
         self.assertEqual((o["state"], o["scheme_label"]), ("KA", "Shakti"))
         self.assertIn("Reported fare", o["fare_basis"])
-        back = fares.build_order("BLR-MYS-R", "ksrtc_express", 0, MYS, {"full": 1})
+        back = fares.build_order("MYS-BLR", "ksrtc_express", 0, MYS, {"full": 1})
         self.assertEqual(back["total"], 197)
 
-    def test_unreported_pair_blocked_even_for_free_ticket(self):
-        o = fares.build_order("BLR-MYS", "ksrtc_express", 0, MANDYA, {"mahalakshmi": 1})
+    def test_unreported_pair_free_ticket_issued_paid_blocked(self):
+        o = fares.build_order("MYS-BLR-R", "ksrtc_express", 0, MANDYA, {"mahalakshmi": 1})
+        self.assertTrue(o["printable"])                 # ₹0 Shakti: coverage is sourced
+        self.assertIn("not verified", o["zero_value_note"])
+        o = fares.build_order("MYS-BLR-R", "ksrtc_express", 0, MANDYA, {"full": 1})
         self.assertFalse(o["printable"])
         self.assertFalse(o["can_charge_full"])
         self.assertIn("fare_unverified", [w["code"] for w in o["warnings"]])
         self.assertIn("No reported fare", o["fare_basis"])
 
     def test_excluded_bus_needs_paid_ticket_but_has_no_fare(self):
-        o = fares.build_order("BLR-MYS", "ksrtc_airavat", 0, MYS, {"mahalakshmi": 1})
+        o = fares.build_order("BLR-HBL", "ksrtc_airavat", 0, 5, {"mahalakshmi": 1})
         self.assertFalse(o["printable"])
         self.assertEqual(status_of(o, "mahalakshmi"), "not_valid")
         self.assertFalse(o["can_charge_full"])
 
     def test_andhra_and_bmtc_blocked(self):
-        for route, sid in [("VJA-GNT", "ap_express"), ("VJA-GNT", "ap_palle_velugu"),
-                           ("BMTC-ECITY", "bmtc_ordinary")]:
+        for route, sid in [("GNT-VJA-R", "ap_express"), ("GNT-VJA-R", "ap_palle_velugu"),
+                           ("500D", "bmtc_ordinary")]:
             last = len(data.ROUTES_BY_ID[route]["stops"]) - 1
             o = fares.build_order(route, sid, 0, last, {"mahalakshmi": 1, "full": 1})
             self.assertFalse(o["printable"], sid)
@@ -114,7 +117,7 @@ class Fares(unittest.TestCase):
             self.assertEqual(o["total"], 0)
 
     def test_scheme_label_per_state(self):
-        o = fares.build_order("VJA-GNT", "ap_express", 0, 4, {"mahalakshmi": 1})
+        o = fares.build_order("GNT-VJA-R", "ap_express", 0, 4, {"mahalakshmi": 1})
         self.assertEqual(o["lines"][0]["label"], "Stree Shakti")
         o = fares.build_order("R39", "city_ordinary", 0, 5, {"mahalakshmi": 1})
         self.assertEqual(o["lines"][0]["label"], "Mahalakshmi")
@@ -123,7 +126,7 @@ class Fares(unittest.TestCase):
         with self.assertRaises(ValueError):
             fares.build_order("R39", "bmtc_ordinary", 0, 5, {"full": 1})
         with self.assertRaises(ValueError):
-            fares.build_order("BLR-MYS", "express", 0, MYS, {"full": 1})
+            fares.build_order("MYS-BLR-R", "express", 0, MYS, {"full": 1})
 
 
 class Voice(unittest.TestCase):
@@ -131,7 +134,7 @@ class Voice(unittest.TestCase):
         return nlu.parse_text(text, route_id=route, current_index=current)
 
     def test_shakti_words(self):
-        r = self.parse("two shakti one full Mysuru", "BLR-MYS")
+        r = self.parse("two shakti one full Mysuru", "MYS-BLR-R")
         self.assertEqual(r["status"], "ok", r)
         self.assertEqual(r["order"]["to"], "Mysuru")
         self.assertEqual({l["type"]: l["count"] for l in r["order"]["lines"]},
@@ -139,19 +142,19 @@ class Voice(unittest.TestCase):
         self.assertEqual(r["order"]["total"], 197)
 
     def test_telugu_stree_shakti(self):
-        r = self.parse("రెండు స్త్రీ శక్తి గుంటూరు", "VJA-GNT")
+        r = self.parse("రెండు స్త్రీ శక్తి గుంటూరు", "GNT-VJA-R")
         self.assertIn(r["status"], ("ok",), r)
         self.assertEqual(r["order"]["to"], "Guntur")
         self.assertEqual(r["order"]["lines"][0]["count"], 2)
 
     def test_kannada_stop_names(self):
         self.assertEqual(phonetic.transliterate("ಮಂಡ್ಯ"), phonetic.transliterate("మండ్య"))
-        r = self.parse("one full ಮೈಸೂರು", "BLR-MYS")
+        r = self.parse("one full ಮೈಸೂರು", "MYS-BLR-R")
         self.assertEqual(r["status"], "ok", r)
         self.assertEqual(r["order"]["to"], "Mysuru")
 
     def test_old_names_and_aliases(self):
-        r = self.parse("one full mysore", "BLR-MYS")
+        r = self.parse("one full mysore", "MYS-BLR-R")
         self.assertEqual(r["order"]["to"], "Mysuru")
 
     def test_karnataka_stop_not_on_telangana_route(self):
@@ -197,11 +200,14 @@ class Api(unittest.TestCase):
         self.assertTrue(all("state" in s for s in body["services"]))
 
     def test_issue_karnataka(self):
-        body = {"route_id": "BLR-MYS", "service": "ksrtc_express", "from_index": 0,
+        body = {"route_id": "MYS-BLR-R", "service": "ksrtc_express", "from_index": 0,
                 "to_index": MYS, "tickets": {"mahalakshmi": 1}, "method": "voice"}
         status, res = self.call("POST", "/api/tickets", body)
         self.assertEqual(status, 201, res)
-        body["to_index"] = MANDYA
+        body["to_index"] = MANDYA                      # ₹0 Shakti ticket: scheme coverage is sourced
+        status, res = self.call("POST", "/api/tickets", body)
+        self.assertEqual((status, res["total"]), (201, 0), res)
+        body["tickets"] = {"full": 1}                   # a PAID ticket there has no sourced fare
         status, res = self.call("POST", "/api/tickets", body)
         self.assertEqual(status, 400)
         self.assertIn("needs verification", res["error"])

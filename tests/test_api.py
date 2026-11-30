@@ -62,9 +62,12 @@ class ApiTest(unittest.TestCase):
         self.assertEqual(status, 200)
         ids = [r["id"] for r in body["routes"] if r["state"] == "TG"]   # Telangana routes
         self.assertEqual(ids[:2], ["R39", "R39-R"])           # every route has a return trip
-        self.assertIn("MGBS-WGL", ids)
-        self.assertEqual(len(ids), 32)                        # 16 corridors x 2 directions
-        self.assertTrue({"MGBS-MLG", "NLG-MLG", "NLG-MLG-R", "219", "PUSHPAK-AC"} <= set(ids))
+        # Exactly 3 routes per state (each with its return trip): 9 corridors in all.
+        self.assertEqual(ids, ["R39", "R39-R", "IBP-HYT", "IBP-HYT-R", "NLG-MGBS", "NLG-MGBS-R"])
+        self.assertEqual(len(body["routes"]), 18)
+        for st in ("TG", "KA", "AP"):
+            forward = [r for r in body["routes"] if r["state"] == st and not r["id"].endswith("-R")]
+            self.assertEqual(len(forward), 3, st)
         r39 = body["routes"][0]
         self.assertEqual(len(r39["stops"]), 18)
         self.assertEqual([s["name"] for s in r39["stops"][-3:]], ["Appa Junction", "Narsingi", "CBIT"])
@@ -158,13 +161,13 @@ class ApiTest(unittest.TestCase):
         self.assertEqual(metro["total"], 35)         # Metro Express 8 stages: ₹25 + ₹10
 
     def test_free_ticket_on_premium_bus_rejected(self):
-        status, body = self.issue(route_id="MGBS-WGL", from_index=0, to_index=12,
+        status, body = self.issue(route_id="NLG-MGBS", from_index=0, to_index=8,
                                   service="deluxe", tickets={"mahalakshmi": 1})
         self.assertEqual(status, 400)
         self.assertIn("not valid on Deluxe", body["error"])
-        status, body = self.issue(route_id="MGBS-WGL", from_index=0, to_index=12,
+        status, body = self.issue(route_id="NLG-MGBS", from_index=0, to_index=8,
                                   service="express", tickets={"mahalakshmi": 1, "full": 1})
-        self.assertEqual((status, body["total"]), (201, 155))   # 142 km x ₹1.07 -> ₹155
+        self.assertEqual((status, body["total"]), (201, 105))   # 96 km x ₹1.07 -> ₹105
 
     def test_service_must_run_on_route(self):
         status, body = self.issue(service="rajadhani")      # no Rajadhani on a city route

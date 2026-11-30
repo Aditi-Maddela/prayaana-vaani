@@ -15,8 +15,8 @@ from app.server import make_server
 from app.store import Store
 
 DEMO_VPA, DEMO_NAME = "demo.notreal@example", "Prayana Vaani Demo"
-WGL = "MGBS-WGL"            # MGBS(0) ... Kazipet(10) Hanamkonda(11) Warangal(12)
-HANAMKONDA, KAZIPET, WARANGAL = 11, 10, 12
+WGL = "NLG-MGBS-R"          # MGBS(0) ... Chityal(6) Narketpally(7) Nalgonda(8)
+HANAMKONDA, KAZIPET, WARANGAL = 7, 6, 8   # names kept: Narketpally, Chityal, Nalgonda
 
 
 def wgl(text, service="express", current=0, **kw):
@@ -30,7 +30,7 @@ def lines_of(result):
 # ====================================================================== Half Ticket: voice
 class HalfTicketWords(unittest.TestCase):
     def assertHalf(self, text, count):
-        r = wgl(text + " Hanamkonda")
+        r = wgl(text + " Narketpally")
         self.assertEqual(r["status"], "ok", (text, r))
         self.assertEqual(lines_of(r)["half"][:2], (count, "paid"), text)
 
@@ -51,69 +51,69 @@ class HalfTicketWords(unittest.TestCase):
             self.assertHalf(text, n)
 
     def test_mixed_command_keeps_each_quantity(self):
-        r = wgl("two full, one half, one Mahalakshmi, Hanamkonda")
-        self.assertEqual(lines_of(r), {"mahalakshmi": (1, "free", 0), "full": (2, "paid", 150),
-                                       "half": (1, "paid", 75)})
-        self.assertEqual(r["order"]["total"], 2 * 150 + 75)
+        r = wgl("two full, one half, one Mahalakshmi, Narketpally")
+        self.assertEqual(lines_of(r), {"mahalakshmi": (1, "free", 0), "full": (2, "paid", 85),
+                                       "half": (1, "paid", 45)})
+        self.assertEqual(r["order"]["total"], 2 * 85 + 45)
 
     def test_girl_word_is_not_assumed_half(self):
         # बच्ची (girl) may be a Mahalakshmi passenger: never silently a Half Ticket.
-        r = wgl("एक बच्ची Hanamkonda")
+        r = wgl("एक बच्ची Narketpally")
         self.assertNotEqual(r["status"], "ok")
 
 
 class HalfOrOff(unittest.TestCase):
     def test_off_after_number_asks_instead_of_guessing(self):
-        r = wgl("two off Hanamkonda")
+        r = wgl("two off Narketpally")
         self.assertEqual((r["status"], r["reason"]), ("low_confidence", "half_or_off"))
-        self.assertEqual(r["options"], ["two half hanamkonda"])
+        self.assertEqual(r["options"], ["two half narketpally"])
         self.assertNotIn("order", r)
 
     def test_off_with_other_tickets_offers_both_readings(self):
-        r = wgl("one full one of Hanamkonda")
-        self.assertEqual(r["options"], ["one full one half hanamkonda", "one full hanamkonda"])
+        r = wgl("one full one of Narketpally")
+        self.assertEqual(r["options"], ["one full one half narketpally", "one full narketpally"])
 
     def test_a_clarified_option_parses(self):
-        r = wgl(wgl("two off Hanamkonda")["options"][0])
+        r = wgl(wgl("two off Narketpally")["options"][0])
         self.assertEqual(lines_of(r)["half"][0], 2)
 
     def test_lower_speech_guess_cannot_silently_decide(self):
         r = nlu.understand({"route_id": WGL, "current_index": 0, "service": "express",
-                            "alternatives": [{"text": "two off Hanamkonda", "confidence": 0.9},
-                                             {"text": "two half Hanamkonda", "confidence": 0}]})
+                            "alternatives": [{"text": "two off Narketpally", "confidence": 0.9},
+                                             {"text": "two half Narketpally", "confidence": 0}]})
         self.assertEqual(r["status"], "low_confidence")
 
     def test_of_inside_a_stop_name_is_untouched(self):
-        r = nlu.parse_text("one full Survey of India", route_id="SEC-UPL")
-        self.assertEqual((r["status"], r["order"]["to"]), ("ok", "Survey of India"))
+        r = nlu.parse_text("one full Survey of India", route_id="R39")   # "of" stays in the name
+        self.assertEqual((r["status"], r["reason"], r["stop"]), ("invalid", "not_on_route", "Survey of India"))
 
     def test_to_versus_two(self):
-        self.assertEqual(lines_of(wgl("to half Hanamkonda"))["half"][0], 2)
-        r = wgl("one half to Hanamkonda")
-        self.assertEqual((lines_of(r)["half"][0], r["order"]["to"]), (1, "Hanamkonda"))
+        self.assertEqual(lines_of(wgl("to half Narketpally"))["half"][0], 2)
+        r = wgl("one half to Narketpally")
+        self.assertEqual((lines_of(r)["half"][0], r["order"]["to"]), (1, "Narketpally"))
 
 
 class Corrections(unittest.TestCase):
     def test_one_half_no_one_full(self):
-        r = wgl("one half, no, one full, Hanamkonda")
-        self.assertEqual(lines_of(r), {"full": (1, "paid", 150)})
+        r = wgl("one half, no, one full, Narketpally")
+        self.assertEqual(lines_of(r), {"full": (1, "paid", 85)})
 
     def test_correction_does_not_duplicate(self):
-        r = wgl("one half no one half Hanamkonda")
+        r = wgl("one half no one half Narketpally")
         self.assertEqual(lines_of(r)["half"][0], 1)
 
     def test_correct_only_the_stop(self):
-        r = wgl("one half Hanamkonda no Kazipet")
-        self.assertEqual((r["order"]["to"], lines_of(r)["half"][0]), ("Kazipet", 1))
+        r = wgl("one half Narketpally no Chityal")
+        self.assertEqual((r["order"]["to"], lines_of(r)["half"][0]), ("Chityal", 1))
 
     def test_telugu_and_hindi_correction_words(self):
-        self.assertEqual(lines_of(wgl("ఒక హాఫ్ వద్దు ఒక ఫుల్ Hanamkonda")), {"full": (1, "paid", 150)})
-        self.assertEqual(lines_of(wgl("ek baccha nahi ek full Hanamkonda")), {"full": (1, "paid", 150)})
+        self.assertEqual(lines_of(wgl("ఒక హాఫ్ వద్దు ఒక ఫుల్ Narketpally")), {"full": (1, "paid", 85)})
+        self.assertEqual(lines_of(wgl("ek baccha nahi ek full Narketpally")), {"full": (1, "paid", 85)})
 
     def test_correction_of_a_draft_keeps_its_stop(self):
         # The browser sends the draft's destination as pending_stop.
         r = wgl("no, one full", pending_stop=HANAMKONDA)
-        self.assertEqual((r["order"]["to"], lines_of(r)), ("Hanamkonda", {"full": (1, "paid", 150)}))
+        self.assertEqual((r["order"]["to"], lines_of(r)), ("Narketpally", {"full": (1, "paid", 85)}))
 
     def test_plain_no_is_still_a_command(self):
         self.assertEqual(wgl("no")["command"], "reject")
@@ -139,9 +139,11 @@ class HalfTicketFares(unittest.TestCase):
         self.assertEqual(fares.half_fare("rajadhani", 35), 30)        # 75% = 26.25 -> 30
 
     def test_ac_child_fare_is_75_percent(self):
-        o = fares.build_order(WGL, "rajadhani", 0, WARANGAL, {"half": 1})
-        self.assertEqual(o["lines"][0]["fare_each"], fares.half_fare("rajadhani", fares.fare("rajadhani", 142)))
-        self.assertIn("75%", o["half_basis"])
+        # Rajadhani runs on none of the 3 demo routes: check the rule itself.
+        full = fares.fare("rajadhani", 142)
+        self.assertEqual(fares.half_fare("rajadhani", full), -(-full * 75 // 100 // 10) * 10
+                         if (full * 75) % 1000 else full * 75 // 100)
+        self.assertIn("75%", fares.half_basis("rajadhani"))
 
     def test_half_is_never_free(self):
         for service in fares.SERVICES_BY_ID:
@@ -149,11 +151,15 @@ class HalfTicketFares(unittest.TestCase):
 
     def test_blocked_where_no_child_fare_rule(self):
         for route, service, to in [("R39", "city_ordinary", 17), ("R39", "metro_express", 17),
-                                   ("R39", "e_express", 17), ("MGBS-BDC", "lahari_ac", 5)]:
+                                   ("R39", "e_express", 17)]:
             o = fares.build_order(route, service, 0, to, {"half": 1})
             self.assertFalse(o["printable"], service)
             self.assertEqual(o["lines"][0]["status"], "fare_unverified", service)
             self.assertIsNone(o["lines"][0]["fare_each"], service)
+
+    def test_no_child_rule_for_sleepers(self):
+        self.assertIsNone(fares.child_rule("lahari_ac"))
+        self.assertIsNone(fares.half_fare("lahari_ac", fares.fare("lahari_ac", 100)))
 
     def test_city_half_can_charge_full_fare_instead(self):
         o = fares.build_order("R39", "city_ordinary", 10, 17, {"half": 1, "full": 1})
@@ -297,11 +303,11 @@ class UpiServer(ServerBase):
     def test_paid_ticket_gets_server_built_qr(self):
         status, body = self.issue({"full": 1, "half": 1})
         self.assertEqual(status, 201)
-        self.assertEqual(body["total"], 150 + 75)
+        self.assertEqual(body["total"], 85 + 45)
         pm = body["payment"]
-        self.assertEqual((pm["state"], pm["amount"]), ("PENDING", "225.00"))
+        self.assertEqual((pm["state"], pm["amount"]), ("PENDING", "130.00"))
         self.assertEqual(pm["upi"]["uri"], payments.upi_uri(payments.load_config(DEMO_VPA, DEMO_NAME),
-                                                           225, body["batch_id"]))
+                                                           130, body["batch_id"]))
         self.assertEqual(pm["upi"]["qr"], qr.encode(pm["upi"]["uri"]))
         self.assertIn("not a TGSRTC merchant account", pm["upi"]["label"])
 
@@ -312,15 +318,15 @@ class UpiServer(ServerBase):
 
     def test_mixed_free_and_paid_qr_for_payable_total_only(self):
         _, body = self.issue({"mahalakshmi": 2, "full": 1}, to=WARANGAL)
-        self.assertEqual(body["total"], 155)
-        self.assertIn("&am=155.00&", body["payment"]["upi"]["uri"])
+        self.assertEqual(body["total"], 105)
+        self.assertIn("&am=105.00&", body["payment"]["upi"]["uri"])
 
     def test_client_cannot_override_merchant_or_amount(self):
         _, body = self.issue({"full": 1}, pa="thief@okaxis", upi_vpa="thief@okaxis",
                              upi_uri="upi://pay?pa=thief@okaxis&am=1.00", total=1, amount="1.00",
                              payee_name="Thief")
         uri = body["payment"]["upi"]["uri"]
-        self.assertTrue(uri.startswith("upi://pay?pa=demo.notreal@example&pn=Prayana%20Vaani%20Demo&am=150.00"))
+        self.assertTrue(uri.startswith("upi://pay?pa=demo.notreal@example&pn=Prayana%20Vaani%20Demo&am=85.00"))
         self.assertNotIn("thief", json.dumps(body))
 
     def test_changed_details_give_a_new_qr_and_old_one_is_dead(self):
@@ -339,7 +345,7 @@ class UpiServer(ServerBase):
         _, body = self.issue({"full": 1})
         self.assertEqual(self.recent()[0]["payment_state"], "PENDING")
         pay = self.summary()["payments"]
-        self.assertEqual((pay["cash_received"], pay["upi_verified_manually"], pay["pending_amount"]), (0, 0, 150))
+        self.assertEqual((pay["cash_received"], pay["upi_verified_manually"], pay["pending_amount"]), (0, 0, 85))
 
     def test_cash_updates_only_the_named_ticket(self):
         _, a = self.issue({"full": 1})
@@ -348,7 +354,7 @@ class UpiServer(ServerBase):
         self.assertEqual((status, res["payment_state"], res["payment"]["upi"]), (200, "PAID_CASH", None))
         states = {r["batch_id"]: r["payment_state"] for r in self.recent()}
         self.assertEqual(states, {a["batch_id"]: "PENDING", b["batch_id"]: "PAID_CASH"})
-        self.assertEqual(self.summary()["payments"]["cash_received"], 75)
+        self.assertEqual(self.summary()["payments"]["cash_received"], 45)
 
     def test_manual_upi_verification(self):
         _, a = self.issue({"full": 1})
@@ -357,7 +363,7 @@ class UpiServer(ServerBase):
         self.assertEqual((status, res["payment"]["state"], res["payment"]["verification"]), (200, "PAID_UPI", "manual"))
         states = {r["batch_id"]: r["payment_state"] for r in self.recent()}
         self.assertEqual(states[b["batch_id"]], "PENDING")
-        self.assertEqual(self.summary()["payments"]["upi_verified_manually"], 150)
+        self.assertEqual(self.summary()["payments"]["upi_verified_manually"], 85)
         status, err = self.pay(a["batch_id"], "cash")            # already paid by UPI
         self.assertEqual(status, 409)
         self.assertIn("already marked PAID_UPI", err["error"])
@@ -368,7 +374,7 @@ class UpiServer(ServerBase):
         status, again = self.pay(a["batch_id"], "cash")
         self.assertEqual((status, again["changed"]), (200, False))     # harmless repeat
         self.assertEqual(self.pay(a["batch_id"], "upi_verified")[0], 409)
-        self.assertEqual(self.summary()["payments"]["cash_received"], 150)
+        self.assertEqual(self.summary()["payments"]["cash_received"], 85)
 
     def test_wrong_ids_and_bad_actions(self):
         _, free = self.issue({"mahalakshmi": 1})
@@ -444,7 +450,7 @@ class TransactionSafety(ServerBase):
     def test_pending_payment_survives_new_drafts_and_tickets(self):
         _, a = self.issue({"full": 1})
         # Next passenger: a draft (parse only) and a free ticket.
-        self.call("POST", "/api/parse", {"text": "two half Kazipet", "route_id": WGL,
+        self.call("POST", "/api/parse", {"text": "two half Chityal", "route_id": WGL,
                                           "current_index": 0, "service": "express"})
         self.issue({"mahalakshmi": 1}, to=KAZIPET)
         states = {r["batch_id"]: r["payment_state"] for r in self.recent()}

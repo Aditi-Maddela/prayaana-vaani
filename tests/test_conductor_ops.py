@@ -26,59 +26,48 @@ def line(o, type_id):
     return next(l for l in o["lines"] if l["type"] == type_id)
 
 
-class DutyModes(unittest.TestCase):
-    def test_every_tier_has_a_mode(self):
-        modes = {s: fares.duty_mode(s) for s in fares.SERVICES_BY_ID}
-        for s in ("city_ordinary", "metro_express", "metro_deluxe", "metro_luxury_ac"):
-            self.assertEqual(modes[s], "city", s)
-        for s in ("palle_velugu", "express", "deluxe"):
-            self.assertEqual(modes[s], "district", s)
-        for s in ("pushpak_ac", "super_luxury", "e_garuda", "rajadhani"):
-            self.assertEqual(modes[s], "intercity", s)
+class Categories(unittest.TestCase):
+    def test_each_state_has_its_categories(self):
+        kinds = {st: sorted(r["kind"] for r in data.ROUTES if r["state"] == st and not r["id"].endswith("-R"))
+                 for st in ("TG", "KA", "AP")}
+        self.assertEqual(kinds["TG"], ["city", "district", "rural"])
+        self.assertEqual(kinds["KA"], ["city", "district", "intercity"])
+        self.assertEqual(kinds["AP"], ["city", "district", "intercity"])
 
-    def test_routes_for_each_mode(self):
-        tg = [r for r in data.ROUTES if r["state"] == "TG"]
-        for mode in ("city", "district", "intercity"):
-            self.assertTrue(any(any(fares.duty_mode(s) == mode for s in r["services"]) for r in tg), mode)
-        self.assertEqual(data.ROUTES_BY_ID["10H"]["name"], "10H · Secunderabad → Kondapur")
-        self.assertEqual(data.ROUTES_BY_ID["MGBS-NLG-R"]["name"], "Nalgonda → MGBS")
-
+    def test_route_names(self):
+        self.assertEqual(data.ROUTES_BY_ID["NLG-MGBS"]["name"], "Nalgonda → MGBS")
+        self.assertEqual(data.ROUTES_BY_ID["NLG-MGBS-R"]["name"], "MGBS → Nalgonda")
+        self.assertEqual(data.ROUTES_BY_ID["500D"]["name"], "500D · Silk Board → Hebbal")
 
 class TierFares(unittest.TestCase):
     def test_city_tiers(self):
-        o = order("SEC-UPL", "city_ordinary", 0, 8, {"full": 1})           # 12 km
+        o = order("R39", "city_ordinary", 0, 8, {"full": 1})
         self.assertTrue(o["printable"])
-        o = order("10H", "metro_deluxe", 0, 7, {"full": 2})                 # 19 km -> ₹45 band
+        o = order("R39", "metro_deluxe", 0, 11, {"full": 2})                # 19 km -> ₹45 band
         self.assertEqual((o["total"], line(o, "full")["fare_each"]), (90, 45))
         self.assertIn("Metro Deluxe", o["fare_basis"])
         self.assertEqual([fares.fare("metro_deluxe", km) for km in (1, 2, 3, 6, 8, 14, 20)],
                          [15, 15, 25, 30, 40, 40, 45])
         self.assertIsNone(fares.fare("metro_deluxe", 21))                   # beyond the reported table
-        o = order("10H", "metro_luxury_ac", 0, 7, {"full": 1})              # no source: blocked
-        self.assertFalse(o["printable"])
+        self.assertFalse(order("R39", "metro_luxury_ac", 0, 11, {"full": 1})["printable"])
 
-    def test_district_tiers(self):
-        for service in ("palle_velugu", "express", "deluxe"):
-            o = order("MGBS-NLG-R", service, 0, 8, {"full": 1})             # Nalgonda -> MGBS
+    def test_rural_and_district_tiers(self):
+        self.assertTrue(order("IBP-HYT", "palle_velugu", 0, 4, {"full": 1})["printable"])
+        for service in ("palle_velugu", "express", "deluxe", "super_luxury"):
+            o = order("NLG-MGBS", service, 0, 8, {"full": 1})
             self.assertTrue(o["printable"], service)
             self.assertGreater(o["total"], 0)
 
     def test_pushpak_zone_fares(self):
-        last = len(data.ROUTES_BY_ID["PUSHPAK-MYP"]["stops"]) - 1
-        stops = [s for s, _ in data.ROUTES_BY_ID["PUSHPAK-MYP"]["stops"]]
         for stop, price in (("miyapur", 250), ("allwyn_x_road", 200), ("kothaguda", 150),
-                            ("shilparamam", 150), ("gachibowli", 150)):
-            o = order("PUSHPAK-MYP", "pushpak_ac", stops.index(stop), last, {"full": 1})
-            self.assertEqual((o["printable"], o["total"]), (True, price), stop)
-        o = order("PUSHPAK-MYP", "pushpak_ac", 0, 2, {"full": 1})            # not to the airport
-        self.assertFalse(o["printable"])
+                            ("shilparamam", 150), ("gachibowli", 150), ("jntu", 200)):
+            self.assertEqual(fares.fare("pushpak_ac", 30, (stop, "rgia")), price, stop)
+        self.assertIsNone(fares.fare("pushpak_ac", 5, ("miyapur", "kothaguda")))
 
     def test_intercity_unsourced_blocked(self):
-        o = order("MGBS-VJA", "e_garuda", 0, 5, {"full": 1})
-        self.assertFalse(o["printable"])
-        o = order("MGBS-VJA", "super_luxury", 0, 5, {"full": 1})
-        self.assertTrue(o["printable"])
-
+        self.assertIsNone(fares.fare("e_garuda", 275))
+        self.assertFalse(order("BLR-HBL", "ksrtc_airavat", 0, 5, {"full": 1})["printable"])
+        self.assertFalse(order("VJA-VSKP", "ap_super_luxury", 0, 5, {"full": 1})["printable"])
 
 class MahalakshmiPerTier(unittest.TestCase):
     def test_free_only_on_ordinary_express_and_palle(self):
@@ -91,7 +80,7 @@ class MahalakshmiPerTier(unittest.TestCase):
             self.assertEqual(fares.eligibility("mahalakshmi", s), "pays", s)
 
     def test_warns_on_ineligible_tier(self):
-        o = order("10H", "metro_deluxe", 0, 7, {"mahalakshmi": 1})
+        o = order("R39", "metro_deluxe", 0, 11, {"mahalakshmi": 1})
         self.assertEqual(line(o, "mahalakshmi")["status"], "not_valid")
         self.assertIn("Mahalakshmi is not valid on Metro Deluxe",
                       " ".join(w["message"] for w in o["warnings"]))
@@ -100,13 +89,13 @@ class MahalakshmiPerTier(unittest.TestCase):
 
 class HalfTickets(unittest.TestCase):
     def test_district_half_is_half(self):
-        o = order("MGBS-NLG-R", "express", 0, 8, {"half": 2, "full": 1})
+        o = order("NLG-MGBS-R", "express", 0, 8, {"half": 2, "full": 1})
         self.assertEqual(line(o, "half")["fare_each"], fares.half_fare("express", line(o, "full")["fare_each"]))
 
     def test_voice_words(self):
         for text in ("two half Nalgonda", "two children Nalgonda", "రెండు హాఫ్ నల్గొండ",
                      "రెండు పిల్లలు నల్గొండ", "do baccha Nalgonda"):
-            r = nlu.parse_text(text, route_id="MGBS-NLG", current_index=0, service="express")
+            r = nlu.parse_text(text, route_id="NLG-MGBS-R", current_index=0, service="express")
             self.assertEqual(r["status"], "ok", text)
             self.assertEqual(line(r["order"], "half")["count"], 2, text)
 
@@ -117,19 +106,20 @@ class SpecialTickets(unittest.TestCase):
         self.assertEqual((o["printable"], o["total"]), (True, 300))
         self.assertIn("T-24", o["special_basis"])
         for bad in ("metro_luxury_ac",):
-            o = order("10H", bad, 0, 0, {"t24": 1})
+            o = order("R39", bad, 0, 0, {"t24": 1})
             self.assertEqual(line(o, "t24")["status"], "not_valid")
 
     def test_t24_ac(self):
-        o = order("10H", "metro_luxury_ac", 0, 0, {"t24_ac": 1})
+        o = order("R39", "metro_luxury_ac", 0, 0, {"t24_ac": 1})
         self.assertEqual((o["printable"], o["total"]), (True, 160))
-        o = order("PUSHPAK-AC", "pushpak_ac", 0, 0, {"t24_ac": 1})     # not valid on Pushpak
+        self.assertNotIn("pushpak_ac", fares.FLAT_TICKETS["t24_ac"]["valid"])   # not valid on Pushpak
+        o = order("NLG-MGBS", "express", 0, 0, {"t24_ac": 1})          # nor on district buses
         self.assertFalse(o["printable"])
 
     def test_pass_upgrade(self):
-        self.assertEqual(order("MGBS-WGL", "express", 0, 5, {"upgrade": 1})["total"], 20)
-        self.assertEqual(order("MGBS-WGL", "deluxe", 0, 5, {"upgrade": 1})["total"], 20)
-        o = order("MGBS-WGL", "palle_velugu", 0, 5, {"upgrade": 1})     # nothing to upgrade from
+        self.assertEqual(order("NLG-MGBS", "express", 0, 5, {"upgrade": 1})["total"], 20)
+        self.assertEqual(order("NLG-MGBS", "deluxe", 0, 5, {"upgrade": 1})["total"], 20)
+        o = order("NLG-MGBS", "palle_velugu", 0, 5, {"upgrade": 1})     # nothing to upgrade from
         self.assertEqual(line(o, "upgrade")["status"], "not_valid")
 
     def test_luggage_and_penalty_need_conductor_amount(self):

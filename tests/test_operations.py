@@ -22,30 +22,29 @@ def parse(text, route="R39", current=10):
 
 class VoiceRouteSwitch(unittest.TestCase):
     def test_by_number(self):
-        for text in ("switch route to 219", "route 219", "change route 219", "route two one nine",
-                     "రూట్ 219", "रूट 219"):
-            r = parse(text)
-            self.assertEqual((r["status"], r["command"], r.get("route_id")), ("command", "route", "219"), text)
-        self.assertEqual(parse("route R39", route="219", current=0)["route_id"], "R39")
+        for text in ("switch route to 39", "route R39", "change route 39", "route three nine",
+                     "రూట్ 39", "रूट 39"):
+            r = parse(text, route="NLG-MGBS", current=0)
+            self.assertEqual((r["status"], r["command"], r.get("route_id")), ("command", "route", "R39"), text)
+        r = parse("route 500D", route="MYS-BLR", current=0)
+        self.assertEqual(r["route_id"], "500D")
 
-    def test_by_terminus_and_airport(self):
-        self.assertEqual(parse("route Warangal")["route_id"], "MGBS-WGL")
-        r = parse("route pushpak")                      # two Pushpak routes: ask which
-        self.assertEqual({o["id"] for o in r["options"]}, {"PUSHPAK-AC", "PUSHPAK-MYP"})
-        r = parse("route Miryalaguda")                  # two routes end there: ask
-        self.assertEqual({o["id"] for o in r["options"]}, {"MGBS-MLG", "NLG-MLG"})
+    def test_by_terminus(self):
+        self.assertEqual(parse("route MGBS")["route_id"], "NLG-MGBS")
+        self.assertEqual(parse("route Hayathnagar")["route_id"], "IBP-HYT")
+        self.assertEqual(parse("route Nalgonda")["route_id"], "NLG-MGBS-R")   # only the return ends there
 
     def test_stays_on_current_direction(self):
-        self.assertEqual(parse("route 219", route="219-R", current=0)["route_id"], "219-R")
+        self.assertEqual(parse("route 39", route="R39-R", current=0)["route_id"], "R39-R")
 
     def test_unknown_route(self):
-        r = parse("route 999")
-        self.assertTrue(r["not_found"])
-        self.assertNotIn("route_id", r)
+        for text in ("route 999", "switch route to 219"):     # 219 is not one of the 3 demo routes
+            r = parse(text)
+            self.assertTrue(r["not_found"], text)
+            self.assertNotIn("route_id", r)
 
     def test_only_routes_of_the_current_state(self):
-        self.assertTrue(parse("route 219", route="BLR-MYS", current=0)["not_found"])
-
+        self.assertTrue(parse("route 39", route="500D", current=0)["not_found"])
 
 class VoiceServiceSwitch(unittest.TestCase):
     def test_longest_name_wins(self):
@@ -53,15 +52,15 @@ class VoiceServiceSwitch(unittest.TestCase):
         self.assertEqual((r["command"], r["service"], r["on_route"]), ("service", "metro_express", True))
         self.assertEqual(parse("switch service to ordinary")["service"], "city_ordinary")
         self.assertEqual(parse("సర్వీస్ మెట్రో ఎక్స్‌ప్రెస్")["service"], "metro_express")
-        self.assertEqual(parse("service palle velugu", route="MGBS-WGL", current=0)["service"], "palle_velugu")
+        self.assertEqual(parse("service palle velugu", route="NLG-MGBS", current=0)["service"], "palle_velugu")
+        self.assertEqual(parse("service metro deluxe")["service"], "metro_deluxe")
 
     def test_category_not_on_route(self):
-        r = parse("service deluxe")
+        r = parse("service deluxe")                       # district Deluxe is not on R39
         self.assertEqual((r["service"], r["on_route"]), ("deluxe", False))
 
     def test_unknown_category(self):
         self.assertTrue(parse("service spaceship")["not_found"])
-
 
 class DepotLog(unittest.TestCase):
     def test_kinds_and_minutes(self):
@@ -85,32 +84,22 @@ class DepotLog(unittest.TestCase):
         self.assertEqual(parse("one express CBIT")["status"], "need_type")
 
 
-class NewRoutes(unittest.TestCase):
-    def test_groups(self):
-        kinds = {r["kind"] for r in data.ROUTES}
-        self.assertEqual(kinds, {"city", "district", "airport"})
-        self.assertEqual(data.ROUTES_BY_ID["PUSHPAK-AC"]["kind"], "airport")
-        self.assertEqual([data.stop_name(s) for s, _ in data.ROUTES_BY_ID["219"]["stops"]][:3],
-                         ["Secunderabad", "Paradise", "Bowenpally"])
+class RouteKinds(unittest.TestCase):
+    def test_kinds(self):
+        self.assertEqual({r["kind"] for r in data.ROUTES}, {"city", "rural", "district", "intercity"})
+        self.assertEqual(data.ROUTES_BY_ID["IBP-HYT"]["services"], ["palle_velugu"])
 
     def test_pushpak_fares_are_directional_and_pair_only(self):
-        last = len(data.ROUTES_BY_ID["PUSHPAK-AC"]["stops"]) - 1
-        o = fares.build_order("PUSHPAK-AC", "pushpak_ac", 0, last, {"full": 2})
-        self.assertEqual((o["printable"], o["total"]), (True, 400))      # JBS -> airport ₹200
-        o = fares.build_order("PUSHPAK-AC-R", "pushpak_ac", 0, last, {"full": 1})
-        self.assertEqual(o["total"], 450)                                  # airport -> JBS ₹450
-        o = fares.build_order("PUSHPAK-AC", "pushpak_ac", 0, 4, {"full": 1})
-        self.assertFalse(o["printable"])                                   # JBS -> Mehdipatnam: no report
-        o = fares.build_order("PUSHPAK-AC", "pushpak_ac", 0, last, {"mahalakshmi": 1})
-        self.assertEqual(o["lines"][0]["status"], "not_valid")            # AC airport bus: not free
-        self.assertTrue(o["can_charge_full"])
+        # Pushpak runs on none of the 3 Telangana demo routes; its fare rule is still checked.
+        self.assertEqual(fares.fare("pushpak_ac", 40, ("jbs", "rgia")), 200)
+        self.assertEqual(fares.fare("pushpak_ac", 40, ("rgia", "jbs")), 450)
+        self.assertIsNone(fares.fare("pushpak_ac", 14, ("jbs", "mehdipatnam")))
+        self.assertEqual(fares.eligibility("mahalakshmi", "pushpak_ac"), "pays")
 
-    def test_219_electric_ac_has_no_invented_fare(self):
-        o = fares.build_order("219", "e_metro_ac", 0, 8, {"full": 1})
-        self.assertFalse(o["printable"])
-        o = fares.build_order("219", "city_ordinary", 0, 8, {"full": 1, "mahalakshmi": 1})
+    def test_electric_ac_has_no_invented_fare(self):
+        self.assertIsNone(fares.fare("e_metro_ac", 32))
+        o = fares.build_order("R39", "city_ordinary", 0, 17, {"full": 1, "mahalakshmi": 1})
         self.assertTrue(o["printable"])
-
 
 class Occupancy(unittest.TestCase):
     def setUp(self):
@@ -201,12 +190,12 @@ class OperationsApi(unittest.TestCase):
         self.assertNotIn("taken", r)
 
     def test_reserved_seats_plus_on_bus_tickets(self):
-        q = "/api/occupancy?route_id=MGBS-WGL&service=super_luxury&stop_index=4"
+        q = "/api/occupancy?route_id=NLG-MGBS&service=super_luxury&stop_index=4"
         _, first = self.call("GET", q + "&since=0&reserved=25")
         self.assertEqual((first["tracked"], first["taken"], first["free"], first["capacity"]), (True, 25, 15, 40))
         self.assertIn("not connected to TGSRTC Gamyam", first["note"])
         status, _ = self.call("POST", "/api/tickets", {
-            "route_id": "MGBS-WGL", "service": "super_luxury", "from_index": 2, "to_index": 9,
+            "route_id": "NLG-MGBS", "service": "super_luxury", "from_index": 2, "to_index": 8,
             "tickets": {"full": 15}, "method": "voice"})
         self.assertEqual(status, 201)
         _, r = self.call("GET", q + "&since=%s&reserved=25" % first["now"])
@@ -232,7 +221,7 @@ class OperationsApi(unittest.TestCase):
     def test_routes_report_capacity_and_kinds(self):
         _, body = self.call("GET", "/api/routes")
         self.assertEqual(body["bus_capacity"], 40)
-        self.assertIn("airport", {r["kind"] for r in body["routes"]})
+        self.assertIn("rural", {r["kind"] for r in body["routes"]})
 
 
 if __name__ == "__main__":
