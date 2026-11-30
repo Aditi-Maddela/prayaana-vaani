@@ -17,7 +17,7 @@ services:
       # found, so the demo uses a clearly labelled PROTOTYPE rule (50%, rounded up
       # to Rs 5). Set to 0 to block city Half Tickets instead.
       HALF_FARE_CITY_ASSUMPTION: ${HALF_FARE_CITY_ASSUMPTION:-1}
-      # Passengers a bus can carry, for the load bar (prototype value).
+      # Seats (or berths) on a reservation bus, for seat occupancy (prototype value).
       BUS_CAPACITY: ${BUS_CAPACITY:-50}
     volumes:
       - pv-data:/data          # SQLite database lives here (DB_PATH=/data/prayana_vaani.db)

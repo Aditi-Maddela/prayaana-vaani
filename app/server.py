@@ -136,36 +136,47 @@ def api_summary(app, body):
     return 200, app.store.summary()
 
 
-# Crowd status thresholds (share of BUS_CAPACITY). Prototype values.
-SEATS_AVAILABLE_BELOW, FULL_AT = 70, 100
-
-
-def crowd_status(onboard, capacity):
-    percent = round(100 * onboard / capacity) if capacity else 0
-    if percent < SEATS_AVAILABLE_BELOW:
-        return percent, "seats_available"
-    return percent, ("standing_room" if percent < FULL_AT else "full")
+def seat_status(taken, capacity):
+    """Reservation buses have no standing passengers: a seat is free or not."""
+    percent = round(100 * taken / capacity) if capacity else 0
+    return percent, ("seats_available" if taken < capacity else "full")
 
 
 def api_occupancy(app, body):
-    """GET /api/occupancy?route_id=R39&stop_index=4&since=1700000000
-    Live load of the bus for a passenger app. Not connected to TGSRTC Gamyam."""
+    """GET /api/occupancy?route_id=MGBS-WGL&service=super_luxury&stop_index=4&since=…&reserved=12
+    Seat occupancy of a RESERVATION bus: seats booked in advance (from the
+    reservation chart, entered by the conductor) + tickets issued on the bus
+    this trip for passengers still on board. Local buses are not tracked.
+    Not connected to TGSRTC Gamyam or any reservation system."""
     route = data.ROUTES_BY_ID.get(body.get("route_id"))
     if route is None:
         raise ApiError(400, "unknown route")
     try:
         stop_index = int(body.get("stop_index", 0))
         since = float(body.get("since", 0) or 0)
+        reserved = int(body.get("reserved", 0) or 0)
     except (TypeError, ValueError):
-        raise ApiError(400, "stop_index and since must be numbers")
+        raise ApiError(400, "stop_index, since and reserved must be numbers")
     if not 0 <= stop_index < len(route["stops"]):
         raise ApiError(400, "stop index out of range")
-    onboard = app.store.occupancy(route["id"], stop_index, since)
-    percent, status = crowd_status(onboard, app.capacity)
-    return 200, {"route_id": route["id"], "stop": data.stop_name(route["stops"][stop_index][0]),
-                 "stop_index": stop_index, "onboard": onboard, "capacity": app.capacity,
-                 "percent": percent, "status": status, "now": app.store.clock(),
-                 "note": "Prototype feed from this device's tickets; not connected to TGSRTC Gamyam."}
+    service = body.get("service")
+    out = {"route_id": route["id"], "service": service, "now": app.store.clock(),
+           "stop": data.stop_name(route["stops"][stop_index][0]), "stop_index": stop_index}
+    if service not in route["services"]:
+        raise ApiError(400, "service does not run on this route")
+    if service not in fares.RESERVATION_SERVICES:
+        return 200, dict(out, tracked=False,
+                         reason="no seat reservation on this bus category - passengers just board")
+    if not 0 <= reserved <= app.capacity:
+        raise ApiError(400, "reserved must be 0-%d" % app.capacity)
+    on_bus = app.store.occupancy(route["id"], stop_index, since)
+    taken = reserved + on_bus
+    percent, status = seat_status(taken, app.capacity)
+    return 200, dict(out, tracked=True, reserved=reserved, on_bus_tickets=on_bus, taken=taken,
+                     capacity=app.capacity, free=max(0, app.capacity - taken),
+                     percent=percent, status=status,
+                     note="Prototype: advance bookings are entered by the conductor from the "
+                          "reservation chart; not connected to TGSRTC Gamyam or any booking system.")
 
 
 def api_alert_log(app, body):

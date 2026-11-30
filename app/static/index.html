@@ -141,10 +141,12 @@
         </div>
         <div class="hero-meta">
           <span class="stop-code" id="stopCode">STOP –/–</span>
-          <!-- Live load: passengers on board now vs. capacity (tickets issued on this trip) -->
-          <span class="load seats_available" id="loadBar" role="group" aria-label="Bus occupancy">
-            <svg class="load-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0M16 5.5a3 3 0 0 1 0 5.6M17.5 14a5 5 0 0 1 3 5"/></svg>
-            <span class="load-count"><b id="loadOnboard">0</b>/<span id="loadCap">50</span> · <b id="loadPct">0%</b></span>
+          <!-- Seat occupancy: ONLY on reservation buses (seats booked in advance).
+               Booked seats (from the reservation chart) + tickets issued on the bus. -->
+          <span class="load seats_available" id="loadBar" role="group" aria-label="Seat occupancy" hidden>
+            <svg class="load-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v8h10M7 12l-1 8M17 12l1 8M6 16h12M17 4v8"/></svg>
+            <span class="load-count"><b id="loadTaken">0</b>/<span id="loadCap">40</span> <span data-i18n="seats_word">seats</span></span>
+            <button type="button" class="booked-btn" id="bookedBtn"></button>
             <span class="crowd" id="loadStatus">Seats available</span>
             <span class="load-track" role="meter" aria-label="Bus load" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="loadMeter"><i id="loadFill"></i></span>
             <span class="sr-only"><span data-i18n="passengers">passengers</span>. <span data-i18n="load_note">Crowd status feed for passenger apps (prototype · not linked to Gamyam)</span></span>

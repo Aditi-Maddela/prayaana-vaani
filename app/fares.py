@@ -130,6 +130,16 @@ SERVICES = [
 ]
 for _s in SERVICES:
     _s.setdefault("state", "TG")
+
+# Bus categories whose seats are booked in advance (reservation services).
+# Only these show seat occupancy: on local / ordinary buses people just board,
+# so a vacancy count means nothing. Adding a category here is all it takes.
+RESERVATION_SERVICES = {
+    "deluxe", "e_deluxe", "super_luxury", "e_super_luxury", "rajadhani",
+    "lahari_ac", "lahari_non_ac",                       # Telangana (TGSRTC)
+    "ksrtc_rajahamsa", "ksrtc_airavat",                 # Karnataka (KSRTC)
+    "ap_ultra_deluxe", "ap_super_luxury",               # Andhra Pradesh (APSRTC)
+}
 SERVICES_BY_ID = {s["id"]: s for s in SERVICES}
 
 # Free-scheme coverage per state lives in states.STATES. Telangana's
@@ -396,6 +406,7 @@ def public_services():
     return [{"id": s["id"], "label": s["label"], "kind": s["kind"], "state": s["state"],
              "fare_verified": s["fare_source"] is not None, "fare_source": s["fare_source"],
              "fare_partial": s.get("scheme") == "pairs", "icon": service_icon(s),
+             "reservation": s["id"] in RESERVATION_SERVICES,
              "mahalakshmi": eligibility("mahalakshmi", s["id"]),
              "half": (None if s["fare_source"] is None or child_rule(s["id"]) is None
                       else child_rule(s["id"])["source"])}

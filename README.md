@@ -176,7 +176,7 @@ $env:PORT=3001; python -m app.server
 | `QUIET` | `0` | `1` hides per-request log lines |
 | `UPI_VPA` | *(empty)* | UPI ID that receives payments. Empty or invalid = "UPI unavailable", cash only |
 | `UPI_PAYEE_NAME` | *(empty)* | Name shown in the passenger's UPI app (required with `UPI_VPA`) |
-| `BUS_CAPACITY` | `50` | Passengers one bus can carry (seated + standing), for the load bar |
+| `BUS_CAPACITY` | `50` | Seats (or berths) on a reservation bus, for the seat-occupancy pill |
 | `HALF_FARE_CITY_ASSUMPTION` | `0` (Python) · `1` (Docker Compose) | `1` allows a **prototype** 50% half fare on city buses (no source); `0` blocks city Half Tickets |
 
 ### Setting up the UPI QR (optional)
@@ -334,7 +334,7 @@ The server refuses to save any order that has a blocked line, and requires `serv
 | Feature | How it works |
 |---|---|
 | **EN \| తెలుగు switch** (globe, top bar) | Switches every screen label, button, ticket field and the shift summary between English and Telugu, and sets the voice language to match. Hindi voice is in Settings. Fare explanations from the server stay in English. |
-| **Load bar** (next to the stop number) | `6/50 · 12% · Seats available`. Passengers on board = tickets issued this trip on this route and direction that boarded at or before the current stop and get down after it. Below 70% of `BUS_CAPACITY` = *Seats available*, below 100% = *Standing room*, otherwise *Full* (prototype thresholds). A new trip starts on a route change or with ↺. `GET /api/occupancy` exposes the same numbers as a feed for passenger apps; it is **not** connected to TGSRTC Gamyam. |
+| **Seat occupancy** (next to the stop number, **reservation buses only**) | Shown only on categories whose seats are booked in advance: Deluxe, Super Luxury, Rajadhani, Lahari sleepers (and the electric versions), KSRTC Rajahamsa/Airavat, APSRTC Ultra Deluxe/Super Luxury (`fares.RESERVATION_SERVICES`). Local and ordinary buses (City, Metro Express, Palle Velugu, Express, Pushpak) have no booked seats, so they show nothing. Seats taken = seats booked in advance (the conductor taps *booked* and types the count from the reservation chart) + tickets issued on the bus this trip for passengers still on board, out of `BUS_CAPACITY` → *Seats available* or *Full*. `GET /api/occupancy` exposes the same numbers; it is **not** connected to TGSRTC Gamyam or any booking system. |
 | **Route groups** | *City Services*, *District Services* and *Airport (Pushpak)*. |
 | **Voice route / bus switch** | “switch route to 219”, “route Miryalaguda” (asks which one if two routes end there), “route pushpak”, “service Metro Express”, “రూట్ 219”. Only the selected state's routes are searched. |
 | **NFC pass tap** (under the mic) | One tap: pre-selects the free-scheme ticket and opens the mic, so the conductor only says the stop. On Chrome for Android with NFC it waits for a real tag (Web NFC); elsewhere it simulates the tap. The tag is **not** verified as a pass. |
@@ -425,7 +425,7 @@ Stop distances are approximate.
 | `POST /api/tickets/cancel-last` | Cancel the last ticket within the window |
 | `GET /api/summary` | Today's totals by type and method; `cash` = fares issued, `payments` = cash received / UPI verified / pending |
 | `POST /api/reset` | Delete all demo tickets (and the depot log) |
-| `GET /api/occupancy?route_id=&stop_index=&since=` | Passengers on board, capacity, percent and crowd status (`seats_available` / `standing_room` / `full`) |
+| `GET /api/occupancy?route_id=&service=&stop_index=&since=&reserved=` | Reservation buses: seats taken (booked + on-bus tickets), free, capacity, `seats_available` / `full`. Other buses: `{"tracked": false}` |
 | `POST /api/alerts` | Depot log entry `{route_id, stop_index, kind: delay\|breakdown\|condition\|other, minutes?, note}` |
 | `GET /api/alerts` | Today's depot log |
 

@@ -150,8 +150,10 @@ const UI = {
     typed_title: "Type instead of speaking", send: "Send", howto_title: "How to use",
     debug_title: "What the app heard and understood", fares_title: "Fares & reset",
     reset: "Delete all of today's demo tickets", passengers: "passengers", full_word: "full",
-    load_note: "Crowd status feed for passenger apps (prototype · not linked to Gamyam)", new_trip: "New trip",
-    nfc_btn: "NFC pass tap", seats_available: "Seats available", standing_room: "Standing room", full: "Full",
+    load_note: "Seat status feed for reservation buses (prototype · not linked to Gamyam or any booking system)", new_trip: "New trip",
+    nfc_btn: "NFC pass tap", seats_available: "Seats available", full: "Full", seats_word: "seats",
+    booked: "{n} booked", booked_ask: "Seats booked in advance for this trip (from the reservation chart, 0-{max}):",
+    seat_title: "{taken}/{cap} seats taken ({booked} booked + {onbus} tickets on the bus) · {free} free",
     stop: "Stop", stops: "stops", terminus: "TERMINUS", stage: "stage", stages: "stages",
     grp_city: "City Services", grp_district: "District Services", grp_airport: "Airport (Pushpak)",
     free_tag: "{scheme} free", all_pay: "All pay", no_fare: "No fare source", one_trip: "1 trip priced",
@@ -201,8 +203,10 @@ const UI = {
     typed_title: "మాట్లాడే బదులు టైప్ చేయండి", send: "పంపు", howto_title: "ఎలా వాడాలి",
     debug_title: "యాప్ ఏమి విన్నది, ఏమి అర్థం చేసుకుంది", fares_title: "ఛార్జీలు & రీసెట్",
     reset: "ఈరోజు డెమో టికెట్లన్నీ తొలగించు", passengers: "ప్రయాణికులు", full_word: "నిండింది",
-    load_note: "ప్రయాణికుల యాప్‌ల కోసం రద్దీ సమాచారం (ప్రోటోటైప్ · గమ్యంతో అనుసంధానం లేదు)", new_trip: "కొత్త ట్రిప్",
-    nfc_btn: "NFC పాస్ తాకండి", seats_available: "సీట్లు ఉన్నాయి", standing_room: "నిల్చునే చోటు", full: "నిండింది",
+    load_note: "రిజర్వేషన్ బస్సుల సీట్ల సమాచారం (ప్రోటోటైప్ · గమ్యం లేదా బుకింగ్ వ్యవస్థతో అనుసంధానం లేదు)", new_trip: "కొత్త ట్రిప్",
+    nfc_btn: "NFC పాస్ తాకండి", seats_available: "సీట్లు ఉన్నాయి", full: "నిండింది", seats_word: "సీట్లు",
+    booked: "{n} బుక్", booked_ask: "ఈ ట్రిప్‌కు ముందుగా బుక్ అయిన సీట్లు (రిజర్వేషన్ చార్ట్ నుండి, 0-{max}):",
+    seat_title: "{taken}/{cap} సీట్లు నిండాయి ({booked} బుక్ + బస్సులో {onbus} టికెట్లు) · {free} ఖాళీ",
     stop: "స్టాప్", stops: "స్టాప్‌లు", terminus: "చివరి స్టాప్", stage: "స్టేజ్", stages: "స్టేజ్‌లు",
     grp_city: "సిటీ సర్వీసులు", grp_district: "జిల్లా సర్వీసులు", grp_airport: "ఎయిర్‌పోర్ట్ (పుష్పక్)",
     free_tag: "{scheme} ఉచితం", all_pay: "అందరూ చెల్లించాలి", no_fare: "ఛార్జీ సమాచారం లేదు", one_trip: "1 ప్రయాణానికే ఛార్జీ",
@@ -1308,31 +1312,39 @@ function ensureTrip() {
 }
 async function newTrip(announce = true) {
   // Use the SERVER's clock for the trip start, so phone/laptop clock drift never hides tickets.
-  state.trip = { route: state.routeId, since: Date.now() / 1000 };
+  state.trip = { route: state.routeId, since: Date.now() / 1000, reserved: 0 };
   try {
-    const r = await api(`/api/occupancy?route_id=${encodeURIComponent(state.routeId)}&stop_index=0&since=0`);
-    state.trip = { route: state.routeId, since: r.now };
+    const r = await api(`/api/occupancy?route_id=${encodeURIComponent(state.routeId)}` +
+      `&service=${encodeURIComponent(state.service)}&stop_index=0&since=0`);
+    state.trip = { route: state.routeId, since: r.now, reserved: 0 };
   } catch (e) { /* keep the local estimate */ }
   saveSettings();
   refreshLoad();
   if (announce) setPrompt(u("new_trip") + " · " + route().name);
 }
+/** Seat occupancy - only for reservation buses (Deluxe, Super Luxury, Rajadhani,
+ * Lahari sleeper, Airavat, ...). Local buses have no booked seats, so no bar. */
 function refreshLoad() {
   clearTimeout(loadTimer);
+  const bar = $("loadBar");
+  if (!state.routes.length || !state.trip || !service().reservation) { bar.hidden = true; return; }
   loadTimer = setTimeout(async () => {
-    if (!state.routes.length || !state.trip) return;
     try {
       const r = await api(`/api/occupancy?route_id=${encodeURIComponent(state.routeId)}` +
-        `&stop_index=${state.stopIndex}&since=${state.trip.since}`);
+        `&service=${encodeURIComponent(state.service)}&stop_index=${state.stopIndex}` +
+        `&since=${state.trip.since}&reserved=${state.trip.reserved || 0}`);
+      if (!r.tracked) { bar.hidden = true; return; }
+      bar.hidden = false;
       state.capacity = r.capacity;
-      $("loadOnboard").textContent = r.onboard;
+      $("loadTaken").textContent = r.taken;
       $("loadCap").textContent = r.capacity;
-      $("loadPct").textContent = r.percent + "%";
+      $("bookedBtn").textContent = u("booked", { n: r.reserved });
       $("loadFill").style.width = Math.min(100, r.percent) + "%";
       $("loadMeter").setAttribute("aria-valuenow", String(Math.min(100, r.percent)));
       $("loadStatus").textContent = u(r.status);
       $("loadStatus").className = "crowd";
-      $("loadBar").title = `${r.onboard} / ${r.capacity} ${u("passengers")} · ${r.percent}% ${u("full_word")} — ${u("load_note")}`;
+      bar.title = u("seat_title", { taken: r.taken, cap: r.capacity, booked: r.reserved,
+        onbus: r.on_bus_tickets, free: r.free }) + " — " + u("load_note");
       $("newTripBtn").title = $("newTripBtn").ariaLabel = u("new_trip");
       $("loadBar").className = "load " + r.status;
     } catch (e) { /* load bar is informational */ }
@@ -1501,6 +1513,13 @@ function setupControls() {
   $("cardTap").addEventListener("click", () => { showTab("home"); setCardMode(true); });
   $("nfcBtn").addEventListener("click", nfcPassTap);
   $("newTripBtn").addEventListener("click", () => newTrip(true));
+  $("bookedBtn").addEventListener("click", () => {        // from the reservation chart
+    const raw = prompt(u("booked_ask", { max: state.capacity }), String((state.trip && state.trip.reserved) || 0));
+    const n = parseInt(raw, 10);
+    if (raw === null || Number.isNaN(n)) return;
+    state.trip.reserved = Math.max(0, Math.min(state.capacity, n));
+    saveSettings(); refreshLoad();
+  });
   document.querySelectorAll(".ui-lang button").forEach((b) => b.addEventListener("click", () => setUiLang(b.dataset.ui)));
   $("voiceLang").addEventListener("change", (e) => setLang(e.target.value));
   $("cardCancel").addEventListener("click", () => setCardMode(false));

@@ -12,7 +12,7 @@ import urllib.error
 import urllib.request
 
 from app import data, fares, nlu
-from app.server import crowd_status, make_server
+from app.server import make_server, seat_status
 from app.store import Store
 
 
@@ -143,12 +143,17 @@ class Occupancy(unittest.TestCase):
         self.store.cancel_last(30)
         self.assertEqual(self.store.occupancy("R39", 5, since_ts=trip_start), 0)
 
-    def test_crowd_status(self):
-        self.assertEqual(crowd_status(0, 50), (0, "seats_available"))
-        self.assertEqual(crowd_status(34, 50), (68, "seats_available"))
-        self.assertEqual(crowd_status(35, 50), (70, "standing_room"))
-        self.assertEqual(crowd_status(50, 50), (100, "full"))
-        self.assertEqual(crowd_status(60, 50), (120, "full"))
+    def test_seat_status(self):                 # reserved coaches: no standing room
+        self.assertEqual(seat_status(0, 40), (0, "seats_available"))
+        self.assertEqual(seat_status(39, 40), (98, "seats_available"))
+        self.assertEqual(seat_status(40, 40), (100, "full"))
+
+    def test_only_reservation_categories_are_tracked(self):
+        self.assertTrue({"super_luxury", "rajadhani", "lahari_ac", "ksrtc_airavat"} <= fares.RESERVATION_SERVICES)
+        for local in ("city_ordinary", "metro_express", "palle_velugu", "pushpak_ac", "bmtc_ordinary"):
+            self.assertNotIn(local, fares.RESERVATION_SERVICES)
+        flags = {s["id"]: s["reservation"] for s in fares.public_services()}
+        self.assertEqual((flags["super_luxury"], flags["city_ordinary"]), (True, False))
 
     def test_alerts_in_summary_and_reset(self):
         a = self.store.log_alert("R39", "Koti", "delay", "log delay 10 minutes", 10)
@@ -189,18 +194,26 @@ class OperationsApi(unittest.TestCase):
     def setUp(self):
         self.call("POST", "/api/reset", {})
 
-    def test_occupancy_feed(self):
-        _, first = self.call("GET", "/api/occupancy?route_id=R39&stop_index=4&since=0")
-        self.assertEqual((first["onboard"], first["capacity"], first["status"]), (0, 40, "seats_available"))
+    def test_local_bus_not_tracked(self):
+        status, r = self.call("GET", "/api/occupancy?route_id=R39&service=city_ordinary&stop_index=4")
+        self.assertEqual((status, r["tracked"]), (200, False))
+        self.assertNotIn("taken", r)
+
+    def test_reserved_seats_plus_on_bus_tickets(self):
+        q = "/api/occupancy?route_id=MGBS-WGL&service=super_luxury&stop_index=4"
+        _, first = self.call("GET", q + "&since=0&reserved=25")
+        self.assertEqual((first["tracked"], first["taken"], first["free"], first["capacity"]), (True, 25, 15, 40))
         self.assertIn("not connected to TGSRTC Gamyam", first["note"])
         status, _ = self.call("POST", "/api/tickets", {
-            "route_id": "R39", "service": "city_ordinary", "from_index": 2, "to_index": 9,
-            "tickets": {"full": 30}, "method": "voice"})
+            "route_id": "MGBS-WGL", "service": "super_luxury", "from_index": 2, "to_index": 9,
+            "tickets": {"full": 15}, "method": "voice"})
         self.assertEqual(status, 201)
-        _, r = self.call("GET", "/api/occupancy?route_id=R39&stop_index=4&since=%s" % first["now"])
-        self.assertEqual((r["onboard"], r["percent"], r["status"]), (30, 75, "standing_room"))
+        _, r = self.call("GET", q + "&since=%s&reserved=25" % first["now"])
+        self.assertEqual((r["on_bus_tickets"], r["taken"], r["percent"], r["status"]), (15, 40, 100, "full"))
+        self.assertEqual(self.call("GET", q + "&reserved=41")[0], 400)              # more than the bus
         self.assertEqual(self.call("GET", "/api/occupancy?route_id=NOPE&stop_index=0")[0], 400)
-        self.assertEqual(self.call("GET", "/api/occupancy?route_id=R39&stop_index=99")[0], 400)
+        self.assertEqual(self.call("GET", q.replace("stop_index=4", "stop_index=99"))[0], 400)
+        self.assertEqual(self.call("GET", "/api/occupancy?route_id=R39&service=deluxe&stop_index=0")[0], 400)
 
     def test_alert_endpoints(self):
         status, a = self.call("POST", "/api/alerts", {"route_id": "R39", "stop_index": 7,
