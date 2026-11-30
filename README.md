@@ -25,7 +25,7 @@ Space bar) and speak. Three sample voice commands:
 
 | State | Pick on screen | Say | Result |
 |---|---|---|---|
-| Telangana | City · R39 · at Mehdipatnam | *"Two Mahalakshmi, one full, CBIT"* | 2 × ₹0 Mahalakshmi + 1 full ticket, ₹30 |
+| Telangana | City · 505 · at Mehdipatnam | *"Two Mahalakshmi, one full, CBIT"* | 2 × ₹0 Mahalakshmi + 1 full ticket, ₹30 |
 | Karnataka | District · Mysuru → Majestic | *"two shakti one full Majestic"* | 2 × ₹0 Shakti + 1 full ticket, ₹197 |
 | Andhra Pradesh | District · Guntur → Vijayawada | *"రెండు స్త్రీ శక్తి విజయవాడ"* | 2 × ₹0 Stree Shakti tickets |
 
@@ -164,6 +164,7 @@ prayana-vaani/
 │   ├── test_conductor_ops.py categories, tier fares, T-24, upgrades, luggage/penalty, pay modes
 │   ├── test_trips.py  End Trip / Start New, trip vs day-shift waybill, pass checks
 │   ├── test_seats.py  seat / berth maps, seats by voice, seat conflicts, subsidy value
+│   ├── test_voice_accuracy.py  Half on every bus, Student pass, 505/113M, fuzzy stops, Kannada
 │   └── fixtures.py    test-only extra corridors for parser / fare-rule tests (never served)
 ├── Dockerfile
 ├── docker-compose.yml
@@ -210,7 +211,7 @@ $env:PORT=3001; python -m app.server
 | `UPI_VPA` | *(empty)* | UPI ID that receives payments. Empty or invalid = "UPI unavailable", cash only |
 | `UPI_PAYEE_NAME` | *(empty)* | Name shown in the passenger's UPI app (required with `UPI_VPA`) |
 | `BUS_CAPACITY` | `50` | Seats (or berths) on a reservation bus, for the seat-occupancy pill |
-| `HALF_FARE_CITY_ASSUMPTION` | `0` (Python) · `1` (Docker Compose) | `1` allows a **prototype** 50% half fare on city buses (no source); `0` blocks city Half Tickets |
+| `HALF_FARE_CITY_ASSUMPTION` | `1` | `1` allows a **prototype** 50% half fare on city buses (no source); `0` blocks city Half Tickets |
 
 ### Setting up the UPI QR (optional)
 
@@ -252,7 +253,7 @@ Not yet tested on Docker Desktop for Windows/macOS.*
 python -m unittest discover -s tests -t .
 ```
 
-281 tests (standard-library `unittest`): the parser in all three languages and scripts, stop
+298 tests (standard-library `unittest`): the parser in all three languages and scripts, stop
 matching, fares and eligibility, Half Ticket words/fares/corrections, the UPI link and QR
 encoder, payment states, duplicate protection (double tap, simultaneous requests, failed save),
 route checks, follow-ups, speech alternatives, commands, the HTTP API, and the multi-state
@@ -346,8 +347,13 @@ between stops are approximate. Each receipt shows its fare basis.
 | Palle Velugu | 50% of full fare, rounded up to ₹1, min ₹10 (matches the Annexure A child column) | C2019 |
 | Express, Deluxe, Super Luxury | 50% of full fare, rounded up to ₹5 (e.g. ₹55 → ₹27.50 → **₹30**) | C2019 |
 | Rajadhani (AC) | 75% of full fare, rounded up to ₹10 (the circular's AC child fare) | C2019 |
-| City Ordinary, Metro Express | **No source found.** With `HALF_FARE_CITY_ASSUMPTION=1` (the Docker Compose default) the demo uses 50% rounded up to ₹5, shown on the ticket as **PROTOTYPE ASSUMPTION**. With `0` (the plain `python -m app.server` default) the Half Ticket is blocked and the conductor may **Charge full fare**. | — |
-| E-Express, E-Deluxe, E-Super Luxury, Lahari | No full fare either → blocked | — |
+| Every other bus with a known full fare (City Ordinary, Metro Express, Metro Deluxe, Pushpak, Lahari AC, KSRTC Express, …) | **No published child rule found** → 50% of the full fare, rounded up to ₹5, shown on the ticket as **PROTOTYPE ASSUMPTION**. On by default; `HALF_FARE_CITY_ASSUMPTION=0` blocks these instead. Example: Pushpak JBS → Airport, 2 Full + 1 Half = ₹400 + ₹100 = **₹500** | — |
+| Buses with no known full fare (e-Express, Lahari non-AC, most Karnataka / AP buses) | Nothing to take 50% of → blocked | — |
+
+**Student pass** (Telangana): ₹0 on City Ordinary, Metro Express and Palle Velugu, where the
+student bus pass is reported valid (Siasat; Telangana Today / Hans India). The ticket records the
+full fare as govt subsidy. Elsewhere a student pass needs verification and the conductor may
+charge full fare. Telangana's screen offers no Senior pass.
 
 ### Payments
 
@@ -368,23 +374,42 @@ The server refuses to save any order that has a blocked line, and requires `serv
 
 ### Routes
 
-| State | City | Rural / District | District / Intercity |
+| State | City | District | Intercity / airport |
 |---|---|---|---|
-| Telangana (TGSRTC) | R39 · Ashtalakshmi Temple → CBIT; Pushpak · JBS → RGIA Airport | Ibrahimpatnam → Hayathnagar (Palle Velugu, rural) | Nalgonda → MGBS; MGBS → Bhadrachalam (Lahari AC / non-AC sleeper, Rajadhani, Super Luxury) |
-| Karnataka (KSRTC / BMTC) | 500D · Silk Board → Hebbal | Mysuru → Majestic | Majestic → Hubballi (Airavat) |
-| Andhra Pradesh (APSRTC) | Benz Circle → Gannavaram | Guntur → Vijayawada | Vijayawada → Visakhapatnam (Super Luxury) |
+| Telangana (TGSRTC) | **505** Mehdipatnam ↔ Shankarpally (via Nanal Nagar, Langar Houz, Bapu Ghat, Taramati Baradari, Narsingi, Kokapet X Road, Gandipet X Road, Ocean Park, CBIT, Khanapur, Janwada X Road, Mokila); **113M** Uppal X Road ↔ Mehdipatnam (via Habsiguda, Tarnaka, RTC X Roads, Chikkadpally, Narayanguda, Lakdikapul, Masab Tank) | Nalgonda ↔ MGBS (Palle Velugu, Express, e-Express, Deluxe, Super Luxury, Rajadhani) | Pushpak JBS ↔ RGIA Airport; MGBS ↔ Bhadrachalam (Lahari AC / non-AC sleeper, Rajadhani, Super Luxury) |
+| Karnataka (KSRTC / BMTC) | 500D Silk Board ↔ Hebbal | Mysuru ↔ Majestic | Majestic ↔ Hubballi (Airavat) |
+| Andhra Pradesh (APSRTC) | Benz Circle ↔ Gannavaram | Guntur ↔ Vijayawada | Vijayawada ↔ Visakhapatnam (Super Luxury) |
 
-Every route also has its return trip. Distances are approximate; the Ibrahimpatnam route's stop
-order is from public maps (no published stop list). The CBIT route keeps the number **R39**:
-published reports show TGSRTC route **219** runs Secunderabad → Patancheru, not to CBIT.
+Every route runs both ways (*End Trip · Start New → Start Return Trip* flips it). Distances are
+approximate. The 505 and 113M stop lists come from the team's field knowledge; no published
+TGSRTC stop list was found for either, so check them against the depot's route card. The keypad's
+**Non-Stop** mode offers only the terminus as a destination.
 
-The top of Home has four equal dropdowns: **State · Category (City / Rural / District /
-Intercity) · Service type · Route**, with a colour logo per category. Telangana's Mahalakshmi ₹0
+The top of Home has four equal dropdowns: **State · Category (City / District /
+Intercity) · Service type · Route**, with a colour logo per category. The screen language
+switch is **EN · తె · ಕ** (English, Telugu, Kannada); the voice follows it, and Hindi is in Settings. Telangana's Mahalakshmi ₹0
 tiers on these routes are City Ordinary, Metro Express, Express and Palle Velugu; Metro Deluxe,
 Metro Luxury AC, Pushpak, Deluxe, Super Luxury, Rajadhani and Lahari are paid. A ₹0 scheme
 ticket is issued whenever the scheme's coverage is sourced, even on a bus with no sourced fare
 (e.g. Karnataka's BMTC); its reimbursement value is then marked "not verified". Paid
 tickets still need a sourced fare. Telangana's screen offers no Senior pass option.
+
+### Voice accuracy
+
+- The browser sends up to **5 speech alternatives** per sentence; the server picks the first that
+  makes a valid ticket. Voice language follows the screen: `te-IN`, `kn-IN`, `hi-IN` or `en-IN`; if a
+  regional voice is not installed the mic falls back to `en-IN` and says so.
+- A **350 ms grace** after releasing the mic keeps the last word (the stop). A breath or bang under 2
+  letters gets *"Didn't catch that — hold & speak clearly"*. A soft beep (880 Hz on, 580 Hz off)
+  tells the conductor when the mic is live.
+- Stops: sound-alike keys in every script, then — only if nothing matched — a **fuzzy match against
+  the stops of the active route** (`difflib`, cutoff 0.72, keys of 6+ letters, so "sea it" never
+  becomes CBIT): *narsingy → Narsingi, shankerpaly → Shankarpally, chikadpaly → Chikkadpally*.
+  "Shamshabad" alone is the town stop; "airport", "RGIA" or "Shamshabad airport" is the airport.
+- Words: "to" before a ticket word is 2 (*"to full tickets"*), before a stop it is a preposition
+  (*"two Mahalakshmi to CBIT"*); *mahalaxmi / mahalaksmi*, *off ticket* (= half ticket), *single /
+  adult* (= full), *pass* (= student pass), and Kannada numbers, ticket words and endings
+  (*ಎರಡು ಫುಲ್ ಮೈಸೂರಿಗೆ*).
 
 ### Noisy-bus keypad, seat map, subsidy and category icons
 
@@ -482,7 +507,7 @@ only its label changes per state.
 
 | State | Corridors (sample) | Free scheme for women | Covered | Not covered |
 |---|---|---|---|---|
-| Telangana | R39 · Pushpak · Ibrahimpatnam → Hayathnagar · Nalgonda → MGBS · MGBS → Bhadrachalam | Mahalakshmi | City Ordinary, Metro Express, Express, Palle Velugu (and e-Express, not on these routes) | Metro Deluxe, Metro Luxury AC, Deluxe, Super Luxury |
+| Telangana | 505 · 113M · Nalgonda → MGBS · Pushpak · MGBS → Bhadrachalam | Mahalakshmi | City Ordinary, Metro Express, Express, Palle Velugu (and e-Express, not on these routes) | Metro Deluxe, Metro Luxury AC, Deluxe, Super Luxury |
 | Karnataka | 500D · Mysuru → Majestic · Majestic → Hubballi | Shakti (from 11 Jun 2023) | BMTC Ordinary, KSRTC Express | BMTC Vajra, Rajahamsa, Airavat |
 | Andhra Pradesh | Benz Circle → Gannavaram · Guntur → Vijayawada · Vijayawada → Visakhapatnam | Stree Shakti (from 15 Aug 2025) | City Ordinary, Metro Express, Palle Velugu, Express | Ultra Deluxe, Super Luxury |
 
@@ -503,9 +528,9 @@ Stop distances are approximate.
   passenger cess, GST on AC buses and the 2022 diesel-cess slabs are not included and current
   fares may differ. Mahalakshmi coverage is based on news reports. Do not use for real fare
   collection.
-- **Approximate routes.** Corridors are real TGSRTC corridors, but stop lists and distances (km)
-  come from public maps, not official stage tables. No route numbers are claimed. R39 is a CBIT
-  college bus route kept for the demo and priced with city fares.
+- **Approximate routes.** Stop lists and distances (km) come from public maps or the team's field
+  knowledge, not official stage tables. Route numbers 505, 113M and 500D are used as the team knows
+  them; the 505 and 113M stop lists were not found in a published TGSRTC list.
 - **Simulated smart card.** "Tap smart card" only pre-selects a Mahalakshmi ticket; no card is
   read or verified.
 - **No physical printer.** "Issue ticket" saves the ticket to the database and shows a ticket

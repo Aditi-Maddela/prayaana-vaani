@@ -11,6 +11,7 @@
 const LANGS = {
   te: { code: "te-IN", name: "తెలుగు", flag: "flag-in.svg" },
   hi: { code: "hi-IN", name: "हिन्दी", flag: "flag-in.svg" },
+  kn: { code: "kn-IN", name: "ಕನ್ನಡ", flag: "flag-in.svg" },
   en: { code: "en-IN", name: "English", flag: "flag-gb.svg" },
 };
 const TAP_THRESHOLD_MS = 300;   // shorter press = "tap once" mode
@@ -43,7 +44,7 @@ function loadSettings() {
   try {
     const saved = JSON.parse(localStorage.getItem("pv-settings") || "{}");
     if (LANGS[saved.lang]) state.lang = saved.lang;
-    if (saved.uiLang === "en" || saved.uiLang === "te") state.uiLang = saved.uiLang;
+    if (["en", "te", "kn"].includes(saved.uiLang)) state.uiLang = saved.uiLang;
     if (["city", "district", "intercity"].includes(saved.duty)) state.duty = saved.duty;
     if (saved.trip && typeof saved.trip.route === "string" && typeof saved.trip.since === "number") state.trip = saved.trip;
     if (typeof saved.routeId === "string") state.routeId = saved.routeId;
@@ -70,7 +71,7 @@ const T = {
     not_on_route: "{stop} is not on this route.", not_ahead: "{stop} is not ahead of the bus.",
     same_stop: "The bus is at {stop} now - the destination must be a later stop.",
     boarding_passed: "The bus has already left {stop}.", not_understood: "Sorry, please say again.",
-    no_speech: "I didn't hear anything.", summary: "{n} tickets today, {cash} rupees cash.",
+    no_speech: "Didn't catch that — hold & speak clearly.", voice_fallback: "{lang} voice is not installed in this browser - listening in English (India). Please say it again.", summary: "{n} tickets today, {cash} rupees cash.",
     card: "Card OK. Say the stop.", hold: "Hold or tap to speak", sub: "Space bar works too",
     listening: "Listening… Speak stop & passengers", thinking: "Understanding…",
     free_invalid: "{type} is not valid on {service}. Charge full fare?", say_stop: "Say the stop again.",
@@ -92,7 +93,7 @@ const T = {
     not_on_route: "{stop} ఈ రూట్‌లో లేదు.", not_ahead: "{stop} ముందు లేదు.",
     same_stop: "బస్ ఇప్పుడు {stop} లోనే ఉంది. తర్వాతి స్టాప్ చెప్పండి.",
     boarding_passed: "బస్సు {stop} దాటిపోయింది.", not_understood: "క్షమించండి, మళ్ళీ చెప్పండి.",
-    no_speech: "ఏమీ వినిపించలేదు.", summary: "ఈరోజు {n} టికెట్లు, {cash} రూపాయలు.",
+    no_speech: "వినిపించలేదు — నొక్కి పట్టి స్పష్టంగా చెప్పండి.", summary: "ఈరోజు {n} టికెట్లు, {cash} రూపాయలు.",
     card: "కార్డ్ సరే. స్టాప్ చెప్పండి.", hold: "నొక్కి మాట్లాడండి", sub: "నొక్కి పట్టండి లేదా ఒకసారి తాకండి · Space",
     listening: "వింటోంది… స్టాప్, ప్రయాణికులు చెప్పండి", thinking: "అర్థం చేసుకుంటోంది…",
     free_invalid: "{service} బస్సులో {type} చెల్లదు. ఫుల్ టికెట్ ఇవ్వాలా?", say_stop: "స్టాప్ మళ్ళీ చెప్పండి.",
@@ -114,7 +115,7 @@ const T = {
     not_on_route: "{stop} इस रूट पर नहीं है.", not_ahead: "{stop} आगे नहीं है.",
     same_stop: "बस अभी {stop} पर ही है. आगे का स्टॉप बोलिए.",
     boarding_passed: "बस {stop} से निकल चुकी है.", not_understood: "माफ़ कीजिए, फिर से बोलिए.",
-    no_speech: "कुछ सुनाई नहीं दिया.", summary: "आज {n} टिकट, {cash} रुपये.",
+    no_speech: "सुनाई नहीं दिया — दबाकर साफ़ बोलिए.", summary: "आज {n} टिकट, {cash} रुपये.",
     card: "कार्ड ठीक है. स्टॉप बोलिए.", hold: "दबाकर बोलिए", sub: "Hold or tap to speak · Space",
     listening: "सुन रहा है… स्टॉप और यात्री बोलिए", thinking: "समझ रहा है…",
     free_invalid: "{service} में {type} मान्य नहीं. फुल टिकट दें?", say_stop: "स्टॉप फिर से बोलिए.",
@@ -127,6 +128,17 @@ const T = {
     logged: "डिपो लॉग में दर्ज.", nfc: "पास टैप हुआ. स्टॉप बोलिए.",
     tap_stop: "रोकने के लिए फिर टैप करें", release_send: "भेजने के लिए छोड़ें",
   },
+};
+T.kn = {
+  ready: "{to}, {amount}. ಮುದ್ರಿಸಲು ಸರಿ ಎನ್ನಿ.", free: "ಉಚಿತ", rupees: "{n} ರೂಪಾಯಿ",
+  which_stop: "ಯಾವ ನಿಲ್ದಾಣ?", which_type: "ಯಾವ ಟಿಕೆಟ್?", which_one: "ಯಾವುದು?",
+  printed: "ಟಿಕೆಟ್ ಉಳಿಸಲಾಗಿದೆ.", discarded: "ತೆಗೆದುಹಾಕಲಾಗಿದೆ.", cancelled: "ಕೊನೆಯ ಟಿಕೆಟ್ ರದ್ದಾಗಿದೆ.",
+  not_understood: "ಕ್ಷಮಿಸಿ, ಮತ್ತೆ ಹೇಳಿ.", no_speech: "ಕೇಳಿಸಲಿಲ್ಲ — ಒತ್ತಿ ಹಿಡಿದು ಸ್ಪಷ್ಟವಾಗಿ ಹೇಳಿ.",
+  not_on_route: "{stop} ಈ ಮಾರ್ಗದಲ್ಲಿ ಇಲ್ಲ.", not_ahead: "{stop} ಮುಂದೆ ಇಲ್ಲ.",
+  hold: "ಒತ್ತಿ ಮಾತನಾಡಿ", sub: "ಒತ್ತಿ ಹಿಡಿಯಿರಿ ಅಥವಾ ಒಮ್ಮೆ ತಟ್ಟಿ · Space",
+  listening: "ಕೇಳುತ್ತಿದೆ… ನಿಲ್ದಾಣ, ಪ್ರಯಾಣಿಕರನ್ನು ಹೇಳಿ", thinking: "ಅರ್ಥಮಾಡಿಕೊಳ್ಳುತ್ತಿದೆ…",
+  tap_stop: "ನಿಲ್ಲಿಸಲು ಮತ್ತೆ ತಟ್ಟಿ", release_send: "ಕಳುಹಿಸಲು ಬಿಡಿ", say_stop: "ನಿಲ್ದಾಣವನ್ನು ಮತ್ತೆ ಹೇಳಿ.",
+  collect: "{amount} ರೂಪಾಯಿ ಪಡೆಯಿರಿ. ನಗದು ಅಥವಾ ಯುಪಿಐ.", card: "ಕಾರ್ಡ್ ಸರಿ. ನಿಲ್ದಾಣ ಹೇಳಿ.",
 };
 function t(key, vars = {}, lang = state.lang) {
   let s = (T[lang] && T[lang][key]) || T.en[key] || key;
@@ -180,7 +192,7 @@ const UI = {
     no_dest: "Here · no destination (pass / luggage)", p_full: "Adult (Full)", p_half: "Child (Half)",
     p_free: "{scheme} ₹0", p_senior: "Senior", p_student: "Student", not_on_this_bus: "not valid on {service}",
     print_free: "Print ₹0 Ticket", cash_print: "Cash · Print", upi_print: "UPI QR · Print",
-    card_print: "NCMC Card · Print", card_paid: "Card paid", scan_to_pay: "SCAN TO PAY {amount}",
+    card_print: "Card Tap · Print", card_paid: "Card paid", scan_to_pay: "SCAN TO PAY {amount}",
     scan_note: "Prototype payee: {name}. Scanning is not payment - check your UPI app.",
     upi_off: "UPI not set up ({reason}) - cash or card", amount_label: "Amount ₹", set: "Set",
     l_amount: "enter amount", paid_cash: "Paid · cash ✓", paid_card: "Paid · card ✓",
@@ -270,7 +282,7 @@ const UI = {
     no_dest: "ఇక్కడే · గమ్యం లేదు (పాస్ / లగేజీ)", p_full: "పెద్దలు (ఫుల్)", p_half: "పిల్లలు (హాఫ్)",
     p_free: "{scheme} ₹0", p_senior: "సీనియర్", p_student: "విద్యార్థి", not_on_this_bus: "{service}లో చెల్లదు",
     print_free: "₹0 టికెట్ ప్రింట్", cash_print: "నగదు · ప్రింట్", upi_print: "UPI QR · ప్రింట్",
-    card_print: "NCMC కార్డ్ · ప్రింట్", card_paid: "కార్డ్ చెల్లింపు", scan_to_pay: "స్కాన్ చేసి {amount} చెల్లించండి",
+    card_print: "కార్డ్ ట్యాప్ · ప్రింట్", card_paid: "కార్డ్ చెల్లింపు", scan_to_pay: "స్కాన్ చేసి {amount} చెల్లించండి",
     scan_note: "ప్రోటోటైప్ చెల్లింపుదారు: {name}. స్కాన్ చేయడం చెల్లింపు కాదు - మీ UPI యాప్‌లో సరిచూడండి.",
     upi_off: "UPI సెటప్ కాలేదు ({reason}) - నగదు లేదా కార్డ్", amount_label: "మొత్తం ₹", set: "సెట్",
     l_amount: "మొత్తం నమోదు చేయండి", paid_cash: "చెల్లించారు · నగదు ✓", paid_card: "చెల్లించారు · కార్డ్ ✓",
@@ -320,6 +332,30 @@ const UI = {
     ],
   },
 };
+UI.kn = {
+  current_stop: "ಪ್ರಸ್ತುತ ನಿಲ್ದಾಣ", state: "ರಾಜ್ಯ", category: "ವರ್ಗ", service_type: "ಸೇವೆ ಪ್ರಕಾರ", route: "ಮಾರ್ಗ",
+  cat_city: "ನಗರ", cat_rural: "ಗ್ರಾಮೀಣ", cat_district: "ಜಿಲ್ಲೆ", cat_intercity: "ಅಂತರನಗರ",
+  stop: "ನಿಲ್ದಾಣ", stops: "ನಿಲ್ದಾಣಗಳು", terminus: "ಕೊನೆಯ ನಿಲ್ದಾಣ", end_trip: "ಟ್ರಿಪ್ ಮುಗಿಸಿ · ಹೊಸದು",
+  quick_title: "ಗದ್ದಲವೇ? ತ್ವರಿತ ಕೀಪ್ಯಾಡ್", mode_regular: "ಸಾಮಾನ್ಯ", mode_nonstop: "ನಾನ್-ಸ್ಟಾಪ್",
+  generate: "ಟಿಕೆಟ್ ರಚಿಸಿ", clear: "ತೆರವು", p_full: "ವಯಸ್ಕರು (ಫುಲ್)", p_half: "ಮಕ್ಕಳು (ಹಾಫ್)",
+  p_student: "ವಿದ್ಯಾರ್ಥಿ", p_senior: "ಹಿರಿಯ ನಾಗರಿಕ", p_free: "{scheme} ₹0",
+  no_dest: "ಇಲ್ಲೇ · ಗಮ್ಯವಿಲ್ಲ (ಪಾಸ್ / ಲಗೇಜ್)", more_tickets: "ಇನ್ನಷ್ಟು: ಟಿ-24 · ಅಪ್‌ಗ್ರೇಡ್ · ಲಗೇಜ್ · ಹೆಚ್ಚುವರಿ · ದಂಡ",
+  receipt_empty: "ಟಿಕೆಟ್ ಮುನ್ನೋಟ ಇಲ್ಲಿ ಕಾಣುತ್ತದೆ", from: "ಹತ್ತಿದ ನಿಲ್ದಾಣ", destination: "ಗಮ್ಯ", total: "ಒಟ್ಟು",
+  free_pass: "₹0 ಉಚಿತ ಪಾಸ್", ticket_no: "ಟಿಕೆಟ್ ಸಂ.", discard: "ತೆಗೆದುಹಾಕಿ", print_free: "₹0 ಟಿಕೆಟ್ ಮುದ್ರಿಸಿ",
+  cash_print: "ನಗದು · ಮುದ್ರಿಸಿ", upi_print: "UPI QR · ಮುದ್ರಿಸಿ", card_print: "ಕಾರ್ಡ್ ಟ್ಯಾಪ್ · ಮುದ್ರಿಸಿ",
+  charge_full: "ಬದಲಿಗೆ ಪೂರ್ಣ ದರ ವಿಧಿಸಿ", cancel_last: "ಕೊನೆಯದು ರದ್ದು", cash_received: "ನಗದು ಸಿಕ್ಕಿತು",
+  payment_verified: "ಪಾವತಿ ಪರಿಶೀಲಿಸಲಾಗಿದೆ", pay_done: "ಮುಗಿಯಿತು · ಮುಂದಿನ ಪ್ರಯಾಣಿಕ", saved: "ಉಳಿಸಲಾಗಿದೆ ✓",
+  ticketed: "✓ ಟಿಕೆಟ್ ನೀಡಲಾಗಿದೆ", nfc_btn: "NCMC ಕಾರ್ಡ್ ಟ್ಯಾಪ್", pass_btn: "MeeTicket QR ಸ್ಕ್ಯಾನ್",
+  seatmap_title: "ಆಸನ ನಕ್ಷೆ", seat_free: "ಖಾಲಿ", seat_sel: "ಆಯ್ಕೆ", seat_taken: "ಭರ್ತಿ",
+  seat_lower: "ಕೆಳಗಿನ ಡೆಕ್", seat_upper: "ಮೇಲಿನ ಡೆಕ್", recent_title: "ಇತ್ತೀಚಿನ ಟಿಕೆಟ್‌ಗಳು",
+  shift_title: "ಶಿಫ್ಟ್ ಅಂತ್ಯದ ವೇಬಿಲ್", tickets: "ಟಿಕೆಟ್‌ಗಳು", fares_issued: "ನೀಡಿದ ದರಗಳು", by_voice: "ಧ್ವನಿಯಿಂದ",
+  settings_title: "ಸೆಟ್ಟಿಂಗ್‌ಗಳು & ಡೆಮೊ", opt_paid: "ಪಾವತಿ", opt_nofare: "ದರ ಮಾಹಿತಿ ಇಲ್ಲ", opt_free: "{scheme} ₹0",
+  l_free: "ಉಚಿತ", l_each: "ತಲಾ {amount}", trip_return: "ಹಿಂದಿರುಗುವ ಟ್ರಿಪ್ ಆರಂಭಿಸಿ (ಮಾರ್ಗ ತಿರುಗಿಸಿ)",
+  trip_same: "ಅದೇ ಮಾರ್ಗ ಆರಂಭಿಸಿ (0 ರಿಂದ)", trip_dialog: "ಟ್ರಿಪ್ #{n} ವೇಬಿಲ್", seats_word: "ಆಸನಗಳು",
+  seats_available: "ಆಸನಗಳು ಲಭ್ಯ", full: "ಭರ್ತಿ", r_ready: "ಸಿದ್ಧ", r_listening: "● ಕೇಳುತ್ತಿದೆ",
+  subsidy_line: "₹0 ಟಿಕೆಟ್‌ಗಳಿಗೆ ಸರ್ಕಾರ ₹{n} ಪಾವತಿಸುತ್ತದೆ", free_for_women: "{scheme} · ಮಹಿಳೆಯರಿಗೆ ಉಚಿತ",
+  bus_here: "ಬಸ್ ಇಲ್ಲಿದೆ", passed: "ದಾಟಿದೆ",
+};
 function u(key, vars = {}) {
   let s = (UI[state.uiLang] && UI[state.uiLang][key]) || UI.en[key] || key;
   for (const [k, v] of Object.entries(vars)) s = s.replace("{" + k + "}", v);
@@ -331,6 +367,7 @@ function applyUi() {
   document.querySelectorAll("[data-i18n]").forEach((n) => { n.textContent = u(n.dataset.i18n); });
   document.querySelectorAll(".ui-lang button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.ui === state.uiLang)));
   document.body.classList.toggle("ui-te", state.uiLang === "te");
+  document.body.classList.toggle("ui-kn", state.uiLang === "kn");
   $("howto").replaceChildren(...u("howto").map((x) => el("li", {}, x)));
 }
 
@@ -368,7 +405,7 @@ function stopAt(i) { return route().stops[i]; }
 /** Stop name in the conductor's script (Telugu / Hindi), for display and speech. */
 function localName(stop, lang = state.lang) {
   if (!stop) return "";
-  return lang === "te" ? stop.te : lang === "hi" ? stop.hi : stop.name;
+  return lang === "te" ? stop.te : lang === "hi" ? stop.hi : lang === "kn" ? (stop.kn || stop.te) : stop.name;
 }
 function typeInfo(id) {
   const info = state.types.find((x) => x.id === id) || { label: id };
@@ -420,7 +457,7 @@ function svcIcon(name, cls = "svc-icon") {
   const n = document.createElementNS(SVGNS, "svg");
   n.setAttribute("class", cls); n.setAttribute("aria-hidden", "true");
   const u = document.createElementNS(SVGNS, "use");
-  u.setAttribute("href", "#i-" + (CATEGORY_NAME[name] || name === "scheme" || name.startsWith("cat-") ? name : "intercity"));
+  u.setAttribute("href", "#i-" + (CATEGORY_NAME[name] || ["scheme", "ticket"].includes(name) || name.startsWith("cat-") ? name : "intercity"));
   n.append(u);
   return n;
 }
@@ -561,7 +598,8 @@ function startListening(mode) {
   try { speechSynthesis.cancel(); } catch (e) { /* ignore */ }
 
   const rec = new sup.SR();
-  rec.lang = LANGS[state.lang].code;
+  // Regional voice not installed in this browser? Fall back to Indian English once it fails.
+  rec.lang = state.voiceFallback ? "en-IN" : LANGS[state.lang].code;
   rec.continuous = true;          // keep listening while the button is held
   rec.interimResults = true;      // live words inside the button
   rec.maxAlternatives = 5;        // up to 5 guesses, all sent to the server
@@ -588,6 +626,7 @@ function startListening(mode) {
   catch (e) { session = null; setPrompt("Could not start the microphone: " + e.message, "error"); return; }
 
   session.timers.max = setTimeout(stopListening, MAX_LISTEN_MS);
+  beep(880);                              // mic is on
   document.body.classList.add("recording");
   $("mic").classList.add("recording");
   $("mic").setAttribute("aria-pressed", "true");
@@ -634,6 +673,7 @@ function finishListening(rec) {
   s.done = true;
   Object.values(s.timers).forEach(clearTimeout);
   session = null;
+  beep(580);                              // mic is off
   document.body.classList.remove("recording");
   const mic = $("mic");
   mic.classList.remove("recording");
@@ -651,14 +691,37 @@ function finishListening(rec) {
       "network": "No internet. Chrome's speech recognition needs internet - use the keypad meanwhile.",
       "language-not-supported": "This browser can't recognise " + LANGS[state.lang].name + ". Try Chrome, or English.",
     };
-    if (s.error && errors[s.error]) setPrompt(errors[s.error], "error");
+    if (s.error === "language-not-supported" && state.lang !== "en" && !state.voiceFallback) {
+      state.voiceFallback = true;
+      setPrompt(t("voice_fallback", { lang: LANGS[state.lang].name }), "ask");
+    } else if (s.error && errors[s.error]) setPrompt(errors[s.error], "error");
     else if (s.error !== "aborted") { setPrompt(t("no_speech"), "error"); }
     state.radarHint = null;
     renderRadar();
     return;
   }
+  // A breath or a bang (under 2 letters) is not an order: say so politely instead of guessing.
+  if (alts[0].text.replace(/\s/g, "").length < 2) {
+    setPrompt(t("no_speech"), "ask");
+    state.radarHint = null; renderRadar();
+    return;
+  }
   renderRadar();
   sendParse(alts, "voice");
+}
+/** Short, quiet beep (Web Audio) so the conductor knows by sound when the mic is on/off. */
+let audioCtx = null;
+function beep(freq) {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain(), now = audioCtx.currentTime;
+    o.type = "sine"; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.exponentialRampToValueAtTime(0.08, now + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+    o.connect(g).connect(audioCtx.destination);
+    o.start(now); o.stop(now + 0.13);
+  } catch (e) { /* no audio: fine */ }
 }
 
 function onPressStart() {
@@ -678,7 +741,9 @@ function onPressEnd() {
     $("micSub").textContent = t("tap_stop");
     armSilenceTimer(session.heardAt ? SILENCE_MS : FIRST_WORD_MS);
   } else {
-    stopListening();
+    // 350 ms grace: releasing a touch early must not clip the last word (the stop!).
+    const s = session;
+    s.timers.release = setTimeout(() => { if (session === s) stopListening(); }, 350);
   }
 }
 
@@ -1001,6 +1066,10 @@ function renderRadar() {
   }
 
   const g = [svg("path", { class: "r-track", d: arcPath(0, 1) })];
+  const ghost = svg("g", { class: "r-ghost" }, svg("rect", { x: -6, y: -4, width: 12, height: 7, rx: 2 }),
+    svg("circle", { cx: -3, cy: 3.5, r: 1.3 }), svg("circle", { cx: 3, cy: 3.5, r: 1.3 }),
+    svg("animateMotion", { dur: "9s", repeatCount: "indefinite", path: arcPath(0, 1), rotate: "auto" }));
+  g.push(ghost);
   if (target !== null && target > here && kind !== "warn")
     g.push(svg("path", { class: "r-trip", d: arcPath(stopT(here), stopT(target)) }));
   stops.forEach((s, i) => {
@@ -1202,6 +1271,7 @@ function renderReceipt() {
   $("printFreeBtn").hidden = !free;
   ["payCashBtn", "payUpiBtn", "payCardBtn"].forEach((id) => { $(id).hidden = free; $(id).disabled = o.printable === false; });
   $("printFreeBtn").disabled = o.printable === false;
+  $("discardBtn").disabled = false;             // printing disables the buttons; a new draft enables them
   $("payUpiBtn").disabled = o.printable === false || !state.upi.available;
   $("payUpiBtn").title = state.upi.available ? "" : u("upi_off", { reason: state.upi.reason || "" });
   renderScan(rc);
@@ -1536,6 +1606,16 @@ function renderDepotLog(alerts) {
 
 /* ---------- live load bar ---------- */
 let loadTimer = null;
+/** 1.2 s conductor splash (start-up and each new trip). */
+function splash(text) {
+  const sp = $("splash");
+  if (!sp) return;
+  if (text) $("splashSub").textContent = text;
+  sp.classList.remove("hide");
+  clearTimeout(splash.timer);
+  splash.timer = setTimeout(() => sp.classList.add("hide"), 1200);
+}
+
 /* ---------- trips: Trip #n of the shift (server keeps the counters) ---------- */
 async function loadTrip() {
   try {
@@ -1548,8 +1628,7 @@ function renderTripBar() {
   const t = state.tripInfo;
   if (!t) return;
   $("tripBadge").textContent = `TRIP #${t.trip_no}`;
-  $("tripStats").textContent = u("trip_stats", { tickets: t.tickets, money: t.cash + t.upi + t.card,
-    mlx: t.mahalakshmi_zero });
+  $("tripStats").replaceChildren(String(t.tickets), svcIcon("ticket", "trip-ticket"));
 }
 function waybillRows(t) {
   const sc = stateCfg(), rows = [
@@ -1578,6 +1657,7 @@ async function startTrip(reverse) {
     state.tripInfo = r.trip;
     changeRoute(r.route_id, 0);                                   // Stop 1 of the new journey
     setPrompt(u("trip_started", { n: r.trip.trip_no, from: r.trip.from, to: r.trip.to }), "good");
+    splash(`TRIP #${r.trip.trip_no} · ${r.trip.from} → ${r.trip.to}`);
     loadSummary();
   } catch (e) { setPrompt(e.message, "error"); }
 }
@@ -1908,6 +1988,7 @@ async function init() {
   renderKeypad();
   buildOrb();
   loadTrip();
+  splash();
   setLang(state.lang);
   startupChecks();
   loadSummary(); loadRecent();

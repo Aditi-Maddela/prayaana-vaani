@@ -621,3 +621,30 @@ body.ui-te { font-family: "Noto Sans Telugu", var(--ui); }
 .deck-grid.sleeper .seat::before { content: ""; position: absolute; top: 6px; left: 22%; right: 22%; height: 7px;
   border-radius: 4px; background: rgba(255,255,255,.55); }
 .deck-grid.sleeper .seat.taken::before { background: rgba(0,0,0,.12); }
+
+/* ---------- conductor logo (header + splash) ---------- */
+.logo.conductor { padding: 0; background: none; stroke-linecap: round; }
+.conductor .cv { fill: none; stroke: #1F1A14; stroke-width: 2.2; animation: flow 1.8s ease-in-out infinite; }
+.conductor .w2 { animation-delay: .35s; }
+body.recording .conductor .cv { animation-duration: .7s; }
+.splash { position: fixed; inset: 0; z-index: 100; display: grid; place-content: center; justify-items: center; gap: 6px;
+  background: var(--bg); transition: opacity .35s ease; }
+.splash.hide { opacity: 0; pointer-events: none; }
+.splash-logo { width: 120px; height: 120px; animation: pop .6s cubic-bezier(.2,1.4,.4,1); }
+.splash-title { margin: 6px 0 0; font-size: 24px; font-weight: 800; }
+.splash-sub { margin: 0; color: var(--muted); font-family: "Noto Sans Telugu", "Noto Sans Kannada", var(--ui); }
+@keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+/* ---------- trip pill: count + ticket icon only ---------- */
+.trip-stats { display: inline-flex; align-items: center; gap: 5px; color: var(--text); font-size: 15px; font-weight: 800; }
+.trip-stats svg { width: 20px; height: 20px; color: var(--text); stroke-width: 1.8; }
+
+/* ---------- Kannada screen ---------- */
+.ui-lang button.kn { font-family: "Noto Sans Kannada", var(--ui); font-weight: 700; }
+body.ui-kn { font-family: "Noto Sans Kannada", var(--ui); }
+.ui-lang button { min-width: 32px; padding: 0 7px; }
+
+/* ---------- a small bus gliding along the route arc ---------- */
+.r-ghost rect { fill: var(--yellow-deep); opacity: .55; }
+.r-ghost circle { fill: var(--ink); opacity: .55; }
+@media (prefers-reduced-motion: reduce) { .r-ghost { display: none; } .splash { display: none; } }
