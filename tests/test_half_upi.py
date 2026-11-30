@@ -149,36 +149,36 @@ class HalfTicketFares(unittest.TestCase):
         for service in fares.SERVICES_BY_ID:
             self.assertEqual(fares.eligibility("half", service), "pays")
 
-    def test_blocked_where_no_child_fare_rule(self):
-        for route, service, to in [("R39", "city_ordinary", 17), ("R39", "metro_express", 17),
-                                   ("MGBS-BDC", "lahari_ac", 8)]:
+    def test_blocked_only_where_the_full_fare_is_unknown(self):
+        # Half = 50% of the full fare on every bus; without a full fare there is nothing to halve.
+        for route, service, to in [("MGBS-BDC", "lahari_non_ac", 8), ("500D", "bmtc_ordinary", 9)]:
             o = fares.build_order(route, service, 0, to, {"half": 1})
             self.assertFalse(o["printable"], service)
             self.assertEqual(o["lines"][0]["status"], "fare_unverified", service)
             self.assertIsNone(o["lines"][0]["fare_each"], service)
 
-    def test_no_child_rule_for_sleepers(self):
-        self.assertIsNone(fares.child_rule("lahari_ac"))
-        self.assertIsNone(fares.half_fare("lahari_ac", fares.fare("lahari_ac", 100)))
+    def test_half_on_buses_without_a_published_child_rule(self):
+        o = fares.build_order("MGBS-BDC", "lahari_ac", 0, 8, {"half": 1})
+        self.assertEqual(o["lines"][0]["fare_each"], 315)            # 50% of ₹627 -> ₹315
+        self.assertIn("PROTOTYPE", o["half_basis"])
 
-    def test_city_half_can_charge_full_fare_instead(self):
+    def test_city_half_with_full(self):
         o = fares.build_order("R39", "city_ordinary", 10, 17, {"half": 1, "full": 1})
-        self.assertEqual(o["warnings"][0]["code"], "half_fare_unverified")
-        self.assertTrue(o["can_charge_full"])
+        self.assertTrue(o["printable"])
+        self.assertEqual(o["total"], 30 + 15)
 
-    def test_city_prototype_assumption_is_opt_in_and_labelled(self):
-        self.assertFalse(fares.CITY_HALF_ASSUMPTION)               # off by default
-        fares.CITY_HALF_ASSUMPTION = True
+    def test_city_half_is_on_by_default_and_labelled(self):
+        self.assertTrue(fares.CITY_HALF_ASSUMPTION)                # on unless HALF_FARE_CITY_ASSUMPTION=0
+        o = fares.build_order("R39", "city_ordinary", 10, 17, {"half": 1})
+        self.assertTrue(o["printable"])
+        self.assertEqual(o["lines"][0]["fare_each"], 15)           # ₹30 / 2 -> ₹15
+        self.assertIn("PROTOTYPE ASSUMPTION", o["half_basis"])
+        fares.CITY_HALF_ASSUMPTION = False                         # the switch still works
         try:
-            o = fares.build_order("R39", "city_ordinary", 10, 17, {"half": 1})
-            self.assertTrue(o["printable"])
-            self.assertEqual(o["lines"][0]["fare_each"], 15)       # ₹30 / 2 -> ₹15
-            self.assertIn("PROTOTYPE ASSUMPTION", o["half_basis"])
+            self.assertFalse(fares.build_order("R39", "city_ordinary", 10, 17, {"half": 1})["printable"])
         finally:
-            fares.CITY_HALF_ASSUMPTION = False
+            fares.CITY_HALF_ASSUMPTION = True
 
-
-# ====================================================================== UPI link + QR
 class UpiLink(unittest.TestCase):
     cfg = payments.load_config(DEMO_VPA, DEMO_NAME)
 
@@ -385,15 +385,11 @@ class UpiServer(ServerBase):
         self.assertEqual(self.pay(paid["batch_id"], "refund")[0], 400)
         self.assertEqual(self.call("POST", "/api/tickets/payment", {"action": "cash"})[0], 400)
 
-    def test_half_ticket_blocked_on_city_is_not_saved(self):
-        before = self.recent()
+    def test_half_ticket_on_city_is_saved(self):
         body = {"route_id": "R39", "from_index": 10, "to_index": 17, "service": "city_ordinary",
                 "tickets": {"half": 1}, "method": "voice", "txn_id": "txn-city-half"}
-        status, err = self.call("POST", "/api/tickets", body)
-        self.assertEqual(status, 400)
-        self.assertIn("Half Ticket fare", err["error"])
-        self.assertEqual(self.recent(), before)
-
+        status, saved = self.call("POST", "/api/tickets", body)
+        self.assertEqual((status, saved["total"]), (201, 15))
 
 class UpiUnavailableServer(ServerBase):
     UPI = (None, None)

@@ -47,8 +47,7 @@ STOPS = {
     "cbit": ("CBIT", "సీబీఐటీ", "सीबीआईटी",
              ["c b i t", "see bit", "sea bit", "c bit", "cbit college",
               "chaitanya bharathi", "chaitanya bharati",
-              # Gandipet is the locality CBIT is in, not a separate stop on R39.
-              "gandipet", "గండిపేట", "गंडीपेट",
+
               "సిబిఐటి", "సీబీఐటి", "చైతన్య భారతి", "सी बी आई टी", "चैतन्य भारती"]),
 
     # --- Hyderabad: Koti -> Patancheru (NH-65 city corridor) ----------------
@@ -153,7 +152,7 @@ STOPS = {
     # --- Airport (Pushpak AC): JBS -> RGIA ----------------------------------
     "paryatak_bhavan": ("Paryatak Bhavan", "పర్యాటక భవన్", "पर्यटक भवन",
                         ["paryatak bhavan begumpet", "begumpet paryatak bhavan"]),
-    "nmdc": ("NMDC", "ఎన్ఎండీసీ", "एनएमडीसी", ["n m d c", "nmdc masab tank", "masab tank"]),
+    "nmdc": ("NMDC", "ఎన్ఎండీసీ", "एनएमडीसी", ["n m d c", "nmdc masab tank"]),
     "rgia": ("RGIA Airport", "శంషాబాద్ ఎయిర్‌పోర్ట్", "हवाई अड्डा",
              ["airport", "rgia", "r g i a", "hyderabad airport", "shamshabad airport",
               "ఎయిర్‌పోర్ట్", "ఎయిర్ పోర్ట్", "విమానాశ్రయం", "एयरपोर्ट"]),
@@ -224,6 +223,29 @@ STOPS = {
                       ["srirangapattana", "ಶ್ರೀರಂಗಪಟ್ಟಣ"]),
     "mysuru": ("Mysuru", "మైసూరు", "मैसूर", ["mysore", "mysuru bus stand", "ಮೈಸೂರು"]),
 
+    # --- Route 505: Mehdipatnam -> Shankarpally ----------------------------
+    "nanal_nagar": ("Nanal Nagar", "నానల్ నగర్", "नानल नगर", ["nanalnagar", "nanal nagar x road"]),
+    "bapu_ghat": ("Bapu Ghat", "బాపూ ఘాట్", "बापू घाट", ["bapughat", "bapu ghat langar houz"]),
+    "taramati_baradari": ("Taramati Baradari", "తారామతి బారాదరి", "तारामती बारादरी",
+                          ["taramati", "taramathi baradari"]),
+    "kokapet_x": ("Kokapet X Road", "కోకాపేట్ క్రాస్ రోడ్", "कोकापेट क्रॉस रोड",
+                  ["kokapet", "kokapet x roads", "kokapeta"]),
+    "gandipet_x": ("Gandipet X Road", "గండిపేట క్రాస్ రోడ్", "गंडीपेट क्रॉस रोड",
+                   ["gandipet", "గండిపేట", "गंडीपेट", "gandipet x roads"]),
+    "ocean_park": ("Ocean Park", "ఓషన్ పార్క్", "ओशन पार्क", ["ocean park gandipet"]),
+    "khanapur": ("Khanapur", "ఖానాపూర్", "खानापुर", ["khanapuram"]),
+    "janwada_x": ("Janwada X Road", "జన్వాడ క్రాస్ రోడ్", "जनवाड़ा क्रॉस रोड", ["janwada", "janwada x roads"]),
+    "mokila": ("Mokila", "మోకిల", "मोकिला", ["mokilla"]),
+    "shankarpally": ("Shankarpally", "శంకర్‌పల్లి", "शंकरपल्ली",
+                     ["shankarpalli", "shankarpalle", "shankarpally bus station"]),
+
+    # --- Route 113M: Uppal -> Mehdipatnam ------------------------------------
+    "rtc_x_roads": ("RTC X Roads", "ఆర్టీసీ క్రాస్ రోడ్స్", "आरटीसी क्रॉस रोड",
+                    ["rtc x road", "rtc cross roads", "r t c x roads", "musheerabad"]),
+    "chikkadpally": ("Chikkadpally", "చిక్కడపల్లి", "चिक्कड़पल्ली", ["chikkadpalli", "chikkadapally"]),
+    "narayanguda": ("Narayanguda", "నారాయణగూడ", "नारायणगुडा", ["narayan guda"]),
+    "masab_tank": ("Masab Tank", "మాసబ్ ట్యాంక్", "मासाब टैंक", ["masabtank", "masab tank"]),
+
     # --- Telangana rural: Ibrahimpatnam -> Hayathnagar (Palle Velugu) --------
     "ibrahimpatnam": ("Ibrahimpatnam", "ఇబ్రహీంపట్నం", "इब्राहिमपटनम", ["ibrahimpatnam bus stand", "ibp"]),
     "sheriguda": ("Sheriguda", "షేరిగూడ", "शेरिगुडा", ["sherguda"]),
@@ -282,35 +304,35 @@ CITY = ["city_ordinary", "metro_express", "metro_deluxe", "e_express"]
 
 BASE_ROUTES = [
     # ===================== Telangana (TGSRTC) - 5 routes =====================
-    # City: R39 and Pushpak (airport) · Rural: Ibrahimpatnam · District: Nalgonda, Bhadrachalam
-    {"id": "R39", "kind": "city", "name": "R39 · Ashtalakshmi Temple → CBIT",
-     "note": "CBIT college route (stop order from CBIT's published 2025 routes)",
-     "services": ["city_ordinary", "metro_express", "metro_deluxe", "metro_luxury_ac"],
+    # City: 505 and 113M · District: Nalgonda · Intercity: Pushpak airport, Bhadrachalam sleeper
+    {"id": "505", "kind": "city", "name": "505 · Mehdipatnam → Shankarpally",
+     "note": "Stop list as given by the project team (field knowledge) - not found in a "
+             "published TGSRTC list; km approximate",
+     "services": ["city_ordinary", "metro_express", "metro_deluxe"], "stops": [
+        ("mehdipatnam", 0), ("nanal_nagar", 1.5), ("langar_houz", 3), ("bapu_ghat", 4.5),
+        ("taramati_baradari", 6), ("narsingi", 11), ("kokapet_x", 13), ("gandipet_x", 15),
+        ("ocean_park", 16.5), ("cbit", 18), ("khanapur", 20), ("janwada_x", 23), ("mokila", 27),
+        ("shankarpally", 34)]},
+    {"id": "113M", "kind": "city", "name": "113M · Uppal X Road → Mehdipatnam",
+     "note": "Stop list as given by the project team (field knowledge) - not found in a "
+             "published TGSRTC list; km approximate",
+     "services": ["city_ordinary", "metro_express", "metro_deluxe", "metro_luxury_ac"], "stops": [
+        ("uppal_x_road", 0), ("habsiguda", 3.5), ("tarnaka", 6), ("rtc_x_roads", 10),
+        ("chikkadpally", 11), ("narayanguda", 12.5), ("lakdikapul", 15), ("masab_tank", 17),
+        ("mehdipatnam", 19.5)]},
+    {"id": "NLG-MGBS", "kind": "district", "name": "Nalgonda → MGBS",
+     "note": "NH-65 via Narketpally and Choutuppal; km approximate",
+     "services": ["express", "palle_velugu", "e_express", "deluxe", "super_luxury", "rajadhani"],
      "stops": [
-        ("ashtalakshmi", 0), ("kothapet", 1.5), ("chaitanyapuri", 2.5),
-        ("dilsukhnagar", 4), ("moosarambagh", 5.5), ("malakpet", 7), ("nalgonda_x", 8),
-        ("koti", 10), ("abids", 11.5), ("lakdikapul", 13), ("mehdipatnam", 16.5),
-        ("langar_houz", 19), ("sun_city", 22), ("bandlaguda", 24), ("kali_mandir", 26),
-        ("appa_junction", 28), ("narsingi", 30), ("cbit", 32)]},
-    {"id": "PUSHPAK", "kind": "city", "name": "Pushpak · JBS → RGIA Airport",
+        ("nalgonda", 0), ("narketpally", 21), ("chityal", 33), ("choutuppal", 46),
+        ("abdullapurmet", 69), ("hayathnagar", 76), ("lb_nagar", 86), ("dilsukhnagar", 89),
+        ("mgbs", 96)]},
+    {"id": "PUSHPAK", "kind": "intercity", "name": "Pushpak · JBS → RGIA Airport",
      "note": "Pushpak airport service via Paryatak Bhavan, NMDC, Mehdipatnam, Aramghar; km approximate",
      "services": ["pushpak_ac"], "stops": [
         ("jbs", 0), ("secunderabad", 2), ("paryatak_bhavan", 6), ("nmdc", 12),
         ("mehdipatnam", 14), ("aramghar", 24), ("shamshabad", 33), ("rgia", 40)]},
-    {"id": "IBP-HYT", "kind": "rural", "name": "Ibrahimpatnam → Hayathnagar",
-     "note": "Rural Palle Velugu sample; stop order from public maps, km approximate - "
-             "verify with the depot",
-     "services": ["palle_velugu"], "stops": [
-        ("ibrahimpatnam", 0), ("sheriguda", 5), ("turkayamjal", 11), ("injapur", 15),
-        ("hayathnagar", 21)]},
-    {"id": "NLG-MGBS", "kind": "district", "name": "Nalgonda → MGBS",
-     "note": "NH-65 via Narketpally and Choutuppal; km approximate",
-     "services": ["express", "palle_velugu", "deluxe", "super_luxury", "rajadhani"], "stops": [
-        ("nalgonda", 0), ("narketpally", 21), ("chityal", 33), ("choutuppal", 46),
-        ("abdullapurmet", 69), ("hayathnagar", 76), ("lb_nagar", 86), ("dilsukhnagar", 89),
-        ("mgbs", 96)]},
-
-    {"id": "MGBS-BDC", "kind": "district", "name": "MGBS → Bhadrachalam (sleeper)",
+    {"id": "MGBS-BDC", "kind": "intercity", "name": "MGBS → Bhadrachalam (sleeper)",
      "note": "Overnight corridor via Suryapet, Khammam, Kothagudem; Lahari sleepers run here. "
              "km approximate",
      "services": ["lahari_ac", "lahari_non_ac", "rajadhani", "super_luxury"], "stops": [
@@ -370,7 +392,7 @@ def _build_routes():
 
 ROUTES = _build_routes()
 ROUTES_BY_ID = {r["id"]: r for r in ROUTES}
-DEFAULT_ROUTE = "R39"
+DEFAULT_ROUTE = "505"
 
 
 def stop_ids(route):
@@ -425,7 +447,7 @@ MAX_PER_TYPE = 60  # a bus can't hold more than this of one ticket type
 # ---------------------------------------------------------------------------
 NUMBER_WORDS = {
     # English
-    "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7,
+    "zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7,
     "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12,
     # Romanised Telugu (counting + people-counting words)
     "oka": 1, "okati": 1, "okka": 1, "okaru": 1, "okkaru": 1,
@@ -446,6 +468,10 @@ NUMBER_WORDS = {
     # Romanised Hindi
     "ek": 1, "do": 2, "teen": 3, "char": 4, "chaar": 4, "paanch": 5, "panch": 5,
     "chhe": 6, "chhah": 6, "saat": 7, "aath": 8, "nau": 9, "das": 10,
+    # Kannada (script + romanised)
+    "ಒಂದು": 1, "ಒಬ್ಬರು": 1, "ಎರಡು": 2, "ಇಬ್ಬರು": 2, "ಮೂರು": 3, "ಮೂವರು": 3, "ನಾಲ್ಕು": 4,
+    "ಐದು": 5, "ಆರು": 6, "ಏಳು": 7, "ಎಂಟು": 8, "ಒಂಬತ್ತು": 9, "ಹತ್ತು": 10,
+    "ondu": 1, "eradu": 2, "mooru": 3, "naalku": 4, "elu": 7, "entu": 8, "hattu": 10,
     # Devanagari Hindi
     "एक": 1, "दो": 2, "तीन": 3, "चार": 4, "पांच": 5, "पाँच": 5, "छह": 6, "छः": 6,
     "सात": 7, "आठ": 8, "नौ": 9, "दस": 10,
@@ -462,7 +488,8 @@ NUMBER_HOMOPHONES = {"to": 2, "too": 2, "tu": 2, "for": 4, "fore": 4, "won": 1,
 
 TICKET_WORDS = {
     "mahalakshmi": [
-        "mahalakshmi", "maha lakshmi", "mahalaxmi", "mahalakshmis", "ladies", "lady",
+        "mahalakshmi", "maha lakshmi", "mahalaxmi", "mahalaksmi", "mahalakshmee", "mahalakshmis",
+        "ladies", "lady", "ಮಹಿಳೆ", "ಮಹಿಳೆಯರು", "ಹೆಂಗಸರು",
         "woman", "women", "free", "mahila", "mahilalu", "aadavallu", "adavallu",
         "aadavaallu", "మహాలక్ష్మి", "మహాలక్ష్మీ", "మహా లక్ష్మి", "లేడీస్", "లేడీ",
         "ఆడవాళ్ళు", "ఆడవాళ్లు", "మహిళలు", "మహిళ", "ఫ్రీ",
@@ -478,16 +505,21 @@ TICKET_WORDS = {
         "old age", "సీనియర్", "సీనియర్లు", "సీనియర్ సిటిజన్", "వృద్ధులు", "వృద్ధుడు",
         "सीनियर", "सीनियर सिटीजन", "बुजुर्ग", "concession", "senior concession"],
     "student": [
-        "student", "students", "student pass", "విద్యార్థి", "విద్యార్థులు",
+        "student", "students", "student pass", "pass", "bus pass", "విద్యార్థి", "విద్యార్థులు",
+        "ವಿದ್ಯಾರ್ಥಿ", "ವಿದ್ಯಾರ್ಥಿಗಳು", "ಸ್ಟೂಡೆಂಟ್",
         "స్టూడెంట్", "స్టూడెంట్స్", "छात्र", "छात्रा", "स्टूडेंट", "विद्यार्थी"],
     "full": [
-        "full", "fullu", "full fare", "general", "normal", "paid", "adult", "gents",
+        "full", "fullu", "full fare", "general", "normal", "paid", "adult", "adults", "gents",
+        "single", "ಫುಲ್", "ಪೂರ್ಣ",
         "ఫుల్", "జనరల్", "జెంట్స్", "फुल", "जनरल", "पूरा", "जेंट्स"],
     # Half Ticket (child). Exact words only - "off"/"of" are NOT here (see
     # HALF_SOUNDALIKES). Girl-only words (बच्ची, ammayi) are left out on purpose:
     # a girl may be a Mahalakshmi passenger, so the conductor must say which.
     "half": [
         "half", "half ticket", "half tickets", "halves", "haaf", "half tikat",
+        # "off ticket" is how speech-to-text often writes "half ticket"; with the word
+        # "ticket" it is unambiguous (a bare "two off CBIT" still asks).
+        "off ticket", "off tickets", "ಹಾಫ್", "ಮಕ್ಕಳು", "ಮಗು",
         "child", "children", "child ticket", "kid", "kids",
         "pillalu", "pilladu", "pillodu", "హాఫ్", "హాఫ్ టికెట్", "హాఫ్ టికెట్లు",
         "చైల్డ్", "పిల్లలు", "పిల్లాడు",
@@ -507,13 +539,13 @@ TICKET_WORDS = {
 }
 
 COMMAND_WORDS = {
-    "confirm": ["ok", "okay", "okey", "yes", "print", "print it", "confirm", "done",
+    "confirm": ["ok", "okay", "okey", "yes", "print", "print it", "confirm", "done", "ಸರಿ", "ಹೌದು",
                 "sare", "sari", "avunu", "haan", "han", "haa", "theek hai", "thik hai",
                 "theek", "సరే", "సరి", "అవును", "ఓకే", "ప్రింట్", "ठीक है", "ठीक",
                 "हां", "हाँ", "ओके", "प्रिंट"],
     "reject": ["no", "nope", "discard", "wrong", "vaddu", "nahi", "nahin", "galat",
                "వద్దు", "తప్పు", "नहीं", "नही", "गलत"],
-    "cancel": ["cancel", "cancel last", "cancel ticket", "raddu", "radd", "రద్దు",
+    "cancel": ["cancel", "cancel last", "cancel ticket", "raddu", "radd", "రద్దు", "ರದ್ದು",
                "క్యాన్సిల్", "कैंसल", "रद्द"],
     "summary": ["summary", "total", "lekka", "hisaab", "hisab", "report",
                 "లెక్క", "సమ్మరీ", "हिसाब", "समरी"],
@@ -585,7 +617,7 @@ CORRECTION_WORDS = ["no", "not", "sorry", "correction", "wait", "vaddu", "kaadu"
 HALF_SOUNDALIKES = ["off", "of", "aaf", "ऑफ", "ఆఫ్"]
 
 FILLER_WORDS = [
-    "ticket", "tickets", "tikat", "pass", "fare", "from", "to", "ki", "ku", "ko",
+    "ticket", "tickets", "tikat", "fare", "from", "to", "ki", "ku", "ko",
     "se", "tak", "nunchi", "nundi", "varaku", "and", "aur", "mariyu", "please",
     "ivvandi", "kavali", "dijiye", "chahiye", "the", "a", "an",
     "టికెట్", "టికెట్లు", "టికెట్స్", "టిక్కెట్", "నుంచి", "నుండి", "వరకు", "కి",
@@ -597,7 +629,16 @@ FROM_BEFORE = {"from"}
 FROM_AFTER = {"nunchi", "nundi", "se", "నుంచి", "నుండి", "से"}
 
 # Telugu case endings stuck onto names: కోఠికి, మెహదీపట్నంకు, సీనియర్లు
-SUFFIXES = ["నుంచి", "నుండి", "వరకు", "నికి", "కి", "కు", "కీ", "లో", "లు", "ki", "ku"]
+SUFFIXES = ["నుంచి", "నుండి", "వరకు", "నికి", "కి", "కు", "కీ", "లో", "లు", "ki", "ku",
+            "ಇಂದ", "ವರೆಗೆ", "ಕ್ಕೆ", "ಗೆ"]                     # Kannada: from / up to / to
+
+
+def kannada_name(stop_id):
+    """The stop's Kannada name: its first alias written in Kannada script, if any."""
+    for alias in STOPS[stop_id][3]:
+        if any("\u0c80" <= ch <= "\u0cff" for ch in alias):
+            return alias
+    return None
 
 
 def public_routes():
@@ -605,6 +646,7 @@ def public_routes():
     return [{"id": r["id"], "name": r["name"], "kind": r["kind"], "reverse_id": r["reverse_id"],
              "state": r["state"],
              "services": r["services"], "note": r.get("note", ""),
-             "stops": [{"id": s, "name": STOPS[s][0], "te": STOPS[s][1], "hi": STOPS[s][2], "km": km}
+             "stops": [{"id": s, "name": STOPS[s][0], "te": STOPS[s][1], "hi": STOPS[s][2],
+                        "kn": kannada_name(s), "km": km}
                        for s, km in r["stops"]]}
             for r in ROUTES]

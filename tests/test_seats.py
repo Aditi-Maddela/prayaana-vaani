@@ -54,7 +54,7 @@ class LahariSleeperRoute(unittest.TestCase):
     def test_lahari_ac_listed_fare_and_berths(self):
         from app import data
         r = data.ROUTES_BY_ID["MGBS-BDC"]
-        self.assertEqual((r["kind"], r["services"][0]), ("district", "lahari_ac"))
+        self.assertEqual((r["kind"], r["services"][0]), ("intercity", "lahari_ac"))
         o = fares.build_order("MGBS-BDC", "lahari_ac", 0, 8, {"full": 2})
         self.assertEqual((o["printable"], o["total"]), (True, 2 * 627))
         self.assertIn("AbhiBus", o["fare_basis"])

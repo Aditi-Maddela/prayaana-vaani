@@ -19,6 +19,7 @@ ASHTALAKSHMI, KOTI, MEHDIPATNAM, LANGAR, SUN_CITY, APPA, NARSINGI, CBIT = 0, 7, 
 
 
 def parse(text, current=MEHDIPATNAM, **kw):
+    kw.setdefault("route_id", "R39")          # test-only fixture route (tests/fixtures.py)
     return nlu.parse_text(text, current_index=current, **kw)
 
 
@@ -366,8 +367,8 @@ class CbitTerminus(unittest.TestCase):
         self.assertEqual(r["order"]["total"], 15)
 
     def test_cbit_by_voice_in_every_script(self):
-        for text in ["CBIT", "C B I T", "సిబిఐటి", "సీబీఐటీ", "सीबीआईटी", "Gandipet", "గండిపేట",
-                     "chaitanya bharathi"]:
+        # Gandipet is now its own stop (Gandipet X Road on route 505), not CBIT.
+        for text in ["CBIT", "C B I T", "సిబిఐటి", "సీబీఐటీ", "सीबीआईटी", "chaitanya bharathi"]:
             r = parse("two ladies " + text, current=APPA)
             self.assertEqual((r["status"], r["order"]["to"]), ("ok", "CBIT"), text)
 
@@ -451,7 +452,7 @@ class Alternatives(unittest.TestCase):
         self.assertNotEqual(r["status"], "ok")
 
     def test_plain_text_payload(self):
-        r = nlu.understand({"text": "one senior CBIT", "current_index": MEHDIPATNAM})
+        r = nlu.understand({"text": "one senior CBIT", "route_id": "R39", "current_index": MEHDIPATNAM})
         self.assertEqual(r["status"], "ok")
 
     def test_empty_payload(self):

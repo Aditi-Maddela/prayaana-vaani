@@ -46,7 +46,7 @@ class Config(unittest.TestCase):
 
     def test_telangana_unchanged(self):
         self.assertEqual(states.DEFAULT_STATE, "TG")
-        self.assertEqual(data.DEFAULT_ROUTE, "R39")
+        self.assertEqual(data.DEFAULT_ROUTE, "505")
         self.assertEqual(fares.MAHALAKSHMI_FREE,
                          {"city_ordinary", "metro_express", "palle_velugu", "express", "e_express"})
 
@@ -67,7 +67,8 @@ class Eligibility(unittest.TestCase):
     def test_passes_and_half_never_free_in_any_state(self):
         for sid in fares.SERVICES_BY_ID:
             self.assertEqual(fares.eligibility("senior", sid), "unverified")
-            self.assertEqual(fares.eligibility("student", sid), "unverified")
+            self.assertEqual(fares.eligibility("student", sid),
+                             "free" if sid in fares.STUDENT_PASS_VALID else "unverified")
             self.assertEqual(fares.eligibility("half", sid), "pays")
 
 

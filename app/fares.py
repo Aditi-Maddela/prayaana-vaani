@@ -232,7 +232,10 @@ CHILD_FARE = {
 # City buses have NO child-fare rule in our sources. A demo can opt in to a
 # clearly labelled PROTOTYPE assumption (50%, rounded up to ₹5) with
 # HALF_FARE_CITY_ASSUMPTION=1. Off by default: city Half Tickets are blocked.
-CITY_HALF_ASSUMPTION = os.environ.get("HALF_FARE_CITY_ASSUMPTION", "") == "1"
+# Half Ticket on every bus with a known full fare: where no child-fare rule is
+# published, a clearly labelled 50% (rounded up to ₹5) is used. ON by default;
+# HALF_FARE_CITY_ASSUMPTION=0 turns it off (those Half Tickets are then blocked).
+CITY_HALF_ASSUMPTION = os.environ.get("HALF_FARE_CITY_ASSUMPTION", "1") != "0"
 CITY_HALF_RULE = {"percent": 50, "round_to": 5, "source": "PROTOTYPE"}
 CITY_HALF_SERVICES = {"city_ordinary", "metro_express"}
 
@@ -312,6 +315,10 @@ FLAT_TICKETS = {
                 "valid": {"express", "e_express", "deluxe", "e_deluxe"}},   # Express MST -> Deluxe
 }
 MANUAL_TICKETS = {"luggage", "penalty"}
+# Telangana student bus pass: reported valid on City Ordinary, Metro Express (Siasat,
+# 2025 fare revision "extends validity to Metro Express") and Palle Velugu (Telangana
+# Today / Hans India, 2022). The conductor checks the pass; the ticket is ₹0.
+STUDENT_PASS_VALID = {"city_ordinary", "metro_express", "palle_velugu"}
 MAX_MANUAL_AMOUNT = 5000
 JOURNEY_TYPES = {"full", "half", "mahalakshmi", "senior", "student", "excess"}
 
@@ -328,12 +335,16 @@ def eligibility(type_id, service_id):
         if service_id in scheme["not_covered"]:
             return "pays"          # not covered by the scheme -> needs a full ticket
         return "unverified"
-    return "unverified"            # Senior / Student pass rules: no source found
+    if type_id == "student" and service_id in STUDENT_PASS_VALID:
+        return "free"              # pass holder pays ₹0; the state's subsidy is recorded
+    return "unverified"            # Senior pass; Student pass elsewhere: no source found
 
 
 def child_rule(service_id):
+    """Published child-fare rule (TSRTC circular) or, when none is published, the
+    labelled 50% prototype rule - for every bus category, every state."""
     rule = CHILD_FARE.get(service_id)
-    if rule is None and CITY_HALF_ASSUMPTION and service_id in CITY_HALF_SERVICES:
+    if rule is None and CITY_HALF_ASSUMPTION:
         rule = CITY_HALF_RULE
     return rule
 
@@ -357,7 +368,7 @@ def half_basis(service_id):
     if rule.get("minimum"):
         text += " (min ₹%d)" % rule["minimum"]
     if rule["source"] == "PROTOTYPE":
-        return text + " - PROTOTYPE ASSUMPTION, not verified TGSRTC policy."
+        return text + " - PROTOTYPE ASSUMPTION (no published child-fare rule for this bus)."
     return text + " per TSRTC circular 03.12.2019."
 
 

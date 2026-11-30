@@ -12,6 +12,16 @@ from app import data
 CITY = ["city_ordinary", "metro_express", "metro_deluxe", "e_express"]
 
 FIXTURE_ROUTES = [
+    # The former CBIT college route, kept for the parser tests built around it.
+    {"id": "R39", "kind": "city", "state": "TG", "name": "R39 · Ashtalakshmi Temple → CBIT",
+     "note": "CBIT college route (stop order from CBIT's published 2025 routes)",
+     "services": ["city_ordinary", "metro_express", "metro_deluxe", "metro_luxury_ac"],
+     "stops": [
+        ("ashtalakshmi", 0), ("kothapet", 1.5), ("chaitanyapuri", 2.5),
+        ("dilsukhnagar", 4), ("moosarambagh", 5.5), ("malakpet", 7), ("nalgonda_x", 8),
+        ("koti", 10), ("abids", 11.5), ("lakdikapul", 13), ("mehdipatnam", 16.5),
+        ("langar_houz", 19), ("sun_city", 22), ("bandlaguda", 24), ("kali_mandir", 26),
+        ("appa_junction", 28), ("narsingi", 30), ("cbit", 32)]},
     {"id": "MGBS-WGL", "kind": "district", "state": "TG", "name": "MGBS → Warangal (NH-163)",
      "services": ["palle_velugu", "express", "deluxe", "e_deluxe", "super_luxury", "rajadhani"],
      "stops": [
@@ -61,6 +71,10 @@ def install():
 
 
 def remove():
+    """Kept for compatibility; the fixtures are installed once for the whole test run."""
+
+
+def _remove_all():
     for r in FIXTURE_ROUTES:
         data.ROUTES_BY_ID.pop(r["id"], None)
         data.ROUTES_BY_ID.pop(r["id"] + "-R", None)

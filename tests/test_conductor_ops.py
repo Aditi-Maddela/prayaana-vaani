@@ -30,7 +30,7 @@ class Categories(unittest.TestCase):
     def test_each_state_has_its_categories(self):
         kinds = {st: sorted(r["kind"] for r in data.ROUTES if r["state"] == st and not r["id"].endswith("-R"))
                  for st in ("TG", "KA", "AP")}
-        self.assertEqual(kinds["TG"], ["city", "city", "district", "district", "rural"])
+        self.assertEqual(kinds["TG"], ["city", "city", "district", "intercity", "intercity"])
         self.assertEqual(kinds["KA"], ["city", "district", "intercity"])
         self.assertEqual(kinds["AP"], ["city", "district", "intercity"])
 
@@ -52,7 +52,7 @@ class TierFares(unittest.TestCase):
         self.assertFalse(order("R39", "metro_luxury_ac", 0, 11, {"full": 1})["printable"])
 
     def test_rural_and_district_tiers(self):
-        self.assertTrue(order("IBP-HYT", "palle_velugu", 0, 4, {"full": 1})["printable"])
+        self.assertTrue(order("NLG-MGBS", "palle_velugu", 0, 4, {"full": 1})["printable"])
         for service in ("palle_velugu", "express", "deluxe", "super_luxury"):
             o = order("NLG-MGBS", service, 0, 8, {"full": 1})
             self.assertTrue(o["printable"], service)

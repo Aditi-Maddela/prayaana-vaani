@@ -61,18 +61,19 @@ class ApiTest(unittest.TestCase):
         status, body = self.call("GET", "/api/routes")
         self.assertEqual(status, 200)
         ids = [r["id"] for r in body["routes"] if r["state"] == "TG"]   # Telangana routes
-        self.assertEqual(ids[:2], ["R39", "R39-R"])           # every route has a return trip
+        self.assertEqual(ids[:2], ["505", "505-R"])           # every route has a return trip
         # Telangana: 5 routes; Karnataka and Andhra Pradesh: 3 each (all with return trips).
-        self.assertEqual(ids, ["R39", "R39-R", "PUSHPAK", "PUSHPAK-R", "IBP-HYT", "IBP-HYT-R",
-                               "NLG-MGBS", "NLG-MGBS-R", "MGBS-BDC", "MGBS-BDC-R"])
+        self.assertEqual(ids, ["505", "505-R", "113M", "113M-R", "NLG-MGBS", "NLG-MGBS-R",
+                               "PUSHPAK", "PUSHPAK-R", "MGBS-BDC", "MGBS-BDC-R"])
         self.assertEqual(len(body["routes"]), 22)
         for st, n in (("TG", 5), ("KA", 3), ("AP", 3)):
             forward = [r for r in body["routes"] if r["state"] == st and not r["id"].endswith("-R")]
             self.assertEqual(len(forward), n, st)
-        r39 = body["routes"][0]
-        self.assertEqual(len(r39["stops"]), 18)
-        self.assertEqual([s["name"] for s in r39["stops"][-3:]], ["Appa Junction", "Narsingi", "CBIT"])
-        self.assertEqual(r39["stops"][MEHDIPATNAM]["name"], "Mehdipatnam")
+        r505 = body["routes"][0]
+        self.assertEqual(r505["id"], "505")
+        names = [st["name"] for st in r505["stops"]]
+        self.assertEqual((names[0], names[-1]), ("Mehdipatnam", "Shankarpally"))
+        self.assertIn("CBIT", names)
         self.assertEqual({t["id"] for t in body["ticket_types"]},
                          {"mahalakshmi", "senior", "student", "full", "half",
                           "t24", "t24_ac", "upgrade", "luggage", "excess", "penalty"})
@@ -80,7 +81,6 @@ class ApiTest(unittest.TestCase):
         self.assertEqual({s["id"] for s in body["services"]} >= {
             "city_ordinary", "metro_express", "palle_velugu", "express", "deluxe", "e_deluxe",
             "super_luxury", "e_super_luxury", "rajadhani", "lahari_ac", "lahari_non_ac"}, True)
-        self.assertEqual(r39["stops"][MEHDIPATNAM]["km"], 16.5)
         self.assertIn("INDICATIVE", body["fare_note"])
         self.assertEqual(body["cancel_window_seconds"], 30)
 

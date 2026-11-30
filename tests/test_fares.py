@@ -157,15 +157,20 @@ class MahalakshmiMatrix(unittest.TestCase):
 class PassMatrix(unittest.TestCase):
     """Senior and Student pass rules have no source: never free, never printable."""
 
-    def test_senior_and_student_never_free(self):
+    def test_senior_never_free_and_student_only_where_the_pass_is_valid(self):
         for service in fares.SERVICES_BY_ID:
-            for type_id in ("senior", "student"):
-                self.assertEqual(fares.eligibility(type_id, service), "unverified")
-                o = order(service, {type_id: 1})
-                self.assertFalse(o["printable"], (service, type_id))
-                self.assertEqual(status_of(o, type_id), "eligibility_unverified")
-                self.assertEqual(o["total"], 0)
-                self.assertIn("needs verification", o["warnings"][0]["message"])
+            self.assertEqual(fares.eligibility("senior", service), "unverified")
+            o = order(service, {"senior": 1})
+            self.assertFalse(o["printable"], service)
+            self.assertEqual(status_of(o, "senior"), "eligibility_unverified")
+            self.assertIn("needs verification", o["warnings"][0]["message"])
+            student = fares.eligibility("student", service)
+            self.assertEqual(student, "free" if service in fares.STUDENT_PASS_VALID else "unverified", service)
+        o = order("city_ordinary", {"student": 2})
+        self.assertEqual((o["printable"], o["total"], status_of(o, "student")), (True, 0, "free"))
+        self.assertEqual(o["subsidy"], 2 * fares.fare("city_ordinary", o["km"]))   # govt pays the fare
+        o = order("express", {"student": 1})
+        self.assertFalse(o["printable"])
 
     def test_charge_full_fare_when_conductor_chooses(self):
         o = order("city_ordinary", {"senior": 1})
@@ -192,7 +197,7 @@ class FullTicketMatrix(unittest.TestCase):
             self.assertFalse(o["can_charge_full"])
 
     def test_mixed_order_blocked_if_any_line_unverified(self):
-        o = order("city_ordinary", {"mahalakshmi": 2, "student": 1, "full": 1})
+        o = order("city_ordinary", {"mahalakshmi": 2, "senior": 1, "full": 1})
         self.assertFalse(o["printable"])
         self.assertEqual([l["status"] for l in o["lines"]], ["free", "eligibility_unverified", "paid"])
 
@@ -276,7 +281,7 @@ class ServerSafety(unittest.TestCase):
     def test_blocked_transactions_never_saved(self):
         before = self.snapshot()
         attempts = [("city_ordinary", {"senior": 1}),
-                    ("metro_express", {"student": 2}),
+                    ("express", {"student": 2}),
                     ("e_express", {"full": 1}),
                     ("deluxe", {"mahalakshmi": 1}),
                     ("lahari_non_ac", {"full": 1}),

@@ -19,7 +19,7 @@ picks the first guess that makes a complete, valid ticket.
 
 import re
 import unicodedata
-from difflib import SequenceMatcher
+from difflib import SequenceMatcher, get_close_matches
 
 from app import data, fares, phonetic
 
@@ -334,8 +334,38 @@ def find_stops(items, on_route=frozenset()):
                               and d["end"] - d["start"] >= c["end"] - c["start"]})
         chosen.append(c)
 
+    if not chosen and on_route:
+        chosen = _route_fuzzy(runs, on_route)        # last resort: close match on THIS route
     best_two = sorted(chosen, key=lambda c: -c["rank"])[:2]
     return sorted(best_two, key=lambda c: c["start"])
+
+
+ROUTE_FUZZY_CUTOFF = 0.72
+
+
+def _route_fuzzy(runs, on_route):
+    """No stop matched at all: compare each run of unknown words (1-3 words) with the
+    sound keys of the stops on the bus's own route only (difflib, cutoff 0.72).
+    'narsingy' -> Narsingi, 'shankerpaly' -> Shankarpally. Short keys
+    (< FUZZY_MIN_KEY letters) are never fuzzy-matched, so 'sea it' cannot become CBIT."""
+    keys = {}
+    for key, ids in EXACT_STOPS.items():
+        for sid in ids:
+            if sid in on_route and len(key) >= FUZZY_MIN_KEY:
+                keys.setdefault(key, sid)
+    best = None
+    for run in runs:
+        for a in range(len(run)):
+            for b in range(a + 1, min(a + 3, len(run)) + 1):
+                k = sound_key([x["text"] for x in run[a:b]])
+                if len(k) < FUZZY_MIN_KEY:
+                    continue
+                for m in get_close_matches(k, keys, n=1, cutoff=ROUTE_FUZZY_CUTOFF):
+                    score = SequenceMatcher(None, k, m).ratio()
+                    if best is None or score > best["score"]:
+                        best = {"stop": keys[m], "score": score, "rank": score, "rivals": [],
+                                "start": run[a]["start"], "end": run[b - 1]["end"]}
+    return [best] if best else []
 
 
 def _overlap(a, b):

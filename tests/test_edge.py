@@ -80,11 +80,11 @@ class HalfTicketEveryInput(CityHalfAssumption, unittest.TestCase):
 class NineRoutes(unittest.TestCase):
     """Exactly 3 routes per state, each with its return trip."""
     EXPECTED = {
-        "TG": [("R39", "city", "Ashtalakshmi Temple", "CBIT"),
-               ("PUSHPAK", "city", "JBS", "RGIA Airport"),
-               ("MGBS-BDC", "district", "MGBS", "Bhadrachalam"),
-               ("IBP-HYT", "rural", "Ibrahimpatnam", "Hayathnagar"),
-               ("NLG-MGBS", "district", "Nalgonda", "MGBS")],
+        "TG": [("505", "city", "Mehdipatnam", "Shankarpally"),
+               ("113M", "city", "Uppal X Road", "Mehdipatnam"),
+               ("NLG-MGBS", "district", "Nalgonda", "MGBS"),
+               ("PUSHPAK", "intercity", "JBS", "RGIA Airport"),
+               ("MGBS-BDC", "intercity", "MGBS", "Bhadrachalam")],
         "KA": [("500D", "city", "Silk Board", "Hebbal"),
                ("MYS-BLR", "district", "Mysuru", "Majestic"),
                ("BLR-HBL", "intercity", "Majestic", "Hubballi")],
@@ -108,7 +108,7 @@ class NineRoutes(unittest.TestCase):
                 self.assertEqual(data.stop_name(back["stops"][0][0]), last, rid)
 
     def test_sourced_tiers_issue_tickets(self):
-        for rid, sid in [("R39", "city_ordinary"), ("R39", "metro_express"), ("IBP-HYT", "palle_velugu"),
+        for rid, sid in [("505", "city_ordinary"), ("113M", "metro_express"), ("NLG-MGBS", "palle_velugu"),
                          ("NLG-MGBS", "express"), ("NLG-MGBS", "palle_velugu"), ("NLG-MGBS", "deluxe"),
                          ("NLG-MGBS", "super_luxury")]:
             last = len(data.ROUTES_BY_ID[rid]["stops"]) - 1
@@ -122,8 +122,10 @@ class NineRoutes(unittest.TestCase):
         self.assertEqual(lines_of(r)["mahalakshmi"], (2, "free"))
         r = parse("ఒక ఫుల్ నల్గొండ", route="NLG-MGBS-R", current=1)
         self.assertEqual((r["order"]["from"], r["order"]["to"]), ("Dilsukhnagar", "Nalgonda"))
-        r = parse("one ladies Hayathnagar", route="IBP-HYT", current=0)
-        self.assertEqual((r["order"]["to"], r["order"]["service"]), ("Hayathnagar", "palle_velugu"))
+        r = parse("one ladies Shankarpally", route="505", current=0)
+        self.assertEqual((r["order"]["to"], r["order"]["total"]), ("Shankarpally", 0))
+        r = parse("two full Mehdipatnam", route="113M", current=0)
+        self.assertEqual(r["order"]["to"], "Mehdipatnam")
         r = parse("one full Hebbal", route="500D", current=0)
         self.assertEqual(r["order"]["to"], "Hebbal")
 
@@ -226,7 +228,8 @@ class ServiceAudit(unittest.TestCase):
         self.assertLessEqual({"metro_deluxe", "metro_luxury_ac", "deluxe", "pushpak_ac", "rajadhani",
                               "lahari_ac", "lahari_non_ac"}, tg)
         # e-Express does not run on Telangana's city routes
-        self.assertNotIn("e_express", data.ROUTES_BY_ID["R39"]["services"])
+        for rid in ("505", "113M"):
+            self.assertNotIn("e_express", data.ROUTES_BY_ID[rid]["services"])
 
     def test_public_services_have_icons(self):
         icons = {s["icon"] for s in fares.public_services()}

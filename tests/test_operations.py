@@ -22,29 +22,30 @@ def parse(text, route="R39", current=10):
 
 class VoiceRouteSwitch(unittest.TestCase):
     def test_by_number(self):
-        for text in ("switch route to 39", "route R39", "change route 39", "route three nine",
-                     "రూట్ 39", "रूट 39"):
+        for text in ("switch route to 505", "route 505", "change route 505", "route five zero five",
+                     "రూట్ 505", "रूट 505"):
             r = parse(text, route="NLG-MGBS", current=0)
-            self.assertEqual((r["status"], r["command"], r.get("route_id")), ("command", "route", "R39"), text)
+            self.assertEqual((r["status"], r["command"], r.get("route_id")), ("command", "route", "505"), text)
+        self.assertEqual(parse("route 113M", route="505", current=0)["route_id"], "113M")
         r = parse("route 500D", route="MYS-BLR", current=0)
         self.assertEqual(r["route_id"], "500D")
 
     def test_by_terminus(self):
         self.assertEqual(parse("route MGBS")["route_id"], "NLG-MGBS")
-        self.assertEqual(parse("route Hayathnagar")["route_id"], "IBP-HYT")
+        self.assertEqual(parse("route Shankarpally")["route_id"], "505")
         self.assertEqual(parse("route Nalgonda")["route_id"], "NLG-MGBS-R")   # only the return ends there
 
     def test_stays_on_current_direction(self):
-        self.assertEqual(parse("route 39", route="R39-R", current=0)["route_id"], "R39-R")
+        self.assertEqual(parse("route 505", route="505-R", current=0)["route_id"], "505-R")
 
     def test_unknown_route(self):
-        for text in ("route 999", "switch route to 219"):     # 219 is not one of the 3 demo routes
+        for text in ("route 999", "switch route to 219"):     # 219 is not one of the demo routes
             r = parse(text)
             self.assertTrue(r["not_found"], text)
             self.assertNotIn("route_id", r)
 
     def test_only_routes_of_the_current_state(self):
-        self.assertTrue(parse("route 39", route="500D", current=0)["not_found"])
+        self.assertTrue(parse("route 505", route="500D", current=0)["not_found"])
 
 class VoiceServiceSwitch(unittest.TestCase):
     def test_longest_name_wins(self):
@@ -86,8 +87,8 @@ class DepotLog(unittest.TestCase):
 
 class RouteKinds(unittest.TestCase):
     def test_kinds(self):
-        self.assertEqual({r["kind"] for r in data.ROUTES}, {"city", "rural", "district", "intercity"})
-        self.assertEqual(data.ROUTES_BY_ID["IBP-HYT"]["services"], ["palle_velugu"])
+        self.assertEqual({r["kind"] for r in data.ROUTES}, {"city", "district", "intercity"})
+        self.assertEqual(data.ROUTES_BY_ID["PUSHPAK"]["services"], ["pushpak_ac"])
 
     def test_pushpak_fares_are_directional_and_pair_only(self):
         # Pushpak runs on none of the 3 Telangana demo routes; its fare rule is still checked.
@@ -221,7 +222,7 @@ class OperationsApi(unittest.TestCase):
     def test_routes_report_capacity_and_kinds(self):
         _, body = self.call("GET", "/api/routes")
         self.assertEqual(body["bus_capacity"], 40)
-        self.assertIn("rural", {r["kind"] for r in body["routes"]})
+        self.assertIn("intercity", {r["kind"] for r in body["routes"]})
 
 
 if __name__ == "__main__":

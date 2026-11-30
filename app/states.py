@@ -19,7 +19,7 @@ Who qualifies (state residence, ID card) is checked by the conductor, as today.
 
 STATES = {
     "TG": {
-        "id": "TG", "name": "Telangana", "rtc": "TGSRTC", "default_route": "R39",
+        "id": "TG", "name": "Telangana", "rtc": "TGSRTC", "default_route": "505",
         "color": "#F5C518",       # badge colour on screen (our own badges, not RTC logos)
         # Ticket options the conductor's screen does not offer in this state.
         "hidden_types": ["senior"],
