@@ -526,3 +526,33 @@ body.ui-te { font-family: "Noto Sans Telugu", var(--ui); }
 .quick { grid-template-columns: minmax(0, 1fr); min-width: 0; }
 .receipt-card { min-width: 0; }
 .duty button { flex: 1 1 auto; }
+
+/* ---------- duty setup: four equal dropdowns ---------- */
+.controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ctl { display: grid; gap: 3px; min-width: 0; font-size: 11px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.ctl select { width: 100%; min-width: 0; min-height: 44px; padding: 0 10px; border-radius: 14px; border: 1.5px solid var(--line);
+  background: var(--card); color: var(--text); font-size: 14px; font-weight: 700; text-transform: none; letter-spacing: 0;
+  text-overflow: ellipsis; box-shadow: var(--shadow); }
+.ctl select:focus-visible { border-color: var(--text); }
+
+/* ---------- trip bar ---------- */
+.trip-bar { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 6px 6px 6px 8px; border-radius: 999px;
+  background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); text-align: left; }
+.trip-badge { flex: none; padding: 4px 10px; border-radius: 999px; background: var(--text); color: var(--yellow); font-weight: 800; font-size: 12px; letter-spacing: .06em; }
+.trip-stats { flex: 1; min-width: 0; font-size: 12px; font-weight: 700; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.trip-end { flex: none; min-height: 34px; padding: 0 12px; border-radius: 999px; border: 0; background: var(--yellow); font-weight: 800; font-size: 12.5px; }
+
+/* ---------- tap row under the mic ---------- */
+.tap-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; }
+.tap-row .nfc-btn { margin-top: 0; font-size: 13px; padding: 0 12px; }
+
+/* ---------- trip waybill + pass check dialogs ---------- */
+.waybill { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 10px 0; font-size: 14px; }
+.waybill dt { color: var(--muted); }
+.waybill dd { margin: 0; font-weight: 800; text-align: right; }
+.trip-actions { display: grid; gap: 8px; }
+.pass-sim { margin: 10px 0 14px; padding: 10px 12px; border-radius: 14px; background: var(--amber-soft); color: #7A4A00; font-size: 13.5px; }
+.trip-list { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.trip-list li { padding: 10px 12px; border-radius: 14px; background: var(--card-2); }
+.trip-list li.open { border: 1.5px dashed var(--yellow-deep); }
+.trip-list .waybill { margin: 6px 0 0; font-size: 13px; }

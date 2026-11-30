@@ -218,7 +218,8 @@ def api_occupancy(app, body):
                          reason="no seat reservation on this bus category - passengers just board")
     if not 0 <= reserved <= app.capacity:
         raise ApiError(400, "reserved must be 0-%d" % app.capacity)
-    on_bus = app.store.occupancy(route["id"], stop_index, since)
+    trip_no = app.store.current_trip(route["id"])["trip_no"]      # this trip only
+    on_bus = app.store.occupancy(route["id"], stop_index, since, trip_no)
     taken = reserved + on_bus
     percent, status = seat_status(taken, app.capacity)
     return 200, dict(out, tracked=True, reserved=reserved, on_bus_tickets=on_bus, taken=taken,
@@ -250,6 +251,43 @@ def api_alert_log(app, body):
     return 201, row
 
 
+def api_trip_current(app, body):
+    """GET /api/trips/current?route_id=R39 - the open trip of the shift (Trip #n)."""
+    route = data.ROUTES_BY_ID.get(body.get("route_id")) or data.ROUTES_BY_ID[data.DEFAULT_ROUTE]
+    return 200, {"trip": app.store.current_trip(route["id"]), "trips": app.store.trips()}
+
+
+def api_trip_new(app, body):
+    """POST /api/trips/new {route_id, reverse_route?} - end this trip, start the next.
+    reverse_route: true starts the return trip (CBIT -> Ashtalakshmi Temple) at Stop 1."""
+    route = data.ROUTES_BY_ID.get(body.get("route_id"))
+    if route is None:
+        raise ApiError(400, "unknown route")
+    reverse = body.get("reverse_route", False)
+    if not isinstance(reverse, bool):
+        raise ApiError(400, "reverse_route must be true or false")
+    target = data.ROUTES_BY_ID[route["reverse_id"]] if reverse else route
+    result = app.store.new_trip(target["id"], route["id"])
+    result.update(route_id=target["id"], stop_index=0, reversed=reverse)
+    return 201, result
+
+
+def api_pass_check(app, body):
+    """POST /api/passes/check {route_id, stop_index, result: valid|invalid}
+    SIMULATED MeeTicket pass check - the app is not connected to MeeTicket."""
+    route = data.ROUTES_BY_ID.get(body.get("route_id"))
+    if route is None:
+        raise ApiError(400, "unknown route")
+    i = body.get("stop_index")
+    if not isinstance(i, int) or isinstance(i, bool) or not 0 <= i < len(route["stops"]):
+        raise ApiError(400, "stop_index out of range")
+    try:
+        return 201, app.store.log_pass_check(route["id"], data.stop_name(route["stops"][i][0]),
+                                             body.get("result"))
+    except ValueError as err:
+        raise ApiError(400, str(err))
+
+
 def api_alerts(app, body):
     return 200, {"alerts": app.store.alerts()}
 
@@ -274,6 +312,9 @@ ROUTES = {
     ("GET", "/api/occupancy"): api_occupancy,
     ("GET", "/api/alerts"): api_alerts,
     ("POST", "/api/alerts"): api_alert_log,
+    ("GET", "/api/trips/current"): api_trip_current,
+    ("POST", "/api/trips/new"): api_trip_new,
+    ("POST", "/api/passes/check"): api_pass_check,
 }
 
 

@@ -150,36 +150,27 @@
             <span class="crowd" id="loadStatus">Seats available</span>
             <span class="load-track" role="meter" aria-label="Bus load" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="loadMeter"><i id="loadFill"></i></span>
             <span class="sr-only"><span data-i18n="passengers">passengers</span>. <span data-i18n="load_note">Crowd status feed for passenger apps (prototype · not linked to Gamyam)</span></span>
-            <button type="button" class="trip-btn" id="newTripBtn" aria-label="New trip" title="New trip">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/></svg>
-            </button>
           </span>
         </div>
-      </div>
-
-      <div class="state-row">
-        <span id="stateBadge"></span>
-        <label for="stateSelect" class="sr-only" data-i18n="state">State</label>
-        <select id="stateSelect" class="state-select"></select>
-        <!-- Duty mode: picked once at the start of a trip (TGSRTC-style service groups) -->
-        <div class="duty" id="dutyTabs" role="tablist" aria-label="Duty mode">
-          <button type="button" role="tab" data-duty="city" aria-selected="true"><span data-i18n="duty_city">City</span></button>
-          <button type="button" role="tab" data-duty="district" aria-selected="false"><span data-i18n="duty_district">District</span></button>
-          <button type="button" role="tab" data-duty="intercity" aria-selected="false"><span data-i18n="duty_intercity">Intercity ✈</span></button>
+        <!-- Trip bar: this trip's counters + End Trip (the day-shift waybill keeps all trips) -->
+        <div class="trip-bar" id="tripBar">
+          <span class="trip-badge" id="tripBadge">TRIP #1</span>
+          <span class="trip-stats" id="tripStats"></span>
+          <button type="button" class="trip-end" id="endTripBtn" data-i18n="end_trip">End Trip · Start New</button>
         </div>
       </div>
 
-      <div class="field-pill">
-        <svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17h14M7 17V7a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v10M9 9h6M8 20h1M15 20h1"/></svg>
-        <label class="sr-only" for="routeSelect">Route</label>
-        <select id="routeSelect" class="route-select"></select>
-        <button type="button" class="yellow-dot" id="reverseBtn"
-                aria-label="Reverse direction (return trip)" title="Return trip">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l-4 4 4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg>
-        </button>
+      <!-- Duty setup: four equal dropdowns, picked at the start of a trip -->
+      <div class="controls" aria-label="Duty setup">
+        <label class="ctl"><span data-i18n="state">State</span>
+          <select id="stateSelect"></select></label>
+        <label class="ctl"><span data-i18n="category">Category</span>
+          <select id="categorySelect"></select></label>
+        <label class="ctl"><span data-i18n="service_type">Service type</span>
+          <select id="serviceSelect"></select></label>
+        <label class="ctl"><span data-i18n="route">Route</span>
+          <select id="routeSelect"></select></label>
       </div>
-
-      <div class="service-chips" id="serviceChips" role="radiogroup" aria-label="Bus category"></div>
 
 
       <!-- Voice card: route radar + line-art orb + yellow mic -->
@@ -219,10 +210,16 @@
           </div>
           <p class="mic-label" id="micLabel">Hold or tap to speak</p>
           <p class="mic-sub" id="micSub">Space bar works too</p>
-          <button type="button" class="nfc-btn" id="nfcBtn">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M9 8.5a5 5 0 0 1 0 7M12 7a7.5 7.5 0 0 1 0 10M15 5.5a10 10 0 0 1 0 13"/></svg>
-            <span data-i18n="nfc_btn">NFC pass tap</span>
-          </button>
+          <div class="tap-row">
+            <button type="button" class="nfc-btn" id="nfcBtn">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M9 8.5a5 5 0 0 1 0 7M12 7a7.5 7.5 0 0 1 0 10M15 5.5a10 10 0 0 1 0 13"/></svg>
+              <span data-i18n="nfc_btn">NCMC Card Tap</span>
+            </button>
+            <button type="button" class="nfc-btn" id="passCheckBtn">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2"/></svg>
+              <span data-i18n="pass_btn">Scan MeeTicket QR</span>
+            </button>
+          </div>
         </div>
 
         <div class="prompt" id="prompt" aria-live="polite">
@@ -341,7 +338,7 @@
 
     <!-- ================= TAB 3: SUMMARY ================= -->
     <section class="tab" id="tab-summary" data-tab="summary" aria-label="Today's shift" hidden>
-      <h2 class="tab-title" data-i18n="shift_title">Today's shift</h2>
+      <h2 class="tab-title" data-i18n="shift_title">End-of-Shift Waybill</h2>
       <section class="card shift-card" id="shiftCard" aria-label="Today's shift summary">
         <div class="shift-main">
           <div><span class="caption" data-i18n="tickets">Tickets</span><strong id="sTickets">0</strong></div>
@@ -352,6 +349,10 @@
         <div class="shift-split" id="sSplit"></div>
       </section>
       <p class="muted small" data-i18n="shift_note">Computed from tickets saved on this device today. Cancelled tickets are not counted.</p>
+      <section class="card trips-card" aria-labelledby="tripsTitle">
+        <h3 id="tripsTitle" data-i18n="trips_title">Trips this shift</h3>
+        <ul class="trip-list" id="tripList"></ul>
+      </section>
       <section class="card depot-card" aria-labelledby="depotTitle">
         <h3 id="depotTitle" data-i18n="depot_title">Depot log</h3>
         <p class="muted small" data-i18n="depot_hint">Say “log delay 10 minutes” or “report breakdown tyre puncture”.</p>
@@ -409,6 +410,36 @@
       </section>
     </section>
   </main>
+
+  <!-- ============ TRIP WAYBILL (End Trip · Start New) ============ -->
+  <dialog class="impact trip-dialog" id="tripDialog" aria-labelledby="tripDialogTitle">
+    <div class="impact-head">
+      <h2 id="tripDialogTitle">Trip waybill</h2>
+      <button type="button" class="impact-close" id="tripClose" aria-label="Close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="trip-receipt" id="tripReceipt"></div>
+    <div class="trip-actions">
+      <button type="button" class="btn primary" id="tripReturnBtn" data-i18n="trip_return">Start Return Trip (Reverse Route)</button>
+      <button type="button" class="btn ghost" id="tripSameBtn" data-i18n="trip_same">Start Same Route (Reset to 0)</button>
+    </div>
+  </dialog>
+
+  <!-- ============ MEETICKET PASS CHECK (SIMULATED) ============ -->
+  <dialog class="impact pass-dialog" id="passDialog" aria-labelledby="passDialogTitle">
+    <div class="impact-head">
+      <h2 id="passDialogTitle" data-i18n="pass_title">MeeTicket pass check</h2>
+      <button type="button" class="impact-close" id="passClose" aria-label="Close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <p class="pass-sim" data-i18n="pass_sim">Simulation - this app is not connected to MeeTicket. Check the pass on the passenger's phone: name and photo, validity date, and that it covers this bus type.</p>
+    <div class="trip-actions">
+      <button type="button" class="btn primary" id="passValidBtn" data-i18n="pass_valid">✓ Pass valid · no ticket</button>
+      <button type="button" class="btn ghost" id="passInvalidBtn" data-i18n="pass_invalid">✗ Invalid / expired · issue ticket</button>
+    </div>
+  </dialog>
 
   <!-- ============ BOTTOM NAVIGATION ============ -->
   <nav class="bottom-nav" aria-label="Main">

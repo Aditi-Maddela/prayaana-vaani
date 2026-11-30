@@ -132,7 +132,9 @@ prayana-vaani/
 │   ├── test_states.py Karnataka / Andhra Pradesh config, Shakti, Stree Shakti, no borrowed fares
 │   ├── test_edge.py   Half Tickets in every input, Miryalaguda routes, demo edge cases
 │   ├── test_operations.py  voice route/service switch, depot log, load bar, 219, Pushpak
-│   └── test_conductor_ops.py duty modes, tier fares, T-24, upgrades, luggage/penalty, pay modes
+│   ├── test_conductor_ops.py categories, tier fares, T-24, upgrades, luggage/penalty, pay modes
+│   ├── test_trips.py  End Trip / Start New, trip vs day-shift waybill, pass checks
+│   └── fixtures.py    test-only extra corridors for parser / fare-rule tests (never served)
 ├── Dockerfile
 ├── docker-compose.yml
 ├── .dockerignore
@@ -216,7 +218,7 @@ Not yet tested on Docker Desktop for Windows/macOS.*
 python -m unittest discover -s tests -t .
 ```
 
-262 tests (standard-library `unittest`): the parser in all three languages and scripts, stop
+270 tests (standard-library `unittest`): the parser in all three languages and scripts, stop
 matching, fares and eligibility, Half Ticket words/fares/corrections, the UPI link and QR
 encoder, payment states, duplicate protection (double tap, simultaneous requests, failed save),
 route checks, follow-ups, speech alternatives, commands, the HTTP API, and the multi-state
@@ -329,6 +331,39 @@ built on the server only; merchant details sent by the browser are ignored.
 
 The server refuses to save any order that has a blocked line, and requires `service` on every
 `POST /api/tickets` (no default category is ever chosen for you).
+
+### Routes: exactly 3 per state
+
+| State | City | Rural / District | District / Intercity |
+|---|---|---|---|
+| Telangana (TGSRTC) | R39 · Ashtalakshmi Temple → CBIT | Ibrahimpatnam → Hayathnagar (Palle Velugu, rural) | Nalgonda → MGBS |
+| Karnataka (KSRTC / BMTC) | 500D · Silk Board → Hebbal | Mysuru → Majestic | Majestic → Hubballi (Airavat) |
+| Andhra Pradesh (APSRTC) | Benz Circle → Gannavaram | Guntur → Vijayawada | Vijayawada → Visakhapatnam (Super Luxury) |
+
+Every route also has its return trip. Distances are approximate; the Ibrahimpatnam route's stop
+order is from public maps (no published stop list). The CBIT route keeps the number **R39**:
+published reports show TGSRTC route **219** runs Secunderabad → Patancheru, not to CBIT.
+
+The top of Home has four equal dropdowns: **State · Category (City / Rural / District /
+Intercity) · Service type · Route**. Telangana's Mahalakshmi ₹0 tiers are City Ordinary, Metro
+Express, Express, **e-Express** (TGSRTC officials quoted by IndToday: the scheme applies to the
+non-AC electric buses) and Palle Velugu; Metro Deluxe, Metro Luxury AC, Deluxe and Super Luxury
+are paid. A ₹0 scheme ticket is issued whenever the scheme's coverage is sourced, even on a bus
+with no sourced fare (e-Express); its reimbursement value is then marked "not verified". Paid
+tickets still need a sourced fare. Telangana's screen offers no Senior pass option.
+
+### Trips and the end-of-shift waybill
+
+A shift is a series of one-way trips. **TRIP #n** and its counters (tickets, ₹ collected,
+Mahalakshmi ₹0 tickets) sit under the current stop. **End Trip · Start New** (also offered when the
+bus reaches the last stop) shows that trip's waybill — route, times, tickets, Mahalakshmi ₹0
+count, cash / UPI / NCMC card, awaiting payment, cancelled, pass checks — with **Start Return Trip
+(Reverse Route)** or **Start Same Route (Reset to 0)**. The new trip starts at Stop 1 with zero
+tickets and zero on-board load; the day-shift waybill (Summary tab) keeps every trip.
+
+**NCMC Card Tap** pre-selects the free-scheme ticket and opens the mic (no card is read).
+**Scan MeeTicket QR** is a **simulation**: the app is not connected to MeeTicket; the conductor
+checks the pass on the passenger's phone and logs *valid* or *invalid*.
 
 ### Conductor duty modes, ticket types and payment
 
@@ -469,6 +504,9 @@ Stop distances are approximate.
 | `GET /api/alerts` | Today's depot log |
 | `POST /api/price` | Price an order without saving it (`amounts` for luggage / penalty) |
 | `GET /api/upi-preview?amount=&ref=` | "Scan to pay" QR for a draft (only when UPI is configured) |
+| `GET /api/trips/current?route_id=` | The open trip (Trip #n) with its counters, and today's trips |
+| `POST /api/trips/new` | `{route_id, reverse_route?}` — end the trip (snapshot saved) and start the next at Stop 1 |
+| `POST /api/passes/check` | `{route_id, stop_index, result: valid\|invalid}` — simulated MeeTicket pass check |
 
 ## AI assistance disclosure
 

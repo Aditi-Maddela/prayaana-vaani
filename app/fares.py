@@ -490,6 +490,8 @@ def build_order(route_id, service, from_index, to_index, tickets, amounts=None):
            else "No reported fare for this stop pair - ticket cannot be issued."
            if svc["scheme"] == "pairs"
            else "No sourced fare beyond the 20-stage city table - ticket cannot be issued."}
+    if out["zero_value_note"] and out["printable"]:
+        out["fare_basis"] = out["zero_value_note"]     # issued ₹0 ticket: say what is unknown
     if svc.get("scheme") == "city":
         out["stages"] = city_stages(km)
     return out

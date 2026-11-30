@@ -143,7 +143,7 @@ const UI = {
     charge_full: "Charge full fare instead", total: "Total", free_pass: "₹0 FREE PASS", ticket_no: "Ticket no.",
     discard: "Discard", issue: "Issue ticket", cancel_last: "Cancel last", cash_received: "Cash Received",
     payment_verified: "Payment Verified", pay_done: "Done · next passenger", recent_title: "Recent tickets",
-    shift_title: "Today's shift", tickets: "Tickets", fares_issued: "Fares issued", by_voice: "By voice",
+    shift_title: "End-of-Shift Waybill", tickets: "Tickets", fares_issued: "Fares issued", by_voice: "By voice",
     shift_note: "Computed from tickets saved on this device today. Cancelled tickets are not counted.",
     depot_title: "Depot log", depot_hint: "Say “log delay 10 minutes” or “report breakdown tyre puncture”.",
     depot_empty: "No alerts logged today", settings_title: "Settings & demo", voice_lang_title: "Voice language",
@@ -154,19 +154,35 @@ const UI = {
     debug_title: "What the app heard and understood", fares_title: "Fares & reset",
     reset: "Delete all of today's demo tickets", passengers: "passengers", full_word: "full",
     load_note: "Seat status feed for reservation buses (prototype · not linked to Gamyam or any booking system)", new_trip: "New trip",
-    nfc_btn: "NFC pass tap", seats_available: "Seats available", full: "Full", seats_word: "seats",
+    nfc_btn: "NCMC Card Tap", seats_available: "Seats available", full: "Full", seats_word: "seats",
     duty_city: "City", duty_district: "District", duty_intercity: "Intercity ✈",
+    category: "Category", service_type: "Service type", route: "Route",
+    cat_city: "City", cat_rural: "Rural", cat_district: "District", cat_intercity: "Intercity",
+    opt_free: "{scheme} ₹0", opt_paid: "Paid", opt_nofare: "no fare source",
+    end_trip: "End Trip · Start New", trip_return: "Start Return Trip (Reverse Route)",
+    trip_same: "Start Same Route (Reset to 0)", trips_title: "Trips this shift",
+    trip_dialog: "Trip #{n} waybill", trip_open: "open", trip_started: "Trip #{n} started: {from} → {to}",
+    end_reached: "End of route reached — start return Trip #{n}?", start_return: "Start return Trip #{n}",
+    trip_stats: "{tickets} 🎫 · ₹{money} · {mlx} ₹0", w_route: "Route", w_time: "Time",
+    w_tickets: "Tickets issued", w_mlx: "{scheme} ₹0 tickets", w_cash: "Cash", w_upi: "UPI",
+    w_card: "NCMC card", w_pending: "Awaiting payment", w_cancelled: "Cancelled", w_checks: "Pass checks",
+    pass_btn: "Scan MeeTicket QR", pass_title: "MeeTicket pass check",
+    pass_sim: "Simulation - this app is not connected to MeeTicket. Check the pass on the passenger's phone: name and photo, validity date, and that it covers this bus type.",
+    pass_valid: "✓ Pass valid · no ticket", pass_invalid: "✗ Invalid / expired · issue ticket",
+    pass_ok_prompt: "Pass check logged ({id}): valid - no ticket needed.",
+    pass_bad_prompt: "Pass check logged ({id}): not valid - issue a ticket.",
+    split_mlx: "{scheme} ₹0", no_trips: "No trips yet",
     duty_city_full: "City Services (Greater Hyderabad)", duty_district_full: "District Services",
     duty_intercity_full: "Intercity & Airport (Pushpak / Garuda)",
     quick_title: "Speak, or tap tickets", clear: "Clear", show_ticket: "Show ticket",
     no_dest: "Here · no destination (pass / luggage)", p_full: "Adult (Full)", p_half: "Child (Half)",
     p_free: "{scheme} ₹0", p_senior: "Senior", p_student: "Student", not_on_this_bus: "not valid on {service}",
     print_free: "Print ₹0 Ticket", cash_print: "Cash · Print", upi_print: "UPI QR · Print",
-    card_print: "Card Tap · Print", card_paid: "Card paid", scan_to_pay: "SCAN TO PAY {amount}",
+    card_print: "NCMC Card · Print", card_paid: "Card paid", scan_to_pay: "SCAN TO PAY {amount}",
     scan_note: "Prototype payee: {name}. Scanning is not payment - check your UPI app.",
     upi_off: "UPI not set up ({reason}) - cash or card", amount_label: "Amount ₹", set: "Set",
     l_amount: "enter amount", paid_cash: "Paid · cash ✓", paid_card: "Paid · card ✓",
-    split_cash: "cash", split_upi: "UPI", split_card: "card", split_free: "free tickets",
+    split_cash: "cash", split_upi: "UPI", split_card: "NCMC card", split_free: "free tickets",
     pay_split: "Payment split",
     booked: "{n} booked", booked_ask: "Seats booked in advance for this trip (from the reservation chart, 0-{max}):",
     seat_title: "{taken}/{cap} seats taken ({booked} booked + {onbus} tickets on the bus) · {free} free",
@@ -209,7 +225,7 @@ const UI = {
     charge_full: "బదులుగా పూర్తి ఛార్జీ తీసుకోండి", total: "మొత్తం", free_pass: "₹0 ఉచిత పాస్", ticket_no: "టికెట్ నం.",
     discard: "తీసివేయి", issue: "టికెట్ ఇవ్వండి", cancel_last: "చివరిది రద్దు", cash_received: "నగదు అందింది",
     payment_verified: "చెల్లింపు సరిచూశాను", pay_done: "పూర్తి · తర్వాతి ప్రయాణికుడు", recent_title: "ఇటీవలి టికెట్లు",
-    shift_title: "ఈరోజు షిఫ్ట్", tickets: "టికెట్లు", fares_issued: "ఇచ్చిన ఛార్జీలు", by_voice: "వాయిస్ ద్వారా",
+    shift_title: "షిఫ్ట్ ముగింపు వేబిల్", tickets: "టికెట్లు", fares_issued: "ఇచ్చిన ఛార్జీలు", by_voice: "వాయిస్ ద్వారా",
     shift_note: "ఈ పరికరంలో ఈరోజు సేవ్ అయిన టికెట్ల నుండి లెక్కించాం. రద్దయిన టికెట్లు లెక్కలో లేవు.",
     depot_title: "డిపో లాగ్", depot_hint: "“లాగ్ డిలే 10 నిమిషాలు” లేదా “రిపోర్ట్ బ్రేక్‌డౌన్ టైర్ పంక్చర్” అని చెప్పండి.",
     depot_empty: "ఈరోజు ఏ అలర్ట్ నమోదు కాలేదు", settings_title: "సెట్టింగ్‌లు & డెమో", voice_lang_title: "వాయిస్ భాష",
@@ -220,15 +236,31 @@ const UI = {
     debug_title: "యాప్ ఏమి విన్నది, ఏమి అర్థం చేసుకుంది", fares_title: "ఛార్జీలు & రీసెట్",
     reset: "ఈరోజు డెమో టికెట్లన్నీ తొలగించు", passengers: "ప్రయాణికులు", full_word: "నిండింది",
     load_note: "రిజర్వేషన్ బస్సుల సీట్ల సమాచారం (ప్రోటోటైప్ · గమ్యం లేదా బుకింగ్ వ్యవస్థతో అనుసంధానం లేదు)", new_trip: "కొత్త ట్రిప్",
-    nfc_btn: "NFC పాస్ తాకండి", seats_available: "సీట్లు ఉన్నాయి", full: "నిండింది", seats_word: "సీట్లు",
+    nfc_btn: "NCMC కార్డ్ ట్యాప్", seats_available: "సీట్లు ఉన్నాయి", full: "నిండింది", seats_word: "సీట్లు",
     duty_city: "సిటీ", duty_district: "జిల్లా", duty_intercity: "ఇంటర్‌సిటీ",
+    category: "కేటగిరీ", service_type: "సర్వీస్ రకం", route: "రూట్",
+    cat_city: "సిటీ", cat_rural: "గ్రామీణ", cat_district: "జిల్లా", cat_intercity: "ఇంటర్‌సిటీ",
+    opt_free: "{scheme} ₹0", opt_paid: "చెల్లింపు", opt_nofare: "ఛార్జీ సమాచారం లేదు",
+    end_trip: "ట్రిప్ ముగించు · కొత్తది", trip_return: "తిరుగు ట్రిప్ ప్రారంభించు (రూట్ రివర్స్)",
+    trip_same: "అదే రూట్ ప్రారంభించు (0 నుండి)", trips_title: "ఈ షిఫ్ట్ ట్రిప్పులు",
+    trip_dialog: "ట్రిప్ #{n} వేబిల్", trip_open: "కొనసాగుతోంది", trip_started: "ట్రిప్ #{n} ప్రారంభం: {from} → {to}",
+    end_reached: "రూట్ చివరికి వచ్చాం — తిరుగు ట్రిప్ #{n} ప్రారంభించాలా?", start_return: "తిరుగు ట్రిప్ #{n} ప్రారంభించు",
+    trip_stats: "{tickets} 🎫 · ₹{money} · {mlx} ₹0", w_route: "రూట్", w_time: "సమయం",
+    w_tickets: "ఇచ్చిన టికెట్లు", w_mlx: "{scheme} ₹0 టికెట్లు", w_cash: "నగదు", w_upi: "UPI",
+    w_card: "NCMC కార్డ్", w_pending: "చెల్లింపు బాకీ", w_cancelled: "రద్దు", w_checks: "పాస్ తనిఖీలు",
+    pass_btn: "MeeTicket QR స్కాన్", pass_title: "MeeTicket పాస్ తనిఖీ",
+    pass_sim: "సిమ్యులేషన్ - ఈ యాప్ MeeTicketకి అనుసంధానం కాలేదు. ప్రయాణికుడి ఫోన్‌లో పాస్ చూడండి: పేరు, ఫోటో, గడువు తేదీ, ఈ బస్ రకానికి చెల్లుతుందా.",
+    pass_valid: "✓ పాస్ చెల్లుతుంది · టికెట్ అవసరం లేదు", pass_invalid: "✗ చెల్లదు / గడువు ముగిసింది · టికెట్ ఇవ్వండి",
+    pass_ok_prompt: "పాస్ తనిఖీ నమోదు ({id}): చెల్లుతుంది - టికెట్ అవసరం లేదు.",
+    pass_bad_prompt: "పాస్ తనిఖీ నమోదు ({id}): చెల్లదు - టికెట్ ఇవ్వండి.",
+    split_mlx: "{scheme} ₹0", no_trips: "ఇంకా ట్రిప్పులు లేవు",
     duty_city_full: "సిటీ సర్వీసులు (గ్రేటర్ హైదరాబాద్)", duty_district_full: "జిల్లా సర్వీసులు",
     duty_intercity_full: "ఇంటర్‌సిటీ & ఎయిర్‌పోర్ట్ (పుష్పక్ / గరుడ)",
     quick_title: "మాట్లాడండి, లేదా టికెట్లు తాకండి", clear: "తొలగించు", show_ticket: "టికెట్ చూపించు",
     no_dest: "ఇక్కడే · గమ్యం లేదు (పాస్ / లగేజీ)", p_full: "పెద్దలు (ఫుల్)", p_half: "పిల్లలు (హాఫ్)",
     p_free: "{scheme} ₹0", p_senior: "సీనియర్", p_student: "విద్యార్థి", not_on_this_bus: "{service}లో చెల్లదు",
     print_free: "₹0 టికెట్ ప్రింట్", cash_print: "నగదు · ప్రింట్", upi_print: "UPI QR · ప్రింట్",
-    card_print: "కార్డ్ · ప్రింట్", card_paid: "కార్డ్ చెల్లింపు", scan_to_pay: "స్కాన్ చేసి {amount} చెల్లించండి",
+    card_print: "NCMC కార్డ్ · ప్రింట్", card_paid: "కార్డ్ చెల్లింపు", scan_to_pay: "స్కాన్ చేసి {amount} చెల్లించండి",
     scan_note: "ప్రోటోటైప్ చెల్లింపుదారు: {name}. స్కాన్ చేయడం చెల్లింపు కాదు - మీ UPI యాప్‌లో సరిచూడండి.",
     upi_off: "UPI సెటప్ కాలేదు ({reason}) - నగదు లేదా కార్డ్", amount_label: "మొత్తం ₹", set: "సెట్",
     l_amount: "మొత్తం నమోదు చేయండి", paid_cash: "చెల్లించారు · నగదు ✓", paid_card: "చెల్లించారు · కార్డ్ ✓",
@@ -398,20 +430,14 @@ function renderRoute() {
   const r = route();
   const lastI = r.stops.length - 1;
   state.stopIndex = Math.max(0, Math.min(state.stopIndex, lastI));   // can reach the terminus
-  // A route reached by voice may belong to another duty mode: follow it.
-  if (!r.services.some(inDuty)) { state.duty = service(r.services[0]).duty || "city"; renderRouteOptions(); }
-  const tiers = r.services.filter(inDuty);
-  if (!tiers.includes(state.service))      // only this duty's buses on this route; prefer a sourced fare
-    state.service = tiers.find((id) => service(id).fare_verified) || tiers[0];
+  if (!r.services.includes(state.service))      // only buses that run here; prefer a sourced fare
+    state.service = r.services.find((id) => service(id).fare_verified) || r.services[0];
   const stop = stopAt(state.stopIndex);
   if (r.state && r.state !== state.stateId) { state.stateId = r.state; renderRouteOptions(); }
   const sc = stateCfg();
-  $("stateSelect").value = sc.id;
-  renderDutyTabs();
-  $("stateBadge").replaceChildren(stateBadge(sc));
+  renderControls();
   $("hdrState").replaceChildren(stateBadge(sc), sc.rtc);
   $("cardScheme").textContent = sc.scheme.name;
-  $("routeSelect").value = r.id;
   $("stopName").textContent = stop.name;
   $("stopLocal").textContent = state.lang === "en" ? stop.te : localName(stop);
   $("stopCode").textContent = state.stopIndex === lastI
@@ -419,22 +445,10 @@ function renderRoute() {
     : `${u("stop").toUpperCase()} ${state.stopIndex + 1}/${r.stops.length} · ${stop.km} km`;
   $("prevStop").disabled = state.stopIndex === 0;
   $("nextStop").disabled = state.stopIndex >= lastI;
-  $("serviceChips").replaceChildren(...tiers.map((id) => {
-    const svc = service(id);
-    return el("button", { type: "button", role: "radio", "aria-checked": String(id === state.service),
-      class: svc.fare_verified ? "" : "no-fare",
-      title: (CATEGORY_NAME[svc.icon] || "") + (svc.fare_verified ? "" : " · no published fare found, so tickets cannot be issued on this category"),
-      onclick: () => changeService(id) },
-      svcIcon(svc.icon), svc.label,
-      el("span", { class: "free-tag" }, !svc.fare_verified ? u("no_fare")
-        : svc.fare_partial ? (svc.mahalakshmi === "free" ? u("free_tag", { scheme: schemeName(sc) }) + " · " + u("one_trip") : u("one_trip"))
-        : svc.mahalakshmi === "free" ? u("free_tag", { scheme: schemeName(sc) }) : svc.mahalakshmi === "pays" ? u("all_pay")
-        : u("check_tag", { scheme: schemeName(sc) })));
-  }));
   renderKeypad();
   renderRadar();
-  ensureTrip();
   refreshLoad();
+  renderTripBar();
   saveSettings();
 }
 /** Scheme name in the screen language (Mahalakshmi / మహాలక్ష్మి). */
@@ -442,44 +456,42 @@ function schemeName(sc = stateCfg()) { return state.uiLang === "te" && sc.scheme
 function moveStop(step) {
   state.stopIndex += step;
   renderRoute();
-  if (state.stopIndex === route().stops.length - 1)       // nothing ahead to ticket
-    setPrompt(u("terminus_prompt", { stop: stopAt(state.stopIndex).name }), "ask");
+  if (state.stopIndex === route().stops.length - 1) {     // end of route: offer the return trip
+    const n = ((state.tripInfo && state.tripInfo.trip_no) || 1) + 1;
+    setPrompt(u("end_reached", { n }), "ask");
+    setChoices([{ label: u("start_return", { n }), onPick: openTripDialog }]);
+  }
   const rc = state.receipt;
   if (rc && !rc.printed && rc.order.from_index < state.stopIndex) clearReceipt();
 }
-/** Is this bus category part of the selected duty mode? */
-const inDuty = (sid) => (service(sid).duty || "city") === state.duty;
-function renderDutyTabs() {
-  document.querySelectorAll("#dutyTabs button").forEach((b) => {
-    b.setAttribute("aria-selected", String(b.dataset.duty === state.duty));
-    b.title = u("duty_" + b.dataset.duty + "_full");
-  });
+/* ---------- duty setup: State · Category · Service type · Route (equal dropdowns) ---------- */
+const KINDS = ["city", "rural", "district", "intercity"];
+function svcOption(id) {
+  const svc = service(id), sc = stateCfg();
+  const tag = svc.mahalakshmi === "free" ? u("opt_free", { scheme: schemeName(sc) })
+    + (svc.fare_verified ? "" : " · " + u("opt_nofare"))
+    : svc.fare_verified ? u("opt_paid") : u("opt_nofare");
+  return el("option", { value: id }, `${svc.label} · ${tag}`);
 }
-/** Duty mode, picked once at the start of a trip: City / District / Intercity & Airport. */
-function changeDuty(duty) {
-  state.duty = duty;
-  renderRouteOptions();
-  const r = route();
-  if (!r.services.some(inDuty)) {
-    const first = state.routes.find((x) => (x.state || "TG") === state.stateId && !x.id.endsWith("-R")
-      && x.services.some(inDuty));
-    if (first) { changeRoute(first.id); }
-  } else renderRoute();
-  setPrompt(u("duty_" + duty + "_full"));
+function renderControls() {
+  const r = route(), mine = state.routes.filter((x) => (x.state || "TG") === state.stateId);
+  $("stateSelect").value = state.stateId;
+  const kinds = KINDS.filter((k) => mine.some((x) => x.kind === k));
+  $("categorySelect").replaceChildren(...kinds.map((k) => el("option", { value: k }, u("cat_" + k))));
+  $("categorySelect").value = r.kind;
+  $("serviceSelect").replaceChildren(...r.services.map(svcOption));
+  $("serviceSelect").value = state.service;
+  $("routeSelect").replaceChildren(...mine.filter((x) => x.kind === r.kind)
+    .map((x) => el("option", { value: x.id }, x.name)));
+  $("routeSelect").value = r.id;
+}
+const renderRouteOptions = () => { if (state.routes.length) renderControls(); };
+function changeCategory(kind) {
+  const first = state.routes.find((x) => (x.state || "TG") === state.stateId && x.kind === kind
+    && !x.id.endsWith("-R"));
+  if (first) changeRoute(first.id);
 }
 
-/** Route dropdown: the selected state's corridors that this duty mode serves. */
-function renderRouteOptions() {
-  const mine = state.routes.filter((r) => (r.state || "TG") === state.stateId && r.services.some(inDuty));
-  const group = (kind, label) => {
-    const rs = mine.filter((r) => r.kind === kind);
-    return rs.length ? [el("optgroup", { label }, ...rs.map((r) => el("option", { value: r.id }, r.name)))] : [];
-  };
-  // TGSRTC-style groups: City Services, District Services, Airport (Pushpak).
-  $("routeSelect").replaceChildren(...group("city", u("grp_city")), ...group("district", u("grp_district")),
-    ...group("airport", u("grp_airport")));
-  $("routeSelect").value = state.routeId;
-}
 function changeState(id) {
   const sc = stateCfg(id);
   state.stateId = sc.id;
@@ -1242,7 +1254,7 @@ async function printReceipt(payMode) {
       state.pay = { batch_id: res.batch_id, payment: res.payment, busy: false, msg: "" };
       renderPay();
     }
-    loadSummary(); loadRecent(); refreshLoad();
+    loadSummary(); loadRecent(); refreshLoad(); loadTrip();
     if (state.receipt !== rc) return;      // conductor already started the next draft
     rc.printed = { batch_id: res.batch_id, at: Date.now() };
     rc.order = res.order;                  // the server's price is the real one
@@ -1335,7 +1347,7 @@ async function payAction(action) {
     p.msg = action === "cash" ? "Cash received ✓" : action === "card" ? "Card payment confirmed ✓"
       : "UPI payment verified by conductor ✓";
     p.msgKind = "good";
-    loadSummary(); loadRecent(); refreshLoad();
+    loadSummary(); loadRecent(); refreshLoad(); loadTrip();
   } catch (e) {
     p.msg = e.message + " - payment NOT recorded. Try again."; p.msgKind = "error";
   } finally {
@@ -1371,7 +1383,7 @@ async function cancelLast() {
     } else {
       setPrompt(t("nothing_cancel")); speak("nothing_cancel");
     }
-    loadSummary(); loadRecent(); refreshLoad();
+    loadSummary(); loadRecent(); refreshLoad(); loadTrip();
   } catch (e) { setPrompt(e.message, "error"); }
 }
 
@@ -1382,7 +1394,8 @@ async function loadSummary() {
     $("sCash").textContent = rupees(s.cash);
     const counted = s.by_method.voice + s.by_method.manual + s.by_method.card;
     $("sVoice").textContent = counted ? Math.round(100 * (s.by_method.voice + s.by_method.card) / counted) + "%" : "–";
-    $("sTypes").replaceChildren(...state.types.map((ty) => {
+    const hidden = stateCfg().hidden_types || [];
+    $("sTypes").replaceChildren(...state.types.filter((ty) => !hidden.includes(ty.id) || s.by_type[ty.id]).map((ty) => {
       const info = typeInfo(ty.id);
       return el("span", {}, (state.uiLang === "te" && info.te ? info.te : info.label) + " ", el("b", {}, String(s.by_type[ty.id] || 0)));
     }),
@@ -1397,10 +1410,21 @@ async function loadSummary() {
       ...["cash", "upi", "card"].map((m) => el("span", { class: "split " + m },
         u("split_" + m) + " ", el("b", {}, rupees((sp[m] || {}).amount || 0)),
         el("small", {}, ` · ${(sp[m] || {}).tickets || 0}`))),
-      el("span", { class: "split free" }, u("split_free") + " ", el("b", {}, String((sp.free || {}).tickets || 0))));
+      el("span", { class: "split free" }, u("split_mlx", { scheme: schemeName() }) + " ",
+        el("b", {}, String(s.by_type.mahalakshmi || 0))));
     renderDepotLog(s.alerts || []);
+    renderTripList(s.trips || []);
     return s;
   } catch (e) { return null; }
+}
+
+function renderTripList(trips) {
+  const list = $("tripList");
+  if (!trips.length) { list.replaceChildren(el("li", { class: "muted" }, u("no_trips"))); return; }
+  list.replaceChildren(...trips.map((t) => el("li", { class: t.ended_at ? "" : "open" },
+    el("div", { class: "r-top" }, el("b", {}, `TRIP #${t.trip_no}`),
+      el("span", { class: "mono" }, t.ended_at ? rupees(t.cash + t.upi + t.card) : u("trip_open"))),
+    waybillRows(t))));
 }
 
 /** Depot voice log: delay / breakdown / bus-condition alerts said today. */
@@ -1417,33 +1441,74 @@ function renderDepotLog(alerts) {
 
 /* ---------- live load bar ---------- */
 let loadTimer = null;
-/** The load bar counts tickets issued since the trip started on this route. */
-function ensureTrip() {
-  if (!state.trip || state.trip.route !== state.routeId) newTrip(false);
-}
-async function newTrip(announce = true) {
-  // Use the SERVER's clock for the trip start, so phone/laptop clock drift never hides tickets.
-  state.trip = { route: state.routeId, since: Date.now() / 1000, reserved: 0 };
+/* ---------- trips: Trip #n of the shift (server keeps the counters) ---------- */
+async function loadTrip() {
   try {
-    const r = await api(`/api/occupancy?route_id=${encodeURIComponent(state.routeId)}` +
-      `&service=${encodeURIComponent(state.service)}&stop_index=0&since=0`);
-    state.trip = { route: state.routeId, since: r.now, reserved: 0 };
-  } catch (e) { /* keep the local estimate */ }
-  saveSettings();
-  refreshLoad();
-  if (announce) setPrompt(u("new_trip") + " · " + route().name);
+    const r = await api(`/api/trips/current?route_id=${encodeURIComponent(state.routeId)}`);
+    state.tripInfo = r.trip;
+  } catch (e) { /* trip bar is informational */ }
+  renderTripBar();
 }
+function renderTripBar() {
+  const t = state.tripInfo;
+  if (!t) return;
+  $("tripBadge").textContent = `TRIP #${t.trip_no}`;
+  $("tripStats").textContent = u("trip_stats", { tickets: t.tickets, money: t.cash + t.upi + t.card,
+    mlx: t.mahalakshmi_zero });
+}
+function waybillRows(t) {
+  const sc = stateCfg(), rows = [
+    [u("w_route"), `${t.from} → ${t.to}`], [u("w_time"), `${t.started_at.slice(11, 16)} – ${t.ended_at ? t.ended_at.slice(11, 16) : u("trip_open")}`],
+    [u("w_tickets"), String(t.tickets)], [u("w_mlx", { scheme: schemeName(sc) }), String(t.mahalakshmi_zero)],
+    [u("w_cash"), rupees(t.cash)], [u("w_upi"), rupees(t.upi)], [u("w_card"), rupees(t.card)],
+    [u("w_pending"), rupees(t.pending)], [u("w_cancelled"), String(t.cancelled)], [u("w_checks"), String(t.pass_checks)]];
+  return el("dl", { class: "waybill" }, ...rows.flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, v)]));
+}
+async function openTripDialog() {
+  setChoices([]);
+  await loadTrip();
+  const t = state.tripInfo;
+  if (!t) return;
+  $("tripDialogTitle").textContent = u("trip_dialog", { n: t.trip_no });
+  $("tripReceipt").replaceChildren(waybillRows(t));
+  if (!$("tripDialog").open) $("tripDialog").showModal();
+}
+/** End this trip (its waybill is saved) and start the next one from zero. */
+async function startTrip(reverse) {
+  if (paymentOpen()) { setPrompt(`${t("pay_first")} (${state.pay.batch_id})`, "error"); $("tripDialog").close(); return; }
+  try {
+    const r = await api("/api/trips/new", { route_id: state.routeId, reverse_route: reverse });
+    $("tripDialog").close();
+    state.trip = { route: r.route_id, reserved: 0 };            // booked seats belong to a trip
+    state.tripInfo = r.trip;
+    changeRoute(r.route_id, 0);                                   // Stop 1 of the new journey
+    setPrompt(u("trip_started", { n: r.trip.trip_no, from: r.trip.from, to: r.trip.to }), "good");
+    loadSummary();
+  } catch (e) { setPrompt(e.message, "error"); }
+}
+/** SIMULATED MeeTicket pass check: the conductor looks at the pass and logs the result. */
+async function passCheck(result) {
+  try {
+    const r = await api("/api/passes/check", { route_id: state.routeId, stop_index: state.stopIndex, result });
+    $("passDialog").close();
+    setPrompt(u(result === "valid" ? "pass_ok_prompt" : "pass_bad_prompt", { id: r.check_id }),
+      result === "valid" ? "good" : "ask");
+    loadTrip(); loadSummary();
+  } catch (e) { setPrompt(e.message, "error"); }
+}
+
 /** Seat occupancy - only for reservation buses (Deluxe, Super Luxury, Rajadhani,
  * Lahari sleeper, Airavat, ...). Local buses have no booked seats, so no bar. */
 function refreshLoad() {
   clearTimeout(loadTimer);
   const bar = $("loadBar");
-  if (!state.routes.length || !state.trip || !service().reservation) { bar.hidden = true; return; }
+  if (!state.trip || state.trip.route !== state.routeId) state.trip = { route: state.routeId, reserved: 0 };
+  if (!state.routes.length || !service().reservation) { bar.hidden = true; return; }
   loadTimer = setTimeout(async () => {
     try {
       const r = await api(`/api/occupancy?route_id=${encodeURIComponent(state.routeId)}` +
         `&service=${encodeURIComponent(state.service)}&stop_index=${state.stopIndex}` +
-        `&since=${state.trip.since}&reserved=${state.trip.reserved || 0}`);
+        `&since=0&reserved=${state.trip.reserved || 0}`);
       if (!r.tracked) { bar.hidden = true; return; }
       bar.hidden = false;
       state.capacity = r.capacity;
@@ -1456,7 +1521,6 @@ function refreshLoad() {
       $("loadStatus").className = "crowd";
       bar.title = u("seat_title", { taken: r.taken, cap: r.capacity, booked: r.reserved,
         onbus: r.on_bus_tickets, free: r.free }) + " — " + u("load_note");
-      $("newTripBtn").title = $("newTripBtn").ariaLabel = u("new_trip");
       $("loadBar").className = "load " + r.status;
     } catch (e) { /* load bar is informational */ }
   }, 120);
@@ -1579,7 +1643,8 @@ function renderKeypad() {
     return el("span", { class: "pill-wrap" }, btn, ...minus);
   };
   const order = ["full", "half", "mahalakshmi", "senior", "student"];     // Adult, Child, scheme, passes
-  $("keypad").replaceChildren(...state.types.filter((t) => t.group !== "special")
+  const hidden = stateCfg().hidden_types || [];        // e.g. no Senior pass option in Telangana
+  $("keypad").replaceChildren(...state.types.filter((t) => t.group !== "special" && !hidden.includes(t.id))
     .sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)).map(pill));
   $("keypadSpecial").replaceChildren(...state.types.filter((t) => t.group === "special").map(pill));
   renderKeypadDest();
@@ -1617,7 +1682,16 @@ function setupControls() {
   setupRadarTips();
   $("prevStop").addEventListener("click", () => moveStop(-1));
   $("nextStop").addEventListener("click", () => moveStop(1));
-  $("reverseBtn").addEventListener("click", reverseRoute);
+  $("categorySelect").addEventListener("change", (e) => changeCategory(e.target.value));
+  $("serviceSelect").addEventListener("change", (e) => changeService(e.target.value));
+  $("endTripBtn").addEventListener("click", openTripDialog);
+  $("tripReturnBtn").addEventListener("click", () => startTrip(true));
+  $("tripSameBtn").addEventListener("click", () => startTrip(false));
+  $("tripClose").addEventListener("click", () => $("tripDialog").close());
+  $("passCheckBtn").addEventListener("click", () => { showTab("home"); $("passDialog").showModal(); });
+  $("passClose").addEventListener("click", () => $("passDialog").close());
+  $("passValidBtn").addEventListener("click", () => passCheck("valid"));
+  $("passInvalidBtn").addEventListener("click", () => passCheck("invalid"));
   // Impact & metrics: a native <dialog> (Esc closes it; focus returns to the button).
   const impact = $("impactDialog");
   $("impactBtn").addEventListener("click", () => { if (!impact.open) impact.showModal(); });
@@ -1636,7 +1710,6 @@ function setupControls() {
     b.addEventListener("click", () => showTab(b.dataset.go)));
   $("cardTap").addEventListener("click", () => { showTab("home"); setCardMode(true); });
   $("nfcBtn").addEventListener("click", nfcPassTap);
-  $("newTripBtn").addEventListener("click", () => newTrip(true));
   $("bookedBtn").addEventListener("click", () => {        // from the reservation chart
     const raw = prompt(u("booked_ask", { max: state.capacity }), String((state.trip && state.trip.reserved) || 0));
     const n = parseInt(raw, 10);
@@ -1655,7 +1728,6 @@ function setupControls() {
     state.keypad = {}; renderKeypad();          // fresh counters for the next passenger
   });
   $("keypadClear").addEventListener("click", () => { state.keypad = {}; renderKeypad(); });
-  document.querySelectorAll("#dutyTabs button").forEach((b) => b.addEventListener("click", () => changeDuty(b.dataset.duty)));
   ["payCashBtn", "payUpiBtn", "payCardBtn"].forEach((id) =>
     $(id).addEventListener("click", () => printReceipt($(id).dataset.mode)));
   $("printFreeBtn").addEventListener("click", () => printReceipt());
@@ -1715,6 +1787,7 @@ async function init() {
   applyUi();
   renderKeypad();
   buildOrb();
+  loadTrip();
   setLang(state.lang);
   startupChecks();
   loadSummary(); loadRecent();
