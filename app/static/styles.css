@@ -565,3 +565,51 @@ body.ui-te { font-family: "Noto Sans Telugu", var(--ui); }
 .drawer-body { display: grid; gap: 14px; padding-top: 8px; }
 .drawer-body h3 { margin: 0; font-size: 15px; }
 .drawer-body .tool { display: grid; gap: 8px; }
+
+/* ---------- category icons ---------- */
+.ctl-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.cat-icon { width: 30px; height: 30px; flex: none; padding: 5px; border-radius: 10px; background: var(--yellow); color: var(--text); stroke-width: 1.8; }
+.ctl-row select { flex: 1; }
+.hdr-state .hdr-cat { width: 15px; height: 15px; stroke-width: 2; color: var(--text); }
+
+/* ---------- noisy-bus keypad (under the mic) ---------- */
+.quick-headrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.quick-headrow .quick-title { margin: 0; font-size: 13px; text-transform: none; letter-spacing: 0; color: var(--text); font-weight: 800; }
+.route-mode { display: flex; padding: 2px; border-radius: 999px; background: var(--card-2); border: 1px solid var(--line); }
+.route-mode button { min-height: 30px; padding: 0 10px; border: 0; border-radius: 999px; background: none; font-size: 12px; font-weight: 800; color: var(--muted); }
+.route-mode button[aria-checked="true"] { background: var(--text); color: #fff; }
+.steppers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.stepper { display: grid; grid-template-columns: 1fr auto auto auto; align-items: center; gap: 4px; padding: 4px 4px 4px 10px;
+  border-radius: 14px; border: 1.5px solid var(--line); background: var(--card); min-width: 0; }
+.stepper.on { border-color: var(--yellow-deep); background: var(--yellow-soft); }
+.stepper.bad .st-name { text-decoration: line-through; text-decoration-color: var(--amber); color: var(--muted); }
+.st-name { font-size: 12.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stepper button { width: 34px; height: 34px; border-radius: 10px; border: 0; background: var(--card-2); font-size: 18px; font-weight: 800; }
+.stepper button:last-child { background: var(--yellow); }
+.stepper button:disabled { opacity: .35; }
+.stepper output { min-width: 18px; text-align: center; font-weight: 800; }
+.more-tickets summary { cursor: pointer; font-size: 12px; font-weight: 700; color: var(--muted); min-height: 32px; display: flex; align-items: center; }
+.more-tickets .quick-row { margin-top: 4px; }
+
+/* ---------- seat / berth map ---------- */
+.seat-card[hidden] { display: none !important; }
+.seat-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.seat-head h3 { margin: 0; font-size: 15px; }
+.seat-legend { display: flex; align-items: center; gap: 4px 8px; flex-wrap: wrap; font-size: 11px; color: var(--muted); }
+.seat-legend .lg { width: 12px; height: 12px; border-radius: 4px; display: inline-block; }
+.lg.free, .seat { background: #334155; }
+.lg.sel, .seat.sel { background: #10B981; box-shadow: 0 0 0 2px rgba(16,185,129,.35), 0 0 12px rgba(16,185,129,.55); }
+.lg.taken, .seat.taken { background: #C9C2B6; }
+.seat-decks { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
+.deck { flex: 1 1 140px; min-width: 0; }
+.deck-name { margin: 0 0 4px; font-size: 11px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.deck-grid { display: grid; gap: 5px; }
+.deck-grid.seater { grid-template-columns: repeat(2, 1fr) 14px repeat(2, 1fr); }
+.deck-grid.sleeper { grid-template-columns: 1fr 14px 1fr 1fr; }
+.seat { min-height: 32px; border: 0; border-radius: 7px 7px 4px 4px; color: #fff; font-size: 11.5px; font-weight: 800; }
+.deck-grid.sleeper .seat { min-height: 40px; border-radius: 6px; }
+.seat.taken { color: #8A8274; cursor: not-allowed; }
+.seat-msg { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
+.seat-line, .subsidy-line { margin: 6px 0 0; font-size: 13.5px; font-weight: 700; }
+.subsidy-line { color: var(--green); }
+@media (max-width: 420px) { .steppers { grid-template-columns: minmax(0, 1fr); } }

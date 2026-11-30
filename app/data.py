@@ -539,6 +539,11 @@ SERVICE_WORDS = {   # what a conductor may call each bus category
     "ap_ultra_deluxe": ["ultra deluxe"], "ap_super_luxury": ["apsrtc super luxury"],
 }
 
+# Seat / berth numbers inside an order: "two full Mysuru seats L3 and L4".
+SEAT_WORDS = ["seat", "seats", "berth", "berths", "seat number", "seat no",
+              "సీట్", "సీటు", "సీట్లు", "బెర్త్", "सीट", "सीटें", "बर्थ"]
+SEAT_JOINERS = ["and", "aur", "mariyu", "number", "numbers", "no", "nos", "మరియు", "और"]
+
 # Depot log: start a sentence with one of these to record a bus alert.
 LOG_TRIGGER_WORDS = ["log", "depot", "alert", "report", "లాగ్", "డిపో", "రిపోర్ట్",
                      "लॉग", "डिपो", "रिपोर्ट"]

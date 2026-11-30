@@ -23,6 +23,8 @@ const state = {
   states: [], stateId: "TG",   // per-state config from /api/routes (TG, KA, AP, ...)
   uiLang: "te",       // screen language: "en" | "te" (the EN | తెలుగు switch)
   duty: "city",       // duty mode: city | district | intercity (picked once per trip)
+  routeMode: "regular",  // keypad destinations: regular (every stop) | nonstop (terminus only)
+  seats: { layout: null, taken: [], sel: [] },   // reserved coaches: seat / berth map
   upi: { available: false, reason: "" },
   trip: null,         // { route, since } - load bar counts tickets issued since "since"
   capacity: 50,
@@ -174,7 +176,7 @@ const UI = {
     split_mlx: "{scheme} ₹0", no_trips: "No trips yet",
     duty_city_full: "City Services (Greater Hyderabad)", duty_district_full: "District Services",
     duty_intercity_full: "Intercity & Airport (Pushpak / Garuda)",
-    quick_title: "Speak, or tap tickets", clear: "Clear", show_ticket: "Show ticket",
+    quick_title: "Noisy bus? Quick manual keypad", clear: "Clear", show_ticket: "Show ticket",
     no_dest: "Here · no destination (pass / luggage)", p_full: "Adult (Full)", p_half: "Child (Half)",
     p_free: "{scheme} ₹0", p_senior: "Senior", p_student: "Student", not_on_this_bus: "not valid on {service}",
     print_free: "Print ₹0 Ticket", cash_print: "Cash · Print", upi_print: "UPI QR · Print",
@@ -185,6 +187,12 @@ const UI = {
     split_cash: "cash", split_upi: "UPI", split_card: "NCMC card", split_free: "free tickets",
     pay_split: "Payment split",
     drawer_title: "Demo & Debug", samples_title: "Sample commands", fares_only: "Fares",
+    mode_regular: "Regular", mode_nonstop: "Non-Stop", more_tickets: "More: T-24 · upgrade · luggage · excess · penalty",
+    generate: "Generate Ticket", seatmap_title: "Seat map", seat_free: "Available", seat_sel: "Selected",
+    seat_taken: "Occupied", seat_lower: "Lower deck", seat_upper: "Upper deck", seat_count: "{n} selected for {p} passenger(s)",
+    seat_hint: "Tap seats, or say “… seats 12 and 13”.", seats_on_ticket: "Seats: {list}",
+    seat_lost: "Already taken: {list}", subsidy_line: "Govt reimburses ₹{n} for the ₹0 tickets",
+    w_subsidy: "Govt subsidy (₹0 tickets)", s_subsidy: "govt subsidy",
     booked: "{n} booked", booked_ask: "Seats booked in advance for this trip (from the reservation chart, 0-{max}):",
     seat_title: "{taken}/{cap} seats taken ({booked} booked + {onbus} tickets on the bus) · {free} free",
     stop: "Stop", stops: "stops", terminus: "TERMINUS", stage: "stage", stages: "stages",
@@ -257,7 +265,7 @@ const UI = {
     split_mlx: "{scheme} ₹0", no_trips: "ఇంకా ట్రిప్పులు లేవు",
     duty_city_full: "సిటీ సర్వీసులు (గ్రేటర్ హైదరాబాద్)", duty_district_full: "జిల్లా సర్వీసులు",
     duty_intercity_full: "ఇంటర్‌సిటీ & ఎయిర్‌పోర్ట్ (పుష్పక్ / గరుడ)",
-    quick_title: "మాట్లాడండి, లేదా టికెట్లు తాకండి", clear: "తొలగించు", show_ticket: "టికెట్ చూపించు",
+    quick_title: "శబ్దం ఎక్కువా? త్వరిత కీప్యాడ్", clear: "తొలగించు", show_ticket: "టికెట్ చూపించు",
     no_dest: "ఇక్కడే · గమ్యం లేదు (పాస్ / లగేజీ)", p_full: "పెద్దలు (ఫుల్)", p_half: "పిల్లలు (హాఫ్)",
     p_free: "{scheme} ₹0", p_senior: "సీనియర్", p_student: "విద్యార్థి", not_on_this_bus: "{service}లో చెల్లదు",
     print_free: "₹0 టికెట్ ప్రింట్", cash_print: "నగదు · ప్రింట్", upi_print: "UPI QR · ప్రింట్",
@@ -268,6 +276,12 @@ const UI = {
     split_cash: "నగదు", split_upi: "UPI", split_card: "కార్డ్", split_free: "ఉచిత టికెట్లు",
     pay_split: "చెల్లింపుల విభజన",
     drawer_title: "డెమో & డీబగ్", samples_title: "నమూనా ఆదేశాలు", fares_only: "ఛార్జీలు",
+    mode_regular: "రెగ్యులర్", mode_nonstop: "నాన్-స్టాప్", more_tickets: "మరిన్ని: టీ-24 · అప్‌గ్రేడ్ · లగేజీ · అదనపు · జరిమానా",
+    generate: "టికెట్ తయారు చేయి", seatmap_title: "సీట్ల పటం", seat_free: "ఖాళీ", seat_sel: "ఎంచుకున్నవి",
+    seat_taken: "నిండినవి", seat_lower: "కింది బెర్త్‌లు", seat_upper: "పై బెర్త్‌లు", seat_count: "{p} ప్రయాణికులకు {n} ఎంచుకున్నారు",
+    seat_hint: "సీట్లు తాకండి, లేదా “… సీట్లు 12 13” అని చెప్పండి.", seats_on_ticket: "సీట్లు: {list}",
+    seat_lost: "ఇప్పటికే బుక్: {list}", subsidy_line: "₹0 టికెట్లకు ప్రభుత్వం ₹{n} చెల్లిస్తుంది",
+    w_subsidy: "ప్రభుత్వ సబ్సిడీ (₹0 టికెట్లు)", s_subsidy: "ప్రభుత్వ సబ్సిడీ",
     booked: "{n} బుక్", booked_ask: "ఈ ట్రిప్‌కు ముందుగా బుక్ అయిన సీట్లు (రిజర్వేషన్ చార్ట్ నుండి, 0-{max}):",
     seat_title: "{taken}/{cap} సీట్లు నిండాయి ({booked} బుక్ + బస్సులో {onbus} టికెట్లు) · {free} ఖాళీ",
     stop: "స్టాప్", stops: "స్టాప్‌లు", terminus: "చివరి స్టాప్", stage: "స్టేజ్", stages: "స్టేజ్‌లు",
@@ -404,7 +418,7 @@ function svcIcon(name, cls = "svc-icon") {
   const n = document.createElementNS(SVGNS, "svg");
   n.setAttribute("class", cls); n.setAttribute("aria-hidden", "true");
   const u = document.createElementNS(SVGNS, "use");
-  u.setAttribute("href", "#i-" + (CATEGORY_NAME[name] || name === "scheme" ? name : "intercity"));
+  u.setAttribute("href", "#i-" + (CATEGORY_NAME[name] || name === "scheme" || name.startsWith("cat-") ? name : "intercity"));
   n.append(u);
   return n;
 }
@@ -438,7 +452,7 @@ function renderRoute() {
   if (r.state && r.state !== state.stateId) { state.stateId = r.state; renderRouteOptions(); }
   const sc = stateCfg();
   renderControls();
-  $("hdrState").replaceChildren(stateBadge(sc), sc.rtc);
+  $("hdrState").replaceChildren(stateBadge(sc), sc.rtc, svcIcon("cat-" + r.kind, "hdr-cat"));
   $("cardScheme").textContent = sc.scheme.name;
   $("stopName").textContent = stop.name;
   $("stopLocal").textContent = state.lang === "en" ? stop.te : localName(stop);
@@ -451,6 +465,7 @@ function renderRoute() {
   renderRadar();
   refreshLoad();
   renderTripBar();
+  loadSeats();
   saveSettings();
 }
 /** Scheme name in the screen language (Mahalakshmi / మహాలక్ష్మి). */
@@ -479,8 +494,10 @@ function renderControls() {
   const r = route(), mine = state.routes.filter((x) => (x.state || "TG") === state.stateId);
   $("stateSelect").value = state.stateId;
   const kinds = KINDS.filter((k) => mine.some((x) => x.kind === k));
-  $("categorySelect").replaceChildren(...kinds.map((k) => el("option", { value: k }, u("cat_" + k))));
+  const EMOJI = { city: "🏙", rural: "🌳", district: "🛣", intercity: "✈" };   // options cannot hold SVG
+  $("categorySelect").replaceChildren(...kinds.map((k) => el("option", { value: k }, `${EMOJI[k]}  ${u("cat_" + k)}`)));
   $("categorySelect").value = r.kind;
+  $("catIcon").querySelector("use").setAttribute("href", "#i-cat-" + r.kind);
   $("serviceSelect").replaceChildren(...r.services.map(svcOption));
   $("serviceSelect").value = state.service;
   $("routeSelect").replaceChildren(...mine.filter((x) => x.kind === r.kind)
@@ -735,6 +752,7 @@ function handleParse(res, heardText, source) {
       const method = state.cardMode ? "card" : source === "keypad" ? "manual" : "voice";
       const transcript = (source === "typed" ? "[typed] " : "") + heardText;
       showReceipt(res.order, method, transcript);
+      applyVoiceSeats(res.seats);
       const toStop = stopAt(res.order.to_index);
       if (!res.order.printable) {                    // e.g. Mahalakshmi on a Deluxe bus
         const [key, vars] = blockedReason(res.order);
@@ -1116,7 +1134,7 @@ function renderReceipt() {
   const rc = state.receipt;
   $("receiptEmpty").hidden = true;
   $("receiptBody").hidden = !rc;
-  $("quickPanel").hidden = !!rc && !rc.printed;
+  /* the keypad stays visible under the mic */
   if (!rc) return;
   const o = rc.order, toStop = stopAt(o.to_index);
   $("rService").textContent = (o.service_label || service(o.service).label).toUpperCase() + " · " + o.route_id;
@@ -1165,6 +1183,11 @@ function renderReceipt() {
   $("chargeFullBtn").hidden = !o.can_charge_full;      // only when the full fare is known
   $("rFareFlag").textContent = [o.fare_basis, o.half_basis].filter(Boolean).join(" ");
   $("rFree").hidden = !(o.printable !== false && o.total === 0 && !rc.cancelled);
+  const seatList = rc.printed ? (rc.seats || []) : state.seats.layout ? state.seats.sel : [];
+  $("rSeats").hidden = !seatList.length;
+  $("rSeats").textContent = u("seats_on_ticket", { list: seatList.join(", ") });
+  $("rSubsidy").hidden = !(o.subsidy > 0 && o.printable !== false);
+  $("rSubsidy").textContent = u("subsidy_line", { n: o.subsidy || 0 });
   $("rPrinted").hidden = !rc.printed;
   $("rPrinted").classList.toggle("cancelled", rc.cancelled);
   if (rc.printed) {
@@ -1180,8 +1203,71 @@ function renderReceipt() {
   $("payUpiBtn").title = state.upi.available ? "" : u("upi_off", { reason: state.upi.reason || "" });
   renderScan(rc);
   $("rAfter").hidden = !rc.printed || rc.cancelled;
-  $("quickPanel").hidden = !!rc && !rc.printed;
+  /* the keypad stays visible under the mic */
   renderRadar();
+}
+
+/* ---------- seat / berth map (reserved coaches only) ---------- */
+let seatSeq = 0;
+async function loadSeats() {
+  const svc = service(), card = $("seatCard");
+  if (!svc.seat_layout) { state.seats = { layout: null, taken: [], sel: [] }; card.hidden = true; return; }
+  const seq = ++seatSeq;
+  try {
+    const r = await api(`/api/seats?route_id=${encodeURIComponent(state.routeId)}` +
+      `&service=${encodeURIComponent(state.service)}&stop_index=${state.stopIndex}`);
+    if (seq !== seatSeq) return;
+    state.seats.layout = r.layout;
+    state.seats.taken = r.taken;
+    state.seats.sel = state.seats.sel.filter((x) => !r.taken.includes(x));
+  } catch (e) { return; }
+  renderSeats();
+}
+function riders(order) {
+  return order ? order.lines.filter((l) => ["full", "half", "mahalakshmi", "senior", "student"].includes(l.type))
+    .reduce((a, l) => a + l.count, 0) : 0;
+}
+function renderSeats() {
+  const st = state.seats, card = $("seatCard");
+  card.hidden = !st.layout;
+  if (!st.layout) return;
+  $("seatDecks").replaceChildren(...st.layout.decks.map((d) => el("div", { class: "deck" },
+    el("p", { class: "deck-name" }, d.name === "Lower" ? u("seat_lower") : d.name === "Upper" ? u("seat_upper") : ""),
+    el("div", { class: "deck-grid " + st.layout.type }, ...d.rows.flatMap((row) => row.map((x) => {
+      if (!x) return el("span", { class: "aisle" });
+      const taken = st.taken.includes(x), sel = st.sel.includes(x);
+      return el("button", { type: "button", class: "seat" + (taken ? " taken" : sel ? " sel" : ""),
+        "aria-pressed": String(sel), "aria-label": (taken ? "occupied " : "seat ") + x,
+        ...(taken ? { disabled: "" } : {}), onclick: () => toggleSeat(x) }, x);
+    }))))));
+  const rc = state.receipt, p = rc && !rc.printed ? riders(rc.order) : (state.keypad.full || 0) + (state.keypad.half || 0)
+    + (state.keypad.mahalakshmi || 0) + (state.keypad.student || 0);
+  $("seatMsg").textContent = st.sel.length ? u("seat_count", { n: st.sel.length, p }) : u("seat_hint");
+}
+function toggleSeat(x) {
+  const st = state.seats;
+  st.sel = st.sel.includes(x) ? st.sel.filter((y) => y !== x) : [...st.sel, x];
+  // No draft yet: the number of seats picked becomes the number of Full tickets on the keypad.
+  const rc = state.receipt;
+  if (!rc || rc.printed) {
+    const others = (state.keypad.half || 0) + (state.keypad.mahalakshmi || 0) + (state.keypad.student || 0);
+    state.keypad.full = Math.max(0, st.sel.length - others);
+    renderKeypad();
+  }
+  renderSeats();
+  renderReceipt();
+}
+/** Seats said by voice ("… seats L3 and L4"): select the ones that exist and are free. */
+function applyVoiceSeats(list) {
+  const st = state.seats;
+  if (!st.layout || !list || !list.length) return;
+  const all = st.layout.decks.flatMap((d) => d.rows.flat()).filter(Boolean);
+  const ok = list.filter((x) => all.includes(x) && !st.taken.includes(x));
+  st.sel = ok;
+  const lost = list.filter((x) => !ok.includes(x));
+  renderSeats();
+  renderReceipt();                      // seats appear on the ticket preview
+  if (lost.length) setPrompt(u("seat_lost", { list: lost.join(", ") }), "error");
 }
 
 /** "Scan to pay" QR on the ticket PREVIEW (paid, printable drafts, UPI set up).
@@ -1249,7 +1335,8 @@ async function printReceipt(payMode) {
     const res = await api("/api/tickets", {
       route_id: o.route_id, from_index: o.from_index, to_index: o.to_index, txn_id: rc.txn,
       tickets: ticketsOf(o), method: rc.method, service: o.service, transcript: rc.transcript,
-      amounts: rc.amounts || {}, ...(payMode && o.total > 0 ? { pay_mode: payMode } : {}) });
+      amounts: rc.amounts || {}, ...(payMode && o.total > 0 ? { pay_mode: payMode } : {}),
+      ...(state.seats.layout && state.seats.sel.length ? { seats: state.seats.sel } : {}) });
     // The ticket IS saved: its payment is tracked even if the draft view changed meanwhile.
     const needsPayment = res.payment && ["PENDING", "UPI_UNAVAILABLE"].includes(res.payment.state);
     if (needsPayment) {
@@ -1257,6 +1344,7 @@ async function printReceipt(payMode) {
       renderPay();
     }
     loadSummary(); loadRecent(); refreshLoad(); loadTrip();
+    if (res.order && res.order.seats) { rc.seats = res.order.seats; state.seats.sel = []; loadSeats(); }
     if (state.receipt !== rc) return;      // conductor already started the next draft
     rc.printed = { batch_id: res.batch_id, at: Date.now() };
     rc.order = res.order;                  // the server's price is the real one
@@ -1406,7 +1494,8 @@ async function loadSummary() {
       el("span", {}, u("s_upi") + " ", el("b", {}, rupees(s.payments.upi_verified_manually))),
       el("span", {}, u("s_pending") + " ", el("b", {}, rupees(s.payments.pending_amount))),
       el("span", {}, u("s_cancelled") + " ", el("b", {}, String(s.cancelled_batches))),
-      el("span", {}, u("s_alerts") + " ", el("b", {}, String(s.alert_count || 0))));
+      el("span", {}, u("s_alerts") + " ", el("b", {}, String(s.alert_count || 0))),
+      el("span", {}, u("s_subsidy") + " ", el("b", {}, rupees(s.subsidy_total || 0))));
     const sp = s.payments.split || {};
     $("sSplit").replaceChildren(el("span", { class: "split-title" }, u("pay_split")),
       ...["cash", "upi", "card"].map((m) => el("span", { class: "split " + m },
@@ -1463,7 +1552,7 @@ function waybillRows(t) {
     [u("w_route"), `${t.from} → ${t.to}`], [u("w_time"), `${t.started_at.slice(11, 16)} – ${t.ended_at ? t.ended_at.slice(11, 16) : u("trip_open")}`],
     [u("w_tickets"), String(t.tickets)], [u("w_mlx", { scheme: schemeName(sc) }), String(t.mahalakshmi_zero)],
     [u("w_cash"), rupees(t.cash)], [u("w_upi"), rupees(t.upi)], [u("w_card"), rupees(t.card)],
-    [u("w_pending"), rupees(t.pending)], [u("w_cancelled"), String(t.cancelled)], [u("w_checks"), String(t.pass_checks)]];
+    [u("w_subsidy"), rupees(t.subsidy || 0)], [u("w_pending"), rupees(t.pending)], [u("w_cancelled"), String(t.cancelled)], [u("w_checks"), String(t.pass_checks)]];
   return el("dl", { class: "waybill" }, ...rows.flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, v)]));
 }
 async function openTripDialog() {
@@ -1592,6 +1681,7 @@ const SAMPLES = [
   // Karnataka and Andhra Pradesh
   { text: "two shakti one full Majestic", at: ["MYS-BLR", 0] },
   { text: "one shakti Hebbal", at: ["500D", 0] },
+  { text: "two full Hubballi seats 12 and 13", at: ["BLR-HBL", 0] },
   { text: "రెండు స్త్రీ శక్తి విజయవాడ", at: ["GNT-VJA", 0] },
   // Commands
   { text: "switch route to 39" }, { text: "log delay 10 minutes" },
@@ -1646,17 +1736,35 @@ function renderKeypad() {
       onclick: () => { state.keypad[ty.id] = n - 1; renderKeypad(); } }, "−")] : [];
     return el("span", { class: "pill-wrap" }, btn, ...minus);
   };
-  const order = ["full", "half", "mahalakshmi", "senior", "student"];     // Adult, Child, scheme, passes
-  const hidden = stateCfg().hidden_types || [];        // e.g. no Senior pass option in Telangana
-  $("keypad").replaceChildren(...state.types.filter((t) => t.group !== "special" && !hidden.includes(t.id))
-    .sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)).map(pill));
+  // Step 1: + / − steppers for the everyday tickets (Senior is not offered in Telangana).
+  const hidden = stateCfg().hidden_types || [];
+  const stepper = (id) => {
+    const ty = state.types.find((x) => x.id === id), n = state.keypad[id] || 0;
+    const name = { full: u("p_full"), half: u("p_half"), student: u("p_student"), senior: u("p_senior"),
+      mahalakshmi: u("p_free", { scheme: schemeName(sc) }) }[id];
+    const bad = id === "mahalakshmi" && svc.mahalakshmi !== "free";
+    const set = (v) => { state.keypad[id] = Math.max(0, Math.min(60, v)); renderKeypad(); };
+    return el("div", { class: "stepper" + (n ? " on" : "") + (bad ? " bad" : ""),
+      title: bad ? u("not_on_this_bus", { service: svc.label }) : "" },
+      el("span", { class: "st-name" }, name),
+      el("button", { type: "button", "aria-label": "−1 " + name, onclick: () => set(n - 1), ...(n ? {} : { disabled: "" }) }, "−"),
+      el("output", { "aria-live": "polite" }, String(n)),
+      el("button", { type: "button", "aria-label": "+1 " + name, onclick: () => set(n + 1) }, "+"));
+  };
+  const ids = ["full", "half", "mahalakshmi", "student", "senior"]
+    .filter((id) => state.types.some((x) => x.id === id) && !hidden.includes(id));
+  $("keypad").replaceChildren(...ids.map(stepper));
   $("keypadSpecial").replaceChildren(...state.types.filter((t) => t.group === "special").map(pill));
   renderKeypadDest();
 }
 function renderKeypadDest() {
-  const sel = $("keypadDest"), prev = sel.value;
+  const sel = $("keypadDest"), prev = sel.value, last = route().stops.length - 1;
+  document.querySelectorAll(".route-mode button").forEach((b) =>
+    b.setAttribute("aria-checked", String(b.dataset.mode === state.routeMode)));
+  // Step 2: destinations - every stop ahead (Regular) or only the terminus (Non-Stop).
   sel.replaceChildren(el("option", { value: String(state.stopIndex) }, u("no_dest")),
     ...route().stops.map((s, i) => i).filter((i) => i > state.stopIndex)
+    .filter((i) => state.routeMode !== "nonstop" || i === last)
     .map((i) => el("option", { value: String(i) }, route().stops[i].name)));
   if (!prev || prev === String(state.stopIndex)) sel.selectedIndex = sel.options.length > 1 ? 1 : 0;
   if ([...sel.options].some((o) => o.value === prev)) sel.value = prev;
@@ -1731,7 +1839,9 @@ function setupControls() {
     priceOrder(state.stopIndex, to, tickets, "manual", "[keypad]");
     state.keypad = {}; renderKeypad();          // fresh counters for the next passenger
   });
-  $("keypadClear").addEventListener("click", () => { state.keypad = {}; renderKeypad(); });
+  $("keypadClear").addEventListener("click", () => { state.keypad = {}; state.seats.sel = []; renderKeypad(); renderSeats(); });
+  document.querySelectorAll(".route-mode button").forEach((b) => b.addEventListener("click", () => {
+    state.routeMode = b.dataset.mode; renderKeypadDest(); }));
   ["payCashBtn", "payUpiBtn", "payCardBtn"].forEach((id) =>
     $(id).addEventListener("click", () => printReceipt($(id).dataset.mode)));
   $("printFreeBtn").addEventListener("click", () => printReceipt());

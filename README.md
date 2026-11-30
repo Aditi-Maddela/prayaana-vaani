@@ -163,6 +163,7 @@ prayana-vaani/
 │   ├── test_operations.py  voice route/service switch, depot log, seat occupancy
 │   ├── test_conductor_ops.py categories, tier fares, T-24, upgrades, luggage/penalty, pay modes
 │   ├── test_trips.py  End Trip / Start New, trip vs day-shift waybill, pass checks
+│   ├── test_seats.py  seat / berth maps, seats by voice, seat conflicts, subsidy value
 │   └── fixtures.py    test-only extra corridors for parser / fare-rule tests (never served)
 ├── Dockerfile
 ├── docker-compose.yml
@@ -251,7 +252,7 @@ Not yet tested on Docker Desktop for Windows/macOS.*
 python -m unittest discover -s tests -t .
 ```
 
-270 tests (standard-library `unittest`): the parser in all three languages and scripts, stop
+279 tests (standard-library `unittest`): the parser in all three languages and scripts, stop
 matching, fares and eligibility, Half Ticket words/fares/corrections, the UPI link and QR
 encoder, payment states, duplicate protection (double tap, simultaneous requests, failed save),
 route checks, follow-ups, speech alternatives, commands, the HTTP API, and the multi-state
@@ -384,6 +385,23 @@ non-AC electric buses) and Palle Velugu; Metro Deluxe, Metro Luxury AC, Deluxe a
 are paid. A ₹0 scheme ticket is issued whenever the scheme's coverage is sourced, even on a bus
 with no sourced fare (e-Express); its reimbursement value is then marked "not verified". Paid
 tickets still need a sourced fare. Telangana's screen offers no Senior pass option.
+
+### Noisy-bus keypad, seat map, subsidy and category icons
+
+- **Noisy bus? Quick manual keypad** sits right under the mic: `−`/`+` steppers for Adult (Full),
+  Child (Half), Mahalakshmi ₹0 and Student, a **Regular / Non-Stop** switch (Non-Stop offers only
+  the terminus), a destination list and **Generate Ticket** — the same preview, UPI QR and
+  payment buttons as a voice order. T-24, upgrade, luggage, excess and penalty are under *More*.
+- **Seat map** appears only on reserved coaches (Super Luxury, Rajadhani, Airavat, APSRTC Super
+  Luxury: 2+2 seats 1–40; Lahari sleepers: lower L1–L15 / upper U1–U15). Tap seats, or say
+  *"two full Hubballi seats 12 and 13"* / *"… seats L3 and L4"*. Seats print on the ticket, are
+  saved, and show as occupied for the rest of that stretch of the trip; a taken seat is refused.
+  The layouts are typical arrangements for the demo, not a depot's exact coach. No current demo
+  route runs a Lahari sleeper, so the berth map is in the code and tests but not on screen.
+- **Govt subsidy tracker:** each ₹0 scheme ticket records the full fare the state reimburses
+  (when that fare is sourced). It shows on the ticket, in the trip waybill and in the shift total.
+- **Category icons:** city skyline + bus, village tree + bus, highway coach, airplane + coach —
+  next to the Category dropdown and in the header.
 
 ### Trips and the end-of-shift waybill
 
@@ -520,6 +538,7 @@ Stop distances are approximate.
 | `GET /api/upi-preview?amount=&ref=` | "Scan to pay" QR for a draft (only when UPI is configured) |
 | `GET /api/trips/current?route_id=` | The open trip (Trip #n) with its counters, and today's trips |
 | `POST /api/trips/new` | `{route_id, reverse_route?}` — end the trip (snapshot saved) and start the next at Stop 1 |
+| `GET /api/seats?route_id=&service=&stop_index=` | Seat / berth map and seats already taken on this trip (reserved coaches only) |
 | `POST /api/passes/check` | `{route_id, stop_index, result: valid\|invalid}` — simulated MeeTicket pass check |
 
 ## AI assistance disclosure

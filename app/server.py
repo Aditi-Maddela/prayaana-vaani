@@ -99,6 +99,25 @@ def api_issue(app, body):
                                   body.get("to_index"), body.get("tickets"), body.get("amounts"))
     except ValueError as err:
         raise ApiError(400, str(err))
+    seats = body.get("seats") or []          # reserved coaches: seats / berths to assign
+    if not isinstance(seats, list) or not all(isinstance(x, str) for x in seats):
+        raise ApiError(400, "seats must be a list of seat numbers")
+    if seats:
+        labels = fares.seat_labels(service)
+        if not labels:
+            raise ApiError(400, "%s has no seat reservation" % fares.SERVICES_BY_ID[service]["label"])
+        if len(set(seats)) != len(seats) or set(seats) - set(labels):
+            raise ApiError(400, "unknown or repeated seat number")
+        riders = sum(l["count"] for l in order["lines"] if l["type"] in fares.JOURNEY_TYPES)
+        if len(seats) > riders:
+            raise ApiError(400, "%d seats for %d passengers" % (len(seats), riders))
+        busy = set(app.store.taken_seats(order["route_id"], order["from_index"], order["to_index"]))
+        # A retry of a ticket already saved holds these seats itself: store.issue()
+        # answers it as a duplicate (or 409 if the order differs).
+        retry = isinstance(body.get("txn_id"), str) and app.store.has_txn(body["txn_id"])
+        if busy & set(seats) and not retry:
+            raise ApiError(409, "seat already taken: " + ", ".join(sorted(busy & set(seats))))
+        order["seats"] = seats
     pay_mode = body.get("pay_mode")          # optional one-tap print: cash | upi | card
     if pay_mode is not None and pay_mode not in payments.PAY_MODES:
         raise ApiError(400, "pay_mode must be cash, upi or card")
@@ -130,6 +149,24 @@ def api_issue(app, body):
 
 def _payment_view(app, batch_id, total, state):
     return payments.payment_view(batch_id, total, state, app.upi, app.upi_problem)
+
+
+def api_seats(app, body):
+    """GET /api/seats?route_id=&service=&stop_index= - seat/berth map and seats taken
+    on this trip from this stop on (reserved coaches only)."""
+    route = data.ROUTES_BY_ID.get(body.get("route_id"))
+    if route is None:
+        raise ApiError(400, "unknown route")
+    service = body.get("service")
+    layout = fares.SEAT_LAYOUTS.get(service) if service in route["services"] else None
+    try:
+        stop = int(body.get("stop_index", 0))
+    except (TypeError, ValueError):
+        raise ApiError(400, "stop_index must be a number")
+    if layout is None:
+        return 200, {"layout": None, "taken": []}
+    return 200, {"layout": layout, "taken": app.store.taken_seats(route["id"], stop),
+                 "note": "Typical seat layout for the demo; not a depot's exact coach."}
 
 
 def api_price(app, body):
@@ -306,6 +343,7 @@ ROUTES = {
     ("POST", "/api/tickets/cancel-last"): api_cancel_last,
     ("POST", "/api/tickets/payment"): api_payment,
     ("POST", "/api/price"): api_price,
+    ("GET", "/api/seats"): api_seats,
     ("GET", "/api/upi-preview"): api_upi_preview,
     ("GET", "/api/summary"): api_summary,
     ("POST", "/api/reset"): api_reset,

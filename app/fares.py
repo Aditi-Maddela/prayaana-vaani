@@ -166,10 +166,37 @@ def duty_mode(service_id):
         return "intercity"
     return "city" if s["kind"] == "city" else "district"
 
+# Seat / berth maps for reserved coaches (rows; None = aisle). Layouts are a
+# typical arrangement for the demo, not the exact coach of any depot.
+def _seater(rows=10):
+    return {"type": "seater", "decks": [{"name": "Seats", "rows": [
+        [str(4 * r + 1), str(4 * r + 2), None, str(4 * r + 3), str(4 * r + 4)] for r in range(rows)]}]}
+
+
+def _sleeper(rows=5):
+    deck = lambda p: [[p + str(3 * r + 1), None, p + str(3 * r + 2), p + str(3 * r + 3)] for r in range(rows)]
+    return {"type": "sleeper", "decks": [{"name": "Lower", "rows": deck("L")},
+                                         {"name": "Upper", "rows": deck("U")}]}
+
+
+SEAT_LAYOUTS = {
+    "super_luxury": _seater(), "e_super_luxury": _seater(), "rajadhani": _seater(),
+    "ksrtc_airavat": _seater(), "ap_super_luxury": _seater(),
+    "lahari_ac": _sleeper(), "lahari_non_ac": _sleeper(),
+}
+
+
+def seat_labels(service_id):
+    layout = SEAT_LAYOUTS.get(service_id)
+    if not layout:
+        return []
+    return [x for d in layout["decks"] for row in d["rows"] for x in row if x]
+
+
 # Bus categories whose seats are booked in advance (reservation services).
 # Only these show seat occupancy: on local / ordinary buses people just board,
 # so a vacancy count means nothing. Adding a category here is all it takes.
-RESERVATION_SERVICES = {
+RESERVATION_SERVICES = {   # (every category with a seat map is reserved too)
     "deluxe", "e_deluxe", "super_luxury", "e_super_luxury", "rajadhani",
     "lahari_ac", "lahari_non_ac",                       # Telangana (TGSRTC)
     "ksrtc_rajahamsa", "ksrtc_airavat",                 # Karnataka (KSRTC)
@@ -482,6 +509,9 @@ def build_order(route_id, service, from_index, to_index, tickets, amounts=None):
            "fare_verified": full is not None, "fare_source": svc["fare_source"],
            "half_basis": half_basis(service) if "half" in tickets else None,
            "special_basis": special_basis(tickets) or None,
+           # Govt subsidy: what the state reimburses for the ₹0 scheme tickets
+           # (the full fare of each), when that fare is sourced.
+           "subsidy": (full or 0) * sum(l["count"] for l in lines if l["status"] == "free"),
            "zero_value_note": ("Reimbursement value of the ₹0 ticket not verified - no "
                                "sourced fare for %s." % svc["label"])
            if full is None and any(l["status"] == "free" for l in lines) else None,
@@ -519,6 +549,7 @@ def public_services():
              "fare_verified": s["fare_source"] is not None, "fare_source": s["fare_source"],
              "fare_partial": s.get("scheme") == "pairs", "icon": service_icon(s),
              "reservation": s["id"] in RESERVATION_SERVICES, "duty": duty_mode(s["id"]),
+             "seat_layout": SEAT_LAYOUTS.get(s["id"]),
              "mahalakshmi": eligibility("mahalakshmi", s["id"]),
              "half": (None if s["fare_source"] is None or child_rule(s["id"]) is None
                       else child_rule(s["id"])["source"])}

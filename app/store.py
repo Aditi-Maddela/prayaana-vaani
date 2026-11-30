@@ -109,6 +109,8 @@ NEW_COLUMNS = [
     ("paid_at", "TEXT"),
     ("payment_method", "TEXT"),                  # cash | upi | card | free (NULL = not yet paid)
     ("trip_no", "INTEGER"),                      # trip of the shift the ticket belongs to
+    ("seats", "TEXT"),                           # reserved seats / berths, e.g. "L3,L4"
+    ("subsidy", "INTEGER NOT NULL DEFAULT 0"),   # fare value of the ₹0 scheme tickets
 ]
 LEGACY = "LEGACY_UNTRACKED"   # paid tickets saved before payment tracking existed
 
@@ -126,6 +128,8 @@ def request_hash(order):
     key = {"route": order["route_id"], "service": order["service"],
            "from": order["from_index"], "to": order["to_index"],
            "tickets": {l["type"]: l["count"] for l in order["lines"]}}
+    if order.get("seats"):
+        key["seats"] = sorted(order["seats"])
     return hashlib.sha256(json.dumps(key, sort_keys=True).encode()).hexdigest()
 
 
@@ -199,12 +203,14 @@ class Store:
             db.execute(
                 "INSERT INTO batches (batch_id, created_at, created_ts, day, route_id, service,"
                 " from_index, to_index, from_stop, to_stop, method, transcript, total,"
-                " txn_id, request_hash, payment_state, payment_method, paid_at, trip_no)"
-                " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                " txn_id, request_hash, payment_state, payment_method, paid_at, trip_no,"
+                " seats, subsidy)"
+                " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (batch_id, created_at, ts, day, order["route_id"], order["service"],
                  order["from_index"], order["to_index"], order["from"], order["to"],
                  method, transcript, order["total"], txn_id, fingerprint, payment_state,
-                 payment_method, paid_at, self._open_trip(db, day, ts, now, order["route_id"])))
+                 payment_method, paid_at, self._open_trip(db, day, ts, now, order["route_id"]),
+                 ",".join(order.get("seats") or []) or None, order.get("subsidy") or 0))
             db.executemany(
                 "INSERT INTO batch_items (batch_id, type, count, fare_each, total)"
                 " VALUES (?,?,?,?,?)",
@@ -263,6 +269,7 @@ class Store:
                     "method": r["method"], "status": r["status"], "service": r["service"],
                     "payment_state": r["payment_state"], "paid_at": r["paid_at"],
                     "payment_method": r["payment_method"],
+                    "seats": r["seats"].split(",") if r["seats"] else [],
                     "items": [dict(i, label=_type_label(i["type"], r["service"]))
                               for i in map(dict, items)],
                     "total": r["total"]})
@@ -324,16 +331,17 @@ class Store:
 
     def _trip_totals(self, db, day, trip_no):
         """Counters of one trip: tickets, ₹0 Mahalakshmi tickets, money by payment mode."""
-        out = {"tickets": 0, "batches": 0, "mahalakshmi_zero": 0, "fares_total": 0,
+        out = {"tickets": 0, "batches": 0, "mahalakshmi_zero": 0, "fares_total": 0, "subsidy": 0,
                "cash": 0, "upi": 0, "card": 0, "pending": 0, "cancelled": 0, "pass_checks": 0}
         for r in db.execute("SELECT b.batch_id, b.status, b.total, b.payment_method,"
-                            " b.payment_state FROM batches b WHERE b.day = ? AND b.trip_no = ?",
+                            " b.payment_state, b.subsidy FROM batches b WHERE b.day = ? AND b.trip_no = ?",
                             (day, trip_no)):
             if r["status"] != "issued":
                 out["cancelled"] += 1
                 continue
             out["batches"] += 1
             out["fares_total"] += r["total"]
+            out["subsidy"] += r["subsidy"] or 0
             if r["payment_method"] in ("cash", "upi", "card"):
                 out[r["payment_method"]] += r["total"]
             elif r["total"] > 0:
@@ -392,6 +400,29 @@ class Store:
         with closing(self._connect()) as db:
             rows = db.execute("SELECT * FROM trips WHERE day = ? ORDER BY trip_no", (day,)).fetchall()
             return [self._trip_view(db, r, day) for r in rows]
+
+    def has_txn(self, txn_id):
+        with closing(self._connect()) as db:
+            return db.execute("SELECT 1 FROM batches WHERE txn_id = ?", (txn_id,)).fetchone() is not None
+
+    def taken_seats(self, route_id, from_index, to_index=None):
+        """Seats already sold on this trip that overlap the stretch from_index..to_index
+        (a seat is free again after its passenger gets down)."""
+        _, now = self._now()
+        day = now.strftime("%Y-%m-%d")
+        with self.lock, closing(self._connect()) as db, db:
+            ts, now = self._now()
+            trip_no = self._open_trip(db, day, ts, now, route_id)
+            rows = db.execute(
+                "SELECT seats, from_index, to_index FROM batches WHERE day = ? AND trip_no = ?"
+                " AND route_id = ? AND status = 'issued' AND seats IS NOT NULL",
+                (day, trip_no, route_id)).fetchall()
+        end = to_index if to_index is not None else 10 ** 6
+        taken = set()
+        for r in rows:
+            if r["from_index"] < end and r["to_index"] > from_index:
+                taken.update(r["seats"].split(","))
+        return sorted(taken)
 
     def log_pass_check(self, route_id, stop, result):
         if result not in PASS_RESULTS:
@@ -468,6 +499,7 @@ class Store:
                 # Trips of the day: the last one is the open (current) trip.
                 "trips": trips, "current_trip": next((t for t in trips if not t["ended_at"]), None),
                 "pass_checks": {"valid": checks.get("valid", 0), "invalid": checks.get("invalid", 0)},
+                "subsidy_total": sum(t["subsidy"] for t in trips),
                 "cash": cash, "by_method": by_method, "batches": batches,
                 "cancelled_batches": cancelled,
                 # "cash" above = value of all fares issued (kept for compatibility).

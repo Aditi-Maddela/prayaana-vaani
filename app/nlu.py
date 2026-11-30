@@ -95,6 +95,40 @@ SERVICE_PHRASES = _phrase_table(data.SERVICE_WORDS)
 LOG_TRIGGERS = {normalize(w) for w in data.LOG_TRIGGER_WORDS}
 LOG_KINDS = _phrase_table(data.LOG_KIND_WORDS)
 MINUTE_WORDS = {normalize(w) for w in data.MINUTE_WORDS}
+SEAT_TRIGGERS = {normalize(w) for w in data.SEAT_WORDS if " " not in w}
+SEAT_JOINERS = {normalize(w) for w in data.SEAT_JOINERS}
+SEAT_RE = re.compile(r"^([lu]?)(\d{1,2})$")
+
+
+def extract_seats(heard):
+    """'two full mysuru seats l3 and l4' -> ('two full mysuru', ['L3', 'L4']).
+    Seat words are taken out BEFORE counting, so '3' in 'L3' is never a count."""
+    words = heard.split()
+    for i, w in enumerate(words):
+        if w not in SEAT_TRIGGERS:
+            continue
+        seats, j = [], i + 1
+        while j < len(words):
+            w2 = words[j]
+            m = SEAT_RE.match(w2)
+            nxt = words[j + 1] if j + 1 < len(words) else ""
+            if w2 in SEAT_JOINERS:
+                j += 1
+            elif m:
+                seats.append(m.group(1).upper() + str(int(m.group(2))))
+                j += 1
+            elif w2 in ("l", "u", "lower", "upper") and (nxt.isdigit() or nxt in NUMBERS):
+                n = int(nxt) if nxt.isdigit() else NUMBERS[nxt]
+                seats.append(w2[0].upper() + str(n))
+                j += 2
+            elif w2 in NUMBERS:
+                seats.append(str(NUMBERS[w2]))
+                j += 1
+            else:
+                break
+        if seats:
+            return " ".join(words[:i] + words[j:]), seats
+    return heard, []
 
 
 def sound_key(words):
@@ -474,6 +508,9 @@ def parse_text(text, route_id=data.DEFAULT_ROUTE, current_index=0, pending_ticke
     control = control_command(heard, route)          # "switch route to 219", "log delay"
     if control is not None:
         return dict(base, **control)
+    heard, seats = extract_seats(heard)               # "... seats L3 and L4"
+    if seats:
+        base["seats"] = seats
     if service is None:
         service = route["services"][0]              # nothing chosen yet: route's first category
     elif service not in route["services"]:          # never swap in another category's fare
