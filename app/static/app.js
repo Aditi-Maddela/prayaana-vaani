@@ -1921,12 +1921,11 @@ const SAMPLES = [
   // Karnataka and Andhra Pradesh
   { text: "two shakti one full Majestic", at: ["MYS-BLR", 0] },
   { text: "one shakti Hebbal", at: ["500D", 0] },
-  { text: "two full Hubballi seats 12 and 13", at: ["BLR-HBL", 0] },
   { text: "two full Bhadrachalam berths L1 and U1", at: ["MGBS-BDC", 0] },
   { text: "two full airport", at: ["PUSHPAK", 0] },
   { text: "రెండు స్త్రీ శక్తి విజయవాడ", at: ["GNT-VJA", 0] },
   // Commands
-  { text: "switch route to 505" }, { text: "log delay 10 minutes" },
+  { text: "switch route to 505", at: ["NLG-MGBS", 0] }, { text: "log delay 10 minutes" },
   { text: "OK" }, { text: "cancel last" }, { text: "lekka" },
 ];
 
@@ -1959,13 +1958,16 @@ function setCardMode(on) {
   if (on) { setPrompt(t("card"), "ask"); speak("card"); }
 }
 
+const KN_TYPES = { t24: "ಟಿ-24 ನಾನ್ ಎಸಿ", t24_ac: "ಟಿ-24 ಎಸಿ", upgrade: "ಪಾಸ್ ಅಪ್‌ಗ್ರೇಡ್",
+  luggage: "ಲಗೇಜ್", excess: "ಹೆಚ್ಚುವರಿ ದರ", penalty: "ದಂಡ" };
 /** Tap-to-add tickets: journey tickets first, passes & add-ons in a second row. */
 function renderKeypad() {
   const svc = service(), sc = stateCfg();
   const pill = (ty) => {
     const n = state.keypad[ty.id] || 0;
     const name = { full: u("p_full"), half: u("p_half"), senior: u("p_senior"), student: u("p_student"),
-      mahalakshmi: u("p_free", { scheme: schemeName(sc) }) }[ty.id] || typeInfo(ty.id).label;
+      mahalakshmi: u("p_free", { scheme: schemeName(sc) }) }[ty.id]
+      || (state.uiLang === "te" && ty.te) || (state.uiLang === "kn" && KN_TYPES[ty.id]) || typeInfo(ty.id).label;
     // Will the server accept this ticket on the selected bus? (it decides; this only warns)
     const bad = ty.id === "mahalakshmi" ? svc.mahalakshmi !== "free"
       : ty.valid_on ? !ty.valid_on.includes(state.service) : false;
@@ -2008,7 +2010,8 @@ function renderKeypad() {
 }
 /** Pair-fare buses (Pushpak, Lahari) only sell the reported stop pairs. */
 function hasFare(from, to) {
-  const pairs = service().pairs;
+  const svc = service(), pairs = svc.pairs;
+  if (svc.max_km && route().stops[to].km - route().stops[from].km > svc.max_km) return false;   // Metro Deluxe: 20 km
   if (!pairs) return true;
   const a = route().stops[from].id, b = route().stops[to].id;
   return pairs.some(([x, y]) => x === a && y === b);

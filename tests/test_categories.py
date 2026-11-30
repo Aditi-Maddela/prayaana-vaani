@@ -62,6 +62,16 @@ class ScreenKnowsWhatIsSellable(unittest.TestCase):
         self.assertIn(["bhadrachalam", "mgbs"], lahari)                   # listed both ways
         self.assertIsNone(services()["city_ordinary"]["pairs"])
 
+    def test_metro_deluxe_range_is_published(self):
+        """Metro Deluxe fares stop at 20 km, so the screen hides stops beyond that."""
+        self.assertEqual(services()["metro_deluxe"]["max_km"], 20)
+        self.assertIsNone(services()["city_ordinary"]["max_km"])
+        stops = data.ROUTES_BY_ID["505"]["stops"]
+        far = next(i for i, (_, km) in enumerate(stops) if km > 20)
+        self.assertFalse(fares.build_order("505", "metro_deluxe", 0, far, {"full": 1})["printable"])
+        near = max(i for i, (_, km) in enumerate(stops) if km <= 20)
+        self.assertTrue(fares.build_order("505", "metro_deluxe", 0, near, {"full": 1})["printable"])
+
 
 if __name__ == "__main__":
     unittest.main()

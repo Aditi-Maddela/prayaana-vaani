@@ -271,7 +271,7 @@ Not yet tested on Docker Desktop for Windows/macOS.*
 python -m unittest discover -s tests -t .
 ```
 
-309 tests (standard-library `unittest`): the parser in all three languages and scripts, stop
+310 tests (standard-library `unittest`): the parser in all three languages and scripts, stop
 matching, fares and eligibility, Half Ticket words/fares/corrections, the UPI link and QR
 encoder, payment states, duplicate protection (double tap, simultaneous requests, failed save),
 route checks, follow-ups, speech alternatives, commands, the HTTP API, and the multi-state
@@ -451,7 +451,7 @@ tickets still need a sourced fare. Telangana's screen offers no Senior pass opti
   payment buttons as a voice order. T-24, upgrade, luggage, excess and penalty are under *More*.
 - **Seat map** appears only on reserved coaches (Super Luxury, Rajadhani, Airavat, APSRTC Super
   Luxury: 2+2 seats 1–40; Lahari sleepers: lower L1–L15 / upper U1–U15). Tap seats, or say
-  *"two full Hubballi seats 12 and 13"* / *"… seats L3 and L4"*. Seats print on the ticket, are
+  *"two full Bhadrachalam seats 12 and 13"* / *"… seats L3 and L4"*. Seats print on the ticket, are
   saved, and show as occupied for the rest of that stretch of the trip; a taken seat is refused.
   The layouts are typical arrangements for the demo, not a depot's exact coach. To see the
   berths: District → MGBS → Bhadrachalam (sleeper) → Lahari AC Sleeper, then say *"two full
@@ -517,7 +517,7 @@ payment split.
 |---|---|
 | **EN \| తెలుగు switch** (globe, top bar) | Switches every screen label, button, ticket field and the shift summary between English and Telugu, and sets the voice language to match. Hindi voice is in Settings. Fare explanations from the server stay in English. |
 | **Seat occupancy** (next to the stop number, **reservation buses only**) | Shown only on categories whose seats are booked in advance: Deluxe, Super Luxury, Rajadhani, Lahari sleepers (and the electric versions), KSRTC Rajahamsa/Airavat, APSRTC Ultra Deluxe/Super Luxury (`fares.RESERVATION_SERVICES`). Local and ordinary buses (City, Metro Express, Palle Velugu, Express, Pushpak) have no booked seats, so they show nothing. Seats taken = seats booked in advance (the conductor taps *booked* and types the count from the reservation chart) + tickets issued on the bus this trip for passengers still on board, out of `BUS_CAPACITY` → *Seats available* or *Full*. `GET /api/occupancy` exposes the same numbers; it is **not** connected to TGSRTC Gamyam or any booking system. |
-| **Voice route / bus switch** | “switch route to 39”, “route MGBS”, “route 500D”, “service Metro Express”, “రూట్ 39”. Only the selected state's routes are searched. |
+| **Voice route / bus switch** | “switch route to 505”, “route MGBS”, “route 500D”, “service Metro Express”, “రూట్ 505”. Only the selected state's routes are searched. |
 | **NCMC Card Tap** (under the mic) | One tap: pre-selects the free-scheme ticket and opens the mic, so the conductor only says the stop. On Chrome for Android with NFC it waits for a real tag (Web NFC); elsewhere it simulates the tap. The tag is **not** verified as a pass. |
 | **Depot voice log** | Start a sentence with *log / report / depot / delay / breakdown* (or ఆలస్యం, देरी…): “log delay 10 minutes”, “report breakdown tyre puncture”. Saved with route and stop, listed under **Depot log** in Today's shift. |
 

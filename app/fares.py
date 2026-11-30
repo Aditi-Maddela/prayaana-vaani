@@ -584,6 +584,8 @@ def public_services():
              # Pair-only fares: the (from, to) stop pairs that have a fare, so the
              # screen offers only destinations that can be ticketed.
              "pairs": _priced_pairs(s),
+             # Longest trip with a published fare (Metro Deluxe: 20 km); None = no limit.
+             "max_km": s["km_table"][-1][0] if s.get("scheme") == "km_table" else None,
              "half": (None if s["fare_source"] is None or child_rule(s["id"]) is None
                       else child_rule(s["id"])["source"])}
             for s in SERVICES]
