@@ -556,3 +556,12 @@ body.ui-te { font-family: "Noto Sans Telugu", var(--ui); }
 .trip-list li { padding: 10px 12px; border-radius: 14px; background: var(--card-2); }
 .trip-list li.open { border: 1.5px dashed var(--yellow-deep); }
 .trip-list .waybill { margin: 6px 0 0; font-size: 13px; }
+
+/* ---------- Demo & Debug drawer (collapsed) ---------- */
+.drawer summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 800; list-style: none; }
+.drawer summary::-webkit-details-marker { display: none; }
+.drawer summary::after { content: "▸"; margin-left: auto; transition: transform .2s; }
+.drawer[open] summary::after { transform: rotate(90deg); }
+.drawer-body { display: grid; gap: 14px; padding-top: 8px; }
+.drawer-body h3 { margin: 0; font-size: 15px; }
+.drawer-body .tool { display: grid; gap: 8px; }

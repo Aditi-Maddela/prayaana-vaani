@@ -7,3 +7,10 @@ __pycache__/
 node_modules/
 test-results/
 data/
+.DS_Store
+*.log
+*.bak
+*.orig
+*~
+.idea/
+.vscode/

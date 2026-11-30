@@ -184,6 +184,7 @@ const UI = {
     l_amount: "enter amount", paid_cash: "Paid · cash ✓", paid_card: "Paid · card ✓",
     split_cash: "cash", split_upi: "UPI", split_card: "NCMC card", split_free: "free tickets",
     pay_split: "Payment split",
+    drawer_title: "Demo & Debug", samples_title: "Sample commands", fares_only: "Fares",
     booked: "{n} booked", booked_ask: "Seats booked in advance for this trip (from the reservation chart, 0-{max}):",
     seat_title: "{taken}/{cap} seats taken ({booked} booked + {onbus} tickets on the bus) · {free} free",
     stop: "Stop", stops: "stops", terminus: "TERMINUS", stage: "stage", stages: "stages",
@@ -211,8 +212,8 @@ const UI = {
     route_prompt: "Route switched: {name}", nfc_wait: "Hold the pass near the phone…",
     nfc_sim: "NFC is not available on this device - simulated pass tap.",
     howto: [
-      "Set the route, bus category and current stop on Home - or say “switch route to 219” / “service Metro Express”.",
-      "Hold the yellow mic (or tap once, or hold Space) and say passengers + stop: “two Mahalakshmi one senior CBIT”.",
+      "Set the route, bus category and current stop on Home - or say “switch route to 39” / “service Metro Express”.",
+      "Hold the yellow mic (or tap once, or hold Space) and say passengers + stop: “two Mahalakshmi one full CBIT”.",
       "Check the receipt, then say “OK” / “సరే” / “ठीक है” or tap Issue ticket.",
       "Paid ticket: show the UPI QR (if set up) or take cash, then tap Cash Received or, after checking your UPI app, Payment Verified.",
       "Pass holder: tap NFC pass tap, then just say the stop.",
@@ -266,6 +267,7 @@ const UI = {
     l_amount: "మొత్తం నమోదు చేయండి", paid_cash: "చెల్లించారు · నగదు ✓", paid_card: "చెల్లించారు · కార్డ్ ✓",
     split_cash: "నగదు", split_upi: "UPI", split_card: "కార్డ్", split_free: "ఉచిత టికెట్లు",
     pay_split: "చెల్లింపుల విభజన",
+    drawer_title: "డెమో & డీబగ్", samples_title: "నమూనా ఆదేశాలు", fares_only: "ఛార్జీలు",
     booked: "{n} బుక్", booked_ask: "ఈ ట్రిప్‌కు ముందుగా బుక్ అయిన సీట్లు (రిజర్వేషన్ చార్ట్ నుండి, 0-{max}):",
     seat_title: "{taken}/{cap} సీట్లు నిండాయి ({booked} బుక్ + బస్సులో {onbus} టికెట్లు) · {free} ఖాళీ",
     stop: "స్టాప్", stops: "స్టాప్‌లు", terminus: "చివరి స్టాప్", stage: "స్టేజ్", stages: "స్టేజ్‌లు",
@@ -293,8 +295,8 @@ const UI = {
     route_prompt: "రూట్ మార్చాం: {name}", nfc_wait: "పాస్‌ను ఫోన్ దగ్గర పెట్టండి…",
     nfc_sim: "ఈ పరికరంలో NFC లేదు - పాస్ తాకినట్లు చూపిస్తున్నాం.",
     howto: [
-      "హోమ్‌లో రూట్, బస్ రకం, ప్రస్తుత స్టాప్ ఎంచుకోండి - లేదా “switch route to 219” / “service Metro Express” అని చెప్పండి.",
-      "పసుపు మైక్ నొక్కి పట్టి (లేదా ఒకసారి తాకి, లేదా Space) ప్రయాణికులు + స్టాప్ చెప్పండి: “రెండు మహాలక్ష్మి ఒక సీనియర్ సిబిఐటి”.",
+      "హోమ్‌లో రూట్, బస్ రకం, ప్రస్తుత స్టాప్ ఎంచుకోండి - లేదా “switch route to 39” / “service Metro Express” అని చెప్పండి.",
+      "పసుపు మైక్ నొక్కి పట్టి (లేదా ఒకసారి తాకి, లేదా Space) ప్రయాణికులు + స్టాప్ చెప్పండి: “రెండు మహాలక్ష్మి ఒక ఫుల్ సిబిఐటి”.",
       "రసీదు చూసి “సరే” / “OK” అనండి లేదా టికెట్ ఇవ్వండి నొక్కండి.",
       "డబ్బు టికెట్: UPI QR చూపించండి లేదా నగదు తీసుకుని, నగదు అందింది / చెల్లింపు సరిచూశాను నొక్కండి.",
       "పాస్ ఉన్నవారికి: NFC పాస్ తాకండి నొక్కి, స్టాప్ మాత్రమే చెప్పండి.",
@@ -815,7 +817,7 @@ function runCommand(cmd, res = {}) {
   }
 }
 
-/** "switch route to 219" / "route Miryalaguda" / "route pushpak" */
+/** "switch route to 39" / "route MGBS" / "route 500D" */
 function switchRouteByVoice(res) {
   clearPending();
   if (res.route_id) {
@@ -1577,20 +1579,22 @@ function buildOrb() {
 /* ====================== 8. DRAWER, LANGUAGE, START-UP ====================== */
 // Sample commands. "at" sets the route + current stop first, so each one works.
 const SAMPLES = [
-  { text: "Two Mahalakshmi, one senior, CBIT", at: ["R39", 10] },
-  { text: "రెండు మహాలక్ష్మి ఒక సీనియర్ కోఠి", at: ["R39", 0] },
+  // Telangana
+  { text: "Two Mahalakshmi, one full, CBIT", at: ["R39", 10] },
+  { text: "రెండు మహాలక్ష్మి ఒక ఫుల్ కోఠి", at: ["R39", 0] },
   { text: "ఇద్దరు లేడీస్ లంగర్ హౌస్", at: ["R39", 10] },
-  { text: "दो महालक्ष्मी एक सीनियर सीबीआईटी", at: ["R39", 10] },
+  { text: "दो महालक्ष्मी एक फुल सीबीआईटी", at: ["R39", 10] },
   { text: "Three full ticket Koti to Sun City", at: ["R39", 0] },
-  { text: "टू महालक्ष्मी वन सीनियर सीबीआईटी", at: ["R39", 10] },
-  { text: "rendu ladies oka full Hanamkonda", at: ["MGBS-WGL", 0] },
-  { text: "ముగ్గురు ఫుల్ భువనగిరి", at: ["MGBS-WGL", 0] },
-  { text: "do ladies करीमनगर", at: ["JBS-KNR", 0] },
-  { text: "two ladies Uppal", at: ["SEC-UPL", 0] },
-  { text: "two ladies Warangal", at: ["R39", 10] },
-  { text: "two shakti one full Mysuru", at: ["BLR-MYS", 0] },
-  { text: "one shakti Mandya", at: ["BLR-MYS", 0] },
-  { text: "రెండు స్త్రీ శక్తి గుంటూరు", at: ["VJA-GNT", 0] },
+  { text: "two half one full CBIT", at: ["R39", 10] },
+  { text: "rendu ladies oka full MGBS", at: ["NLG-MGBS", 0] },
+  { text: "ఒక మహాలక్ష్మి ఒక ఫుల్ హయత్‌నగర్", at: ["IBP-HYT", 0] },
+  { text: "two t24", at: ["R39", 0] },
+  // Karnataka and Andhra Pradesh
+  { text: "two shakti one full Majestic", at: ["MYS-BLR", 0] },
+  { text: "one shakti Hebbal", at: ["500D", 0] },
+  { text: "రెండు స్త్రీ శక్తి విజయవాడ", at: ["GNT-VJA", 0] },
+  // Commands
+  { text: "switch route to 39" }, { text: "log delay 10 minutes" },
   { text: "OK" }, { text: "cancel last" }, { text: "lekka" },
 ];
 

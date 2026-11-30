@@ -1,13 +1,40 @@
 # Prayana Vaani · ప్రయాణ వాణి
 
-**Voice-first ticketing prototype for TGSRTC bus conductors in Hyderabad and Telangana.**
-The conductor speaks one sentence — *"rendu Mahalakshmi oka senior CBIT ki"* — checks the
-on-screen receipt, says **"OK"**, and the tickets are issued.
+Prayana Vaani is a voice-first ticketing prototype for state bus conductors: the conductor
+speaks one sentence in Telugu, Hindi, English or a mix — *"rendu Mahalakshmi oka full CBIT ki"* —
+and gets a priced ticket with ₹0 free passes, a UPI QR or cash/card print, trip waybills and an
+end-of-shift summary. It runs on Python's standard library and the browser's speech engine, so
+it needs **no API keys, no paid services and no `.env` file**.
 
 Built for the Scaler × Wispr Flow **"India Runs on Voice"** hackathon.
 
-> ⚠️ **Prototype.** Not connected to any TGSRTC system. Fares are indicative, the smart card is
-> simulated and no physical printer is used. See [Limitations](#limitations).
+## Quick start (judges)
+
+```bash
+# Option 1 - Docker (recommended)
+docker compose up --build
+# then open http://localhost:3000 in Google Chrome
+
+# Option 2 - Python 3.10+ (standard library only, nothing to install)
+python -m app.server
+# then open http://localhost:3000
+```
+
+**No API keys are required.** Allow microphone access in Chrome, hold the yellow mic (or the
+Space bar) and speak. Three sample voice commands:
+
+| State | Pick on screen | Say | Result |
+|---|---|---|---|
+| Telangana | City · R39 · at Mehdipatnam | *"Two Mahalakshmi, one full, CBIT"* | 2 × ₹0 Mahalakshmi + 1 full ticket, ₹30 |
+| Karnataka | District · Mysuru → Majestic | *"two shakti one full Majestic"* | 2 × ₹0 Shakti + 1 full ticket, ₹197 |
+| Andhra Pradesh | District · Guntur → Vijayawada | *"రెండు స్త్రీ శక్తి విజయవాడ"* | 2 × ₹0 Stree Shakti tickets |
+
+No microphone? Settings → *Type instead of speaking* (the same sentences work), or open the
+collapsed **Demo & Debug** drawer for one-tap samples.
+
+> ⚠️ **Prototype.** Not connected to any TGSRTC, KSRTC or APSRTC system, MeeTicket or a card
+> terminal. Fares are indicative, the card tap and pass check are simulated and no physical
+> printer is used. See [Limitations](#limitations).
 
 ---
 
@@ -80,9 +107,11 @@ and turns it into a ticket preview that must be confirmed before anything is iss
 - **Fare and eligibility safety:** free tickets only where a source supports it; unverified fares
   or eligibility block the ticket with a "needs verification" message; on Deluxe and above (or for
   unverified passes) the conductor can explicitly **Charge full fare**.
-- **9 TGSRTC corridors in both directions** (Hyderabad city and district routes), with a
-  return-trip (⇄) button.
-- **12 bus categories** with deterministic fare rules (see [Fares](#fares-and-eligibility)).
+- **3 routes per state** (Telangana, Karnataka, Andhra Pradesh), each with its return trip,
+  chosen with four equal dropdowns: State · Category · Service type · Route.
+- **Trips and waybill:** `TRIP #n` counters, *End Trip · Start New* (return or same route),
+  and an end-of-shift waybill with the cash / UPI / NCMC card / ₹0 split.
+- **Deterministic fare rules per bus category** (see [Fares](#fares-and-eligibility)).
 - **Cancel last ticket** within 30 seconds, **today's shift summary** (tickets by type, cash,
   method) — all computed from the saved tickets, not demo numbers.
 - **Backups:** manual keypad, typed input, and a simulated smart-card tap.
@@ -130,8 +159,8 @@ prayana-vaani/
 │   ├── test_fares.py  fare + eligibility matrix, blocked transactions never saved
 │   ├── test_half_upi.py  Half Ticket, UPI link/QR, payment states, duplicate protection
 │   ├── test_states.py Karnataka / Andhra Pradesh config, Shakti, Stree Shakti, no borrowed fares
-│   ├── test_edge.py   Half Tickets in every input, Miryalaguda routes, demo edge cases
-│   ├── test_operations.py  voice route/service switch, depot log, load bar, 219, Pushpak
+│   ├── test_edge.py   Half Tickets in every input, the 9 routes, demo edge cases
+│   ├── test_operations.py  voice route/service switch, depot log, seat occupancy
 │   ├── test_conductor_ops.py categories, tier fares, T-24, upgrades, luggage/penalty, pay modes
 │   ├── test_trips.py  End Trip / Start New, trip vs day-shift waybill, pass checks
 │   └── fixtures.py    test-only extra corridors for parser / fare-rule tests (never served)
@@ -205,8 +234,12 @@ Open **http://localhost:3000**. No `.env` file and no keys are needed.
 - The container runs as a non-root user and has a health check on `/api/health`.
 - Tickets are stored in the named volume `pv-data`, so they survive restarts.
 - Stop with `Ctrl+C` or `docker compose down`. Delete the stored tickets with `docker compose down -v`.
-- Optionally copy `.env.example` to `.env`; Compose reads `CANCEL_WINDOW_SECONDS` and `QUIET`
-  from it. `PORT`, `HOST` and `DB_PATH` are fixed inside the image.
+- Optionally copy `.env.example` to `.env`; Compose reads `CANCEL_WINDOW_SECONDS`, `QUIET`,
+  `UPI_VPA`, `UPI_PAYEE_NAME`, `HALF_FARE_CITY_ASSUMPTION` and `BUS_CAPACITY` from it.
+  `PORT`, `HOST` and `DB_PATH` are fixed inside the image.
+- The **UPI QR** appears only when `UPI_VPA` and `UPI_PAYEE_NAME` are set (there is no default
+  merchant). Without them paid tickets offer Cash and NCMC Card, and the preview says
+  "UPI not set up".
 
 *Tested with Docker Engine 29.9 and Docker Compose v5.7 on Linux: the image builds, the app
 answers on port 3000, the health check reports healthy and data persists across a restart.
@@ -228,13 +261,13 @@ window, shift totals without cancelled tickets, a key-free Docker start).
 
 ## How to use
 
-1. Choose the **route** (⇄ for the return trip), the **bus category**, and move to the
+1. Choose **State · Category · Service type · Route** at the top, and move to the
    **current stop** with the arrows.
 2. **Hold** the mic button (or hold **Space**) and speak; or **tap once**, speak, and stop
    talking — it sends after ~1.6 s of silence (12 s maximum).
-   Example: *"two Mahalakshmi one senior CBIT"*, *"రెండు మహాలక్ష్మి ఒక సీనియర్ కోఠి"*,
-   *"दो महालक्ष्मी एक सीनियर सीबीआईटी"*, *"Three full ticket Koti to Sun City"*.
-3. Check the receipt, then say **"OK"** or tap **Print**. Say **"no"** or tap **Discard** to drop it.
+   Example: *"two Mahalakshmi one full CBIT"*, *"రెండు మహాలక్ష్మి ఒక ఫుల్ కోఠి"*,
+   *"दो महालक्ष्मी एक फुल सीबीआईटी"*, *"Three full ticket Koti to Sun City"*.
+3. Check the receipt, then say **"OK"** or tap **Cash · Print**, **UPI QR · Print**, **NCMC Card · Print** or **Print ₹0 Ticket**. Say **"no"** or tap **Discard** to drop it.
 4. Say **"cancel last"** (రద్దు / रद्द) within 30 s to undo; say **"lekka"** / **"summary"** / **"हिसाब"**
    for today's totals.
 5. The **⚙ Demo & Debug** drawer has the keypad, simulated card tap, typed input, sample
@@ -365,14 +398,10 @@ tickets and zero on-board load; the day-shift waybill (Summary tab) keeps every 
 **Scan MeeTicket QR** is a **simulation**: the app is not connected to MeeTicket; the conductor
 checks the pass on the passenger's phone and logs *valid* or *invalid*.
 
-### Conductor duty modes, ticket types and payment
+### Bus tiers, ticket types and payment
 
-**Duty mode** (picked once per trip, next to the state): **City** (City Ordinary, Metro Express,
-Metro Deluxe, Metro Luxury AC) · **District** (Palle Velugu, Express, Deluxe) · **Intercity &
-Airport** (Pushpak, Super Luxury, e-Garuda, Rajadhani, Lahari). The route list and bus chips
-show only that mode. Routes include 10H Secunderabad → Kondapur (stops from the Nov 2026
-KBR-park diversion reports), Nalgonda → MGBS, Karimnagar → JBS, Mahbubnagar → MGBS,
-Pushpak Miyapur → Airport and MGBS → Vijayawada.
+Bus categories that run on none of the 9 demo routes (Pushpak, Rajadhani, Lahari, e-Garuda)
+keep their fare rules in the engine and tests, but are not offered on screen.
 
 | Tier | Fare used | Mahalakshmi |
 |---|---|---|
@@ -409,25 +438,9 @@ payment split.
 |---|---|
 | **EN \| తెలుగు switch** (globe, top bar) | Switches every screen label, button, ticket field and the shift summary between English and Telugu, and sets the voice language to match. Hindi voice is in Settings. Fare explanations from the server stay in English. |
 | **Seat occupancy** (next to the stop number, **reservation buses only**) | Shown only on categories whose seats are booked in advance: Deluxe, Super Luxury, Rajadhani, Lahari sleepers (and the electric versions), KSRTC Rajahamsa/Airavat, APSRTC Ultra Deluxe/Super Luxury (`fares.RESERVATION_SERVICES`). Local and ordinary buses (City, Metro Express, Palle Velugu, Express, Pushpak) have no booked seats, so they show nothing. Seats taken = seats booked in advance (the conductor taps *booked* and types the count from the reservation chart) + tickets issued on the bus this trip for passengers still on board, out of `BUS_CAPACITY` → *Seats available* or *Full*. `GET /api/occupancy` exposes the same numbers; it is **not** connected to TGSRTC Gamyam or any booking system. |
-| **Route groups** | *City Services*, *District Services* and *Airport (Pushpak)*. |
-| **Voice route / bus switch** | “switch route to 219”, “route Miryalaguda” (asks which one if two routes end there), “route pushpak”, “service Metro Express”, “రూట్ 219”. Only the selected state's routes are searched. |
-| **NFC pass tap** (under the mic) | One tap: pre-selects the free-scheme ticket and opens the mic, so the conductor only says the stop. On Chrome for Android with NFC it waits for a real tag (Web NFC); elsewhere it simulates the tap. The tag is **not** verified as a pass. |
+| **Voice route / bus switch** | “switch route to 39”, “route MGBS”, “route 500D”, “service Metro Express”, “రూట్ 39”. Only the selected state's routes are searched. |
+| **NCMC Card Tap** (under the mic) | One tap: pre-selects the free-scheme ticket and opens the mic, so the conductor only says the stop. On Chrome for Android with NFC it waits for a real tag (Web NFC); elsewhere it simulates the tap. The tag is **not** verified as a pass. |
 | **Depot voice log** | Start a sentence with *log / report / depot / delay / breakdown* (or ఆలస్యం, देरी…): “log delay 10 minutes”, “report breakdown tyre puncture”. Saved with route and stop, listed under **Depot log** in Today's shift. |
-
-New corridors: **219 · Secunderabad → Patancheru** (Paradise, Bowenpally, Balanagar, Kukatpally,
-Miyapur, Lingampally; stops from reports on the 219 e-Metro AC launch) and **Pushpak AC · JBS →
-RGIA Airport** (Paryatak Bhavan, NMDC, Mehdipatnam, Aramghar). E-Metro AC has no sourced fare,
-so it cannot issue tickets. Pushpak prices only the reported day fares (JBS → airport ₹200,
-airport → JBS ₹450, airport → Shamshabad ₹200; airportbus.in, Oct 2026). Night fares are lower
-and not modelled, and other stop pairs are blocked. Mahalakshmi is not valid on these AC buses,
-so they need a full ticket.
-
-### Miryalaguda routes
-
-`MGBS → Miryalaguda (via Nalgonda)` and `Nalgonda → Miryalaguda` (and its return
-`Miryalaguda → Nalgonda`) follow the Narketpally–Addanki highway: Nalgonda → Madugulapally
-(toll plaza) → Vemulapally → Miryalaguda. Nalgonda–Miryalaguda is about 40–44 km by road; the
-per-stop distances are approximate.
 
 ### Badges and icons
 
@@ -447,16 +460,17 @@ only its label changes per state.
 
 | State | Corridors (sample) | Free scheme for women | Covered | Not covered |
 |---|---|---|---|---|
-| Telangana | 9 TGSRTC corridors | Mahalakshmi | City Ordinary, Metro Express, Palle Velugu, Express | Deluxe, Super Luxury, Rajadhani, Lahari, electric premium |
-| Karnataka | Majestic → Mysuru (KSRTC), Majestic → Electronic City (BMTC) | Shakti (from 11 Jun 2023) | BMTC Ordinary, KSRTC Express | BMTC Vajra, Rajahamsa, Airavat |
-| Andhra Pradesh | Vijayawada → Guntur (APSRTC) | Stree Shakti (from 15 Aug 2025) | Palle Velugu, Express | Ultra Deluxe, Super Luxury |
+| Telangana | R39 · Ibrahimpatnam → Hayathnagar · Nalgonda → MGBS | Mahalakshmi | City Ordinary, Metro Express, Express, e-Express, Palle Velugu | Metro Deluxe, Metro Luxury AC, Deluxe, Super Luxury |
+| Karnataka | 500D · Mysuru → Majestic · Majestic → Hubballi | Shakti (from 11 Jun 2023) | BMTC Ordinary, KSRTC Express | BMTC Vajra, Rajahamsa, Airavat |
+| Andhra Pradesh | Benz Circle → Gannavaram · Guntur → Vijayawada · Vijayawada → Visakhapatnam | Stree Shakti (from 15 Aug 2025) | City Ordinary, Metro Express, Palle Velugu, Express | Ultra Deluxe, Super Luxury |
 
 Scheme coverage for Karnataka and Andhra Pradesh comes from **news reports**, not official
 orders. **No per-km fare chart was found for either state**, so their fares are *not* computed
 and never borrowed from Telangana's rates. The one exception is the reported KSRTC
 Bengaluru → Mysuru fare of ₹197 after the 5 Nov 2026 revision (news report), which prices only
-that stop pair. Every other trip there shows "fare needs verification" and cannot be issued.
-That includes a ₹0 scheme ticket, because a zero ticket records the fare the state reimburses.
+that stop pair. Every other PAID ticket there shows "fare needs verification" and cannot be
+issued. ₹0 scheme tickets are issued (their coverage is sourced), with the reimbursement value
+marked "not verified".
 Stop distances are approximate.
 
 ## Limitations

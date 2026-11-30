@@ -223,7 +223,7 @@
         </div>
 
         <div class="prompt" id="prompt" aria-live="polite">
-          <span id="promptText">Say passengers and stop, e.g. “rendu Mahalakshmi oka senior CBIT ki”</span>
+          <span id="promptText">Say passengers and stop, e.g. “rendu Mahalakshmi oka full CBIT ki”</span>
         </div>
         <div class="choices" id="choices"></div>
       </section>
@@ -376,21 +376,15 @@
         </label>
       </section>
 
-      <section class="card tool">
-        <h3 data-i18n="card_title">Smart card (simulated)</h3>
-        <p class="muted" data-i18n="card_hint">Pre-selects a free-scheme ticket. No real card is read. Then just say the stop.</p>
-        <button type="button" class="btn primary" id="cardTap" data-i18n="card_btn">💳 Simulate card tap</button>
-      </section>
 
 
       <section class="card tool">
         <h3 data-i18n="typed_title">Type instead of speaking</h3>
         <form id="typedForm" class="typed">
           <label class="sr-only" for="typedInput">Command text</label>
-          <input id="typedInput" type="text" autocomplete="off" placeholder="two ladies one senior CBIT">
+          <input id="typedInput" type="text" autocomplete="off" placeholder="two ladies one full CBIT">
           <button type="submit" class="btn primary" data-i18n="send">Send</button>
         </form>
-        <div class="chips" id="samples" aria-label="Sample voice commands"></div>
       </section>
 
       <section class="card tool">
@@ -398,16 +392,30 @@
         <ol class="steps" id="howto"></ol>
       </section>
 
-      <section class="card tool">
-        <h3 data-i18n="debug_title">What the app heard and understood</h3>
-        <pre class="debug mono" id="debug">Nothing yet.</pre>
-      </section>
 
       <section class="card tool">
-        <h3 data-i18n="fares_title">Fares &amp; reset</h3>
+        <h3 data-i18n="fares_only">Fares</h3>
         <p class="muted" id="fareNote"></p>
-        <button type="button" class="btn danger" id="resetBtn" data-i18n="reset">Delete all of today's demo tickets</button>
       </section>
+
+      <!-- Demo & Debug: collapsed so the working screens stay clean -->
+      <details class="card drawer" id="demoDrawer">
+        <summary data-i18n="drawer_title">Demo &amp; Debug</summary>
+        <div class="drawer-body">
+          <h3 data-i18n="samples_title">Sample commands</h3>
+        <div class="chips" id="samples" aria-label="Sample voice commands"></div>
+          <section class="tool">
+        <h3 data-i18n="card_title">Smart card (simulated)</h3>
+        <p class="muted" data-i18n="card_hint">Pre-selects a free-scheme ticket. No real card is read. Then just say the stop.</p>
+        <button type="button" class="btn primary" id="cardTap" data-i18n="card_btn">💳 Simulate card tap</button>
+          </section>
+          <section class="tool">
+        <h3 data-i18n="debug_title">What the app heard and understood</h3>
+        <pre class="debug mono" id="debug">Nothing yet.</pre>
+          </section>
+          <button type="button" class="btn danger" id="resetBtn" data-i18n="reset">Delete all of today's demo tickets</button>
+        </div>
+      </details>
     </section>
   </main>
 
