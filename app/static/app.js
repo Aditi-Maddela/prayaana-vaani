@@ -1,4 +1,4 @@
-/* Prayana Vaani - frontend (vanilla JS, no libraries).
+/* Prayaana Vaani - frontend (vanilla JS, no libraries).
  *
  *  1. state + settings (localStorage)     5. speech-to-text (push-to-talk)
  *  2. translations for spoken replies     6. understanding results (/api/parse)
@@ -29,7 +29,7 @@ const state = {
   upi: { available: false, reason: "" },
   trip: null,         // { route, since } - load bar counts tickets issued since "since"
   capacity: 50,
-  routeId: "R39", stopIndex: 0, service: null, lang: "te",
+  routeId: "505", stopIndex: 0, service: null, lang: "te",
   receipt: null,      // { order, method, transcript, printed: {batch_id}|null, cancelled }
   pending: { tickets: null, stop: null, count: null },   // follow-up memory
   cardMode: false,
@@ -63,7 +63,7 @@ function saveSettings() {
 /* ====================== 2. TRANSLATIONS ====================== */
 const T = {
   en: {
-    ready: "{to}, {amount}. Say OK to print.", free: "free", rupees: "{n} rupees",
+    ready: "{to}, {amount}. Say OK to print.", ready_pay: "{to}, {amount}. Cash, UPI or card?", ask_pay: "Cash, UPI or card?", free: "free", rupees: "{n} rupees",
     which_stop: "Which stop?", which_type: "Which ticket type?", which_one: "Which one?",
     did_you_mean: "Did you mean one of these?", printed: "Ticket saved.", discarded: "Discarded.",
     cancelled: "Last ticket cancelled.", cancel_late: "Too late to cancel.",
@@ -85,7 +85,7 @@ const T = {
     tap_stop: "Tap again to stop", release_send: "Release to send",
   },
   te: {
-    ready: "{to}, {amount}. ప్రింట్ కోసం సరే అనండి.", free: "ఉచితం", rupees: "{n} రూపాయలు",
+    ready: "{to}, {amount}. ప్రింట్ కోసం సరే అనండి.", ready_pay: "{to}, {amount}. నగదా, యూపీఐనా, కార్డా?", ask_pay: "నగదా, యూపీఐనా, కార్డా?", free: "ఉచితం", rupees: "{n} రూపాయలు",
     which_stop: "ఏ స్టాప్?", which_type: "ఏ టికెట్?", which_one: "ఏది?",
     did_you_mean: "వీటిలో ఏది?", printed: "టికెట్ సేవ్ అయింది.", discarded: "తీసేశాం.",
     cancelled: "చివరి టికెట్ రద్దు అయింది.", cancel_late: "రద్దు సమయం అయిపోయింది.",
@@ -108,7 +108,7 @@ const T = {
     voice_fallback: "ఈ బ్రౌజర్ తెలుగు వినలేకపోయింది. దయచేసి మళ్ళీ చెప్పండి.", upi_received: "యూపీఐ చెల్లింపు అందింది.",
   },
   hi: {
-    ready: "{to}, {amount}. प्रिंट के लिए ओके बोलिए.", free: "मुफ्त", rupees: "{n} रुपये",
+    ready: "{to}, {amount}. प्रिंट के लिए ओके बोलिए.", ready_pay: "{to}, {amount}. नकद, यूपीआई या कार्ड?", ask_pay: "नकद, यूपीआई या कार्ड?", free: "मुफ्त", rupees: "{n} रुपये",
     which_stop: "कौन सा स्टॉप?", which_type: "कौन सा टिकट?", which_one: "कौन सा?",
     did_you_mean: "इनमें से कौन सा?", printed: "टिकट सेव हो गया.", discarded: "हटा दिया.",
     voice_fallback: "यह ब्राउज़र हिंदी नहीं सुन पाया. कृपया दोबारा बोलिए.", upi_received: "यूपीआई भुगतान मिल गया.",
@@ -133,7 +133,7 @@ const T = {
 };
 T.kn = {
   voice_fallback: "ಈ ಬ್ರೌಸರ್ ಕನ್ನಡ ಕೇಳಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಹೇಳಿ.", upi_received: "ಯುಪಿಐ ಪಾವತಿ ಬಂದಿದೆ.",
-  ready: "{to}, {amount}. ಮುದ್ರಿಸಲು ಸರಿ ಎನ್ನಿ.", free: "ಉಚಿತ", rupees: "{n} ರೂಪಾಯಿ",
+  ready: "{to}, {amount}. ಮುದ್ರಿಸಲು ಸರಿ ಎನ್ನಿ.", ready_pay: "{to}, {amount}. ನಗದು, ಯುಪಿಐ ಅಥವಾ ಕಾರ್ಡ್?", ask_pay: "ನಗದು, ಯುಪಿಐ ಅಥವಾ ಕಾರ್ಡ್?", free: "ಉಚಿತ", rupees: "{n} ರೂಪಾಯಿ",
   which_stop: "ಯಾವ ನಿಲ್ದಾಣ?", which_type: "ಯಾವ ಟಿಕೆಟ್?", which_one: "ಯಾವುದು?",
   printed: "ಟಿಕೆಟ್ ಉಳಿಸಲಾಗಿದೆ.", discarded: "ತೆಗೆದುಹಾಕಲಾಗಿದೆ.", cancelled: "ಕೊನೆಯ ಟಿಕೆಟ್ ರದ್ದಾಗಿದೆ.",
   not_understood: "ಕ್ಷಮಿಸಿ, ಮತ್ತೆ ಹೇಳಿ.", no_speech: "ಕೇಳಿಸಲಿಲ್ಲ — ಒತ್ತಿ ಹಿಡಿದು ಸ್ಪಷ್ಟವಾಗಿ ಹೇಳಿ.",
@@ -179,6 +179,7 @@ const UI = {
     w_not_valid: "{type}: not valid on this bus", w_verify: "{type}: pass not accepted here",
     w_no_fare: "No fare for this stop - choose another stop", w_no_fare_bus: "No published fare on this bus",
     w_amount: "{type}: enter the amount", demo_qr: "DEMO QR - add your UPI ID (UPI_VPA in .env) to receive money",
+    summary_retry: "Loading the waybill… (app server not reachable - retrying)", this_trip: "Trip #{n}: {tickets} tickets · {money}",
     sim_wait: "Waiting for UPI payment… {n}s (SIMULATED)", sim_done: "✓ UPI payment received (SIMULATED)",
     sim_note: "Simulated detection for the demo - real detection needs a payment gateway.", remove: "Remove", only_free: "Only ₹0 {scheme} tickets on this bus",
     opt_free: "{scheme} ₹0", opt_paid: "Paid", opt_nofare: "no fare source",
@@ -225,7 +226,7 @@ const UI = {
     l_each: "{amount} each", proto_ticket: "{state} · {rtc} route · prototype ticket", ticketed: "✓ Ticketed",
     saved: "Saved ✓", cancelled_word: "Cancelled", r_ready: "ready", r_listening: "● listening",
     r_hearing: "● hearing", r_which: "which one?", r_check: "check", r_ticketed: "✓ ticketed", r_confirm: "confirm",
-    b_say_ok: "say OK to print", b_hearing: "hearing", b_which_type: "which ticket type?",
+    b_say_ok: "say OK to print", b_say_pay: "say cash · UPI · card", b_hearing: "hearing", b_which_type: "which ticket type?",
     b_not_on_route: "not on this route", b_behind: "behind the bus", b_passed: "already passed", b_here: "bus is here",
     b_free_invalid: "free ticket not valid", b_fare: "fare needs verification", b_elig: "eligibility needs verification",
     b_cancelled: "cancelled", bus_here: "bus is here", passed: "passed",
@@ -242,7 +243,7 @@ const UI = {
     route_prompt: "Route switched: {name}", nfc_wait: "Hold the pass near the phone…",
     nfc_sim: "NFC is not available on this device - simulated pass tap.",
     howto: [
-      "Set the route, bus category and current stop on Home - or say “switch route to 39” / “service Metro Express”.",
+      "Set the route, bus category and current stop on Home - or say “switch route to 505” / “service Metro Express”.",
       "Hold the yellow mic (or tap once, or hold Space) and say passengers + stop: “two Mahalakshmi one full CBIT”.",
       "Check the receipt, then say “OK” / “సరే” / “ठीक है” or tap Issue ticket.",
       "Paid ticket: show the UPI QR (if set up) or take cash, then tap Cash Received or, after checking your UPI app, Payment Verified.",
@@ -275,6 +276,7 @@ const UI = {
     w_not_valid: "{type}: ఈ బస్సులో చెల్లదు", w_verify: "{type}: ఈ బస్సులో పాస్ చెల్లదు",
     w_no_fare: "ఈ స్టాప్‌కు ఛార్జీ లేదు - వేరే స్టాప్ ఎంచుకోండి", w_no_fare_bus: "ఈ బస్సుకు ప్రచురించిన ఛార్జీ లేదు",
     w_amount: "{type}: మొత్తం నమోదు చేయండి", demo_qr: "డెమో QR - డబ్బు రావాలంటే .envలో మీ UPI ID (UPI_VPA) పెట్టండి",
+    summary_retry: "వేబిల్ లోడ్ అవుతోంది… (సర్వర్ అందుబాటులో లేదు - మళ్ళీ ప్రయత్నిస్తోంది)", this_trip: "ట్రిప్ #{n}: {tickets} టికెట్లు · {money}",
     sim_wait: "UPI చెల్లింపు కోసం వేచి ఉంది… {n}s (సిమ్యులేటెడ్)", sim_done: "✓ UPI చెల్లింపు అందింది (సిమ్యులేటెడ్)",
     sim_note: "డెమో కోసం సిమ్యులేటెడ్ - నిజమైన గుర్తింపుకు పేమెంట్ గేట్‌వే కావాలి.", remove: "తీసివేయి", only_free: "ఈ బస్సులో {scheme} ₹0 టికెట్లు మాత్రమే",
     opt_free: "{scheme} ₹0", opt_paid: "చెల్లింపు", opt_nofare: "ఛార్జీ సమాచారం లేదు",
@@ -321,7 +323,7 @@ const UI = {
     l_each: "ఒక్కొక్కరికి {amount}", proto_ticket: "{state} · {rtc} రూట్ · ప్రోటోటైప్ టికెట్", ticketed: "✓ టికెట్ జారీ",
     saved: "సేవ్ అయింది ✓", cancelled_word: "రద్దయింది", r_ready: "సిద్ధం", r_listening: "● వింటోంది",
     r_hearing: "● వినిపిస్తోంది", r_which: "ఏది?", r_check: "తనిఖీ", r_ticketed: "✓ టికెట్ జారీ", r_confirm: "నిర్ధారించండి",
-    b_say_ok: "ప్రింట్‌కు సరే అనండి", b_hearing: "వినిపిస్తోంది", b_which_type: "ఏ టికెట్?",
+    b_say_ok: "ప్రింట్‌కు సరే అనండి", b_say_pay: "నగదు · యూపీఐ · కార్డ్ చెప్పండి", b_hearing: "వినిపిస్తోంది", b_which_type: "ఏ టికెట్?",
     b_not_on_route: "ఈ రూట్‌లో లేదు", b_behind: "బస్సు వెనుక ఉంది", b_passed: "దాటిపోయింది", b_here: "బస్సు ఇక్కడే ఉంది",
     b_free_invalid: "ఉచిత టికెట్ చెల్లదు", b_fare: "ఛార్జీ ధృవీకరించాలి", b_elig: "అర్హత ధృవీకరించాలి",
     b_cancelled: "రద్దయింది", bus_here: "బస్సు ఇక్కడ ఉంది", passed: "దాటింది",
@@ -338,7 +340,7 @@ const UI = {
     route_prompt: "రూట్ మార్చాం: {name}", nfc_wait: "పాస్‌ను ఫోన్ దగ్గర పెట్టండి…",
     nfc_sim: "ఈ పరికరంలో NFC లేదు - పాస్ తాకినట్లు చూపిస్తున్నాం.",
     howto: [
-      "హోమ్‌లో రూట్, బస్ రకం, ప్రస్తుత స్టాప్ ఎంచుకోండి - లేదా “switch route to 39” / “service Metro Express” అని చెప్పండి.",
+      "హోమ్‌లో రూట్, బస్ రకం, ప్రస్తుత స్టాప్ ఎంచుకోండి - లేదా “switch route to 505” / “service Metro Express” అని చెప్పండి.",
       "పసుపు మైక్ నొక్కి పట్టి (లేదా ఒకసారి తాకి, లేదా Space) ప్రయాణికులు + స్టాప్ చెప్పండి: “రెండు మహాలక్ష్మి ఒక ఫుల్ సిబిఐటి”.",
       "రసీదు చూసి “సరే” / “OK” అనండి లేదా టికెట్ ఇవ్వండి నొక్కండి.",
       "డబ్బు టికెట్: UPI QR చూపించండి లేదా నగదు తీసుకుని, నగదు అందింది / చెల్లింపు సరిచూశాను నొక్కండి.",
@@ -369,7 +371,7 @@ UI.kn = {
   free_tag: "{scheme} ಉಚಿತ", all_pay: "ಎಲ್ಲರೂ ಪಾವತಿಸಬೇಕು", no_fare: "ದರ ಮಾಹಿತಿ ಇಲ್ಲ", one_trip: "1 ಪ್ರಯಾಣಕ್ಕೆ ಮಾತ್ರ ದರ",
   check_tag: "{scheme}: ಪರಿಶೀಲಿಸಿ", proto_ticket: "{state} · {rtc} ಮಾರ್ಗ · ಪ್ರೋಟೋಟೈಪ್ ಟಿಕೆಟ್", cancelled_word: "ರದ್ದಾಗಿದೆ",
   r_hearing: "● ಕೇಳಿಸುತ್ತಿದೆ", r_which: "ಯಾವುದು?", r_check: "ಪರಿಶೀಲಿಸಿ", r_ticketed: "✓ ಟಿಕೆಟ್ ನೀಡಲಾಗಿದೆ", r_confirm: "ದೃಢೀಕರಿಸಿ",
-  b_say_ok: "ಮುದ್ರಿಸಲು ಸರಿ ಎನ್ನಿ", b_hearing: "ಕೇಳಿಸುತ್ತಿದೆ", b_which_type: "ಯಾವ ಟಿಕೆಟ್?", b_not_on_route: "ಈ ಮಾರ್ಗದಲ್ಲಿಲ್ಲ",
+  b_say_ok: "ಮುದ್ರಿಸಲು ಸರಿ ಎನ್ನಿ", b_say_pay: "ನಗದು · ಯುಪಿಐ · ಕಾರ್ಡ್ ಹೇಳಿ", b_hearing: "ಕೇಳಿಸುತ್ತಿದೆ", b_which_type: "ಯಾವ ಟಿಕೆಟ್?", b_not_on_route: "ಈ ಮಾರ್ಗದಲ್ಲಿಲ್ಲ",
   b_behind: "ಬಸ್ಸಿನ ಹಿಂದೆ ಇದೆ", b_passed: "ಈಗಾಗಲೇ ದಾಟಿದೆ", b_here: "ಬಸ್ ಇಲ್ಲೇ ಇದೆ", b_free_invalid: "ಉಚಿತ ಟಿಕೆಟ್ ಮಾನ್ಯವಿಲ್ಲ",
   b_fare: "ದರವಿಲ್ಲ", b_elig: "ಅರ್ಹತೆ ಪರಿಶೀಲಿಸಿ", b_cancelled: "ರದ್ದಾಗಿದೆ",
   s_keypad: "ಕೀಪ್ಯಾಡ್", s_cash: "ನಗದು ಸಿಕ್ಕಿದೆ", s_upi: "UPI ಪರಿಶೀಲಿಸಲಾಗಿದೆ", s_pending: "ಪಾವತಿ ಬಾಕಿ", s_cancelled: "ರದ್ದು",
@@ -385,6 +387,7 @@ UI.kn = {
   w_not_valid: "{type}: ಈ ಬಸ್ಸಿನಲ್ಲಿ ಮಾನ್ಯವಿಲ್ಲ", w_verify: "{type}: ಈ ಬಸ್ಸಿನಲ್ಲಿ ಪಾಸ್ ಮಾನ್ಯವಿಲ್ಲ",
   w_no_fare: "ಈ ನಿಲ್ದಾಣಕ್ಕೆ ದರವಿಲ್ಲ - ಬೇರೆ ನಿಲ್ದಾಣ ಆಯ್ಕೆಮಾಡಿ", w_no_fare_bus: "ಈ ಬಸ್ಸಿಗೆ ಪ್ರಕಟಿತ ದರವಿಲ್ಲ",
   w_amount: "{type}: ಮೊತ್ತ ನಮೂದಿಸಿ", demo_qr: "ಡೆಮೊ QR - ಹಣ ಪಡೆಯಲು .env ನಲ್ಲಿ ನಿಮ್ಮ UPI ID (UPI_VPA) ಹಾಕಿ",
+  summary_retry: "ವೇಬಿಲ್ ಲೋಡ್ ಆಗುತ್ತಿದೆ… (ಸರ್ವರ್ ಸಿಗುತ್ತಿಲ್ಲ - ಮತ್ತೆ ಪ್ರಯತ್ನಿಸುತ್ತಿದೆ)", this_trip: "ಟ್ರಿಪ್ #{n}: {tickets} ಟಿಕೆಟ್‌ಗಳು · {money}",
   sim_wait: "UPI ಪಾವತಿಗಾಗಿ ಕಾಯುತ್ತಿದೆ… {n}s (ಸಿಮ್ಯುಲೇಟೆಡ್)", sim_done: "✓ UPI ಪಾವತಿ ಬಂದಿದೆ (ಸಿಮ್ಯುಲೇಟೆಡ್)",
   sim_note: "ಡೆಮೊಗಾಗಿ ಸಿಮ್ಯುಲೇಟೆಡ್ - ನಿಜವಾದ ಪತ್ತೆಗೆ ಪೇಮೆಂಟ್ ಗೇಟ್‌ವೇ ಬೇಕು.", remove: "ತೆಗೆದುಹಾಕಿ", only_free: "ಈ ಬಸ್ಸಿನಲ್ಲಿ {scheme} ₹0 ಟಿಕೆಟ್ ಮಾತ್ರ",
   l_not_valid: "ಮಾನ್ಯವಿಲ್ಲ", l_verify: "ಪಾಸ್ ಮಾನ್ಯವಿಲ್ಲ", l_fare_unverified: "ದರವಿಲ್ಲ", l_amount: "ಮೊತ್ತ ಬೇಕು",
@@ -443,7 +446,7 @@ async function api(path, body) {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
   let res;
   try { res = await fetch(path, opts); }
-  catch (e) { throw new Error("Can't reach the Prayana Vaani server. Is it running?"); }
+  catch (e) { throw new Error("Can't reach the Prayaana Vaani server. Is it running?"); }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || "Server error " + res.status);
   return data;
@@ -889,8 +892,13 @@ function handleParse(res, heardText, source) {
         speak(key, vars);
         break;
       }
-      setPrompt(heard + " ✓", "good");
-      speak("ready", { to: localName(toStop), toStop, amount: res.order.total ? t("rupees", { n: res.order.total }) : t("free") });
+      if (res.order.total > 0) {
+        setPrompt(heard + " ✓ · " + t("ask_pay"), "good");
+        speak("ready_pay", { to: localName(toStop), toStop, amount: t("rupees", { n: res.order.total }) });
+      } else {
+        setPrompt(heard + " ✓", "good");
+        speak("ready", { to: localName(toStop), toStop, amount: t("free") });
+      }
       break;
     }
     case "need_stop":
@@ -943,10 +951,18 @@ function runCommand(cmd, res = {}) {
   if (cmd === "route") return switchRouteByVoice(res);
   if (cmd === "service") return switchServiceByVoice(res);
   if (cmd === "log") return logForDepot(res.log);
-  if (cmd === "confirm") {
+  const PAY = { pay_cash: "cash", pay_upi: "upi", pay_card: "card" };
+  if (cmd === "confirm" || PAY[cmd]) {
+    const mode = PAY[cmd];
     if (rc && !rc.printed && !rc.order.printable) { speak(...blockedReason(rc.order)); return; }
-    if (rc && !rc.printed) printReceipt();
-    else { setPrompt(t("nothing_print")); speak("nothing_print"); }
+    if (rc && !rc.printed) {
+      if (rc.order.total === 0) return printReceipt();          // ₹0 ticket: OK prints it
+      if (mode) return printReceipt(mode);                     // "cash" / "UPI" / "card": print + pay
+      highlightPay(); setPrompt(t("ask_pay"), "ask"); speak("ask_pay"); return;   // "OK" on a paid ticket
+    }
+    // Ticket already printed and waiting for money: "cash" / "card" settles it.
+    if (mode && mode !== "upi" && paymentOpen()) return payAction(mode);
+    setPrompt(t("nothing_print")); speak("nothing_print");
   } else if (cmd === "reject") {
     clearPending();
     if (rc && !rc.printed) { clearReceipt(); setPrompt(t("discarded")); speak("discarded"); }
@@ -964,7 +980,13 @@ function runCommand(cmd, res = {}) {
   }
 }
 
-/** "switch route to 39" / "route MGBS" / "route 500D" */
+/** Draw the eye to the three pay buttons (voice "OK" on a paid ticket). */
+function highlightPay() {
+  ["payCashBtn", "payUpiBtn", "payCardBtn"].forEach((id) => {
+    const b = $(id); b.classList.remove("pulse"); void b.offsetWidth; b.classList.add("pulse"); });
+}
+
+/** "switch route to 505" / "route MGBS" / "route 500D" */
 function switchRouteByVoice(res) {
   clearPending();
   if (res.route_id) {
@@ -1121,7 +1143,7 @@ function renderRadar() {
       tag: rc.cancelled ? u("b_cancelled") : rc.printed ? u("r_ticketed") + " · " + rc.printed.batch_id
         : o.printable === false ? ({ free_not_valid: u("b_free_invalid"), fare_unverified: u("b_fare"),
             eligibility_unverified: u("b_elig") }[o.warnings[0].code] || u("r_check"))
-        : u("b_say_ok"),
+        : free ? u("b_say_ok") : u("b_say_pay"),
       warn: o.printable === false || rc.cancelled,
     };
   }
@@ -1663,9 +1685,31 @@ async function cancelLast() {
   } catch (e) { setPrompt(e.message, "error"); }
 }
 
-async function loadSummary() {
+/** Run one part of a screen; a bug in one part never blanks the others. */
+function part(name, fn) {
+  try { fn(); } catch (e) { console.error(name, e); }
+}
+let summaryRetry = null;
+async function loadSummary(attempt = 0) {
+  clearTimeout(summaryRetry);
+  let s;
   try {
-    const s = await api("/api/summary");
+    s = await api("/api/summary");
+  } catch (e) {
+    // Server busy or restarting (e.g. Docker rebuild): say so and try again - never show stale zeros.
+    $("sTickets").textContent = "…";
+    $("tripList").replaceChildren(el("li", { class: "muted" }, u("summary_retry")));
+    if (attempt < 5) summaryRetry = setTimeout(() => loadSummary(attempt + 1), 2000);
+    return null;
+  }
+  part("this trip", () => {
+    const ct = s.current_trip;
+    $("sTrip").textContent = ct ? u("this_trip", { n: ct.trip_no, tickets: ct.tickets,
+                                                   money: rupees(ct.cash + ct.upi + ct.card) }) : "";
+  });
+  part("trips", () => renderTripList(s.trips || []));
+  part("depot log", () => renderDepotLog(s.alerts || []));
+  part("summary", () => {
     $("sTickets").textContent = s.total_tickets;
     $("sCash").textContent = rupees(s.cash);
     const counted = s.by_method.voice + s.by_method.manual + s.by_method.card;
@@ -1689,10 +1733,8 @@ async function loadSummary() {
         el("small", {}, ` · ${(sp[m] || {}).tickets || 0}`))),
       el("span", { class: "split free" }, u("split_mlx", { scheme: schemeName() }) + " ",
         el("b", {}, String(s.by_type.mahalakshmi || 0))));
-    renderDepotLog(s.alerts || []);
-    renderTripList(s.trips || []);
-    return s;
-  } catch (e) { return null; }
+  });
+  return s;
 }
 
 function renderTripList(trips) {
@@ -1845,6 +1887,8 @@ function showTab(name) {
 }
 
 /** Line-art orb behind the mic: thin wavy rings, r(θ) = R + a·sin(kθ + φ). Decorative only. */
+// Mic rings: saffron, pink, violet, sky blue, green, yellow.
+const ORB_COLORS = ["#F97316", "#EC4899", "#8B5CF6", "#0EA5E9", "#22C55E", "#F5C518"];
 function buildOrb() {
   const orb = $("orb");
   const groups = [svg("g", {}), svg("g", { class: "rev" })];
@@ -1856,7 +1900,7 @@ function buildOrb() {
       const r = R + a * Math.sin(k * th + phase) + 4 * Math.cos((k + 2) * th - phase);
       d += (s ? "L" : "M") + (r * Math.cos(th)).toFixed(1) + " " + (r * Math.sin(th)).toFixed(1);
     }
-    groups[i % 2].append(svg("path", { class: "ring", d: d + "Z" }));
+    groups[i % 2].append(svg("path", { class: "ring", d: d + "Z", stroke: ORB_COLORS[i % ORB_COLORS.length] }));
   }
   orb.replaceChildren(...groups);
 }
@@ -1865,15 +1909,15 @@ function buildOrb() {
 // Sample commands. "at" sets the route + current stop first, so each one works.
 const SAMPLES = [
   // Telangana
-  { text: "Two Mahalakshmi, one full, CBIT", at: ["R39", 10] },
-  { text: "రెండు మహాలక్ష్మి ఒక ఫుల్ కోఠి", at: ["R39", 0] },
-  { text: "ఇద్దరు లేడీస్ లంగర్ హౌస్", at: ["R39", 10] },
-  { text: "दो महालक्ष्मी एक फुल सीबीआईटी", at: ["R39", 10] },
-  { text: "Three full ticket Koti to Sun City", at: ["R39", 0] },
-  { text: "two half one full CBIT", at: ["R39", 10] },
+  { text: "Two Mahalakshmi, one full, CBIT", at: ["505", 0] },
+  { text: "రెండు మహాలక్ష్మి ఒక ఫుల్ నార్సింగి", at: ["505", 0] },
+  { text: "ఇద్దరు లేడీస్ లంగర్ హౌస్", at: ["505", 0] },
+  { text: "दो महालक्ष्मी एक फुल सीबीआईटी", at: ["505", 0] },
+  { text: "Three full ticket Tarnaka to Lakdikapul", at: ["113M", 0] },
+  { text: "two half one full Shankarpally", at: ["505", 0] },
   { text: "rendu ladies oka full MGBS", at: ["NLG-MGBS", 0] },
-  { text: "ఒక మహాలక్ష్మి ఒక ఫుల్ హయత్‌నగర్", at: ["IBP-HYT", 0] },
-  { text: "two t24", at: ["R39", 0] },
+  { text: "ఒక మహాలక్ష్మి ఒక ఫుల్ మిర్యాలగూడ", at: ["NLG-MLG", 0] },
+  { text: "two t24", at: ["505", 0] },
   // Karnataka and Andhra Pradesh
   { text: "two shakti one full Majestic", at: ["MYS-BLR", 0] },
   { text: "one shakti Hebbal", at: ["500D", 0] },
@@ -1882,7 +1926,7 @@ const SAMPLES = [
   { text: "two full airport", at: ["PUSHPAK", 0] },
   { text: "రెండు స్త్రీ శక్తి విజయవాడ", at: ["GNT-VJA", 0] },
   // Commands
-  { text: "switch route to 39" }, { text: "log delay 10 minutes" },
+  { text: "switch route to 505" }, { text: "log delay 10 minutes" },
   { text: "OK" }, { text: "cancel last" }, { text: "lekka" },
 ];
 

@@ -3,7 +3,7 @@ payments.py - UPI payment link + QR for a saved ticket, and payment states.
 
 The merchant details come ONLY from server settings (environment variables):
     UPI_VPA          e.g. yourname@okaxis   (the account that receives money)
-    UPI_PAYEE_NAME   e.g. Prayana Vaani Demo
+    UPI_PAYEE_NAME   e.g. Prayaana Vaani Demo
 There is NO default: without a valid UPI_VPA the app shows "UPI unavailable"
 and the conductor collects cash. Nothing here is a TGSRTC merchant account.
 
@@ -76,13 +76,13 @@ def amount_text(total):
 
 
 def upi_uri(config, total, batch_id):
-    """upi://pay?pa=..&pn=..&am=35.00&cu=INR&tn=Prayana Vaani PV-....
+    """upi://pay?pa=..&pn=..&am=35.00&cu=INR&tn=Prayaana Vaani PV-....
     Every value is percent-encoded; '@' stays readable in the VPA."""
     params = [("pa", quote(config["vpa"], safe="@.-_")),
               ("pn", quote(config["name"], safe="")),
               ("am", amount_text(total)),
               ("cu", "INR"),
-              ("tn", quote("Prayana Vaani " + batch_id, safe=""))]
+              ("tn", quote("Prayaana Vaani " + batch_id, safe=""))]
     return "upi://pay?" + "&".join("%s=%s" % kv for kv in params)
 
 
@@ -97,7 +97,7 @@ def preview_qr(config, total, ref):
 def demo_qr(total, ref):
     """Placeholder QR when no UPI ID is configured. Plain text (no upi:// link, no payee),
     so scanning it can never send money to anyone."""
-    text = "PRAYANA VAANI DEMO - NOT A PAYMENT QR - Rs %s - %s" % (amount_text(total), ref[:8])
+    text = "PRAYAANA VAANI DEMO - NOT A PAYMENT QR - Rs %s - %s" % (amount_text(total), ref[:8])
     return {"demo": True, "qr": qr.encode(text), "text": text,
             "label": "Demo QR - set UPI_VPA in .env to receive real UPI payments"}
 

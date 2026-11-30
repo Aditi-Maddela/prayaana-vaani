@@ -1,4 +1,4 @@
-# Prayana Vaani - Python standard library only, so there is no pip install step.
+# Prayaana Vaani - Python standard library only, so there is no pip install step.
 FROM python:3.12-slim
 
 # Defaults match app/server.py. DB_PATH points at /data, which docker-compose

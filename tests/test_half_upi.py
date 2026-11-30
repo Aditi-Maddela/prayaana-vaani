@@ -14,7 +14,7 @@ from app import fares, nlu, payments, qr
 from app.server import make_server
 from app.store import Store
 
-DEMO_VPA, DEMO_NAME = "demo.notreal@example", "Prayana Vaani Demo"
+DEMO_VPA, DEMO_NAME = "demo.notreal@example", "Prayaana Vaani Demo"
 WGL = "NLG-MGBS-R"          # MGBS(0) ... Chityal(6) Narketpally(7) Nalgonda(8)
 HANAMKONDA, KAZIPET, WARANGAL = 7, 6, 8   # names kept: Narketpally, Chityal, Nalgonda
 
@@ -184,8 +184,8 @@ class UpiLink(unittest.TestCase):
 
     def test_uri_format_and_encoding(self):
         self.assertEqual(payments.upi_uri(self.cfg, 35, "PV-1130-0001"),
-                         "upi://pay?pa=demo.notreal@example&pn=Prayana%20Vaani%20Demo"
-                         "&am=35.00&cu=INR&tn=Prayana%20Vaani%20PV-1130-0001")
+                         "upi://pay?pa=demo.notreal@example&pn=Prayaana%20Vaani%20Demo"
+                         "&am=35.00&cu=INR&tn=Prayaana%20Vaani%20PV-1130-0001")
 
     def test_amount_always_two_decimals(self):
         self.assertEqual([payments.amount_text(n) for n in (0, 5, 150)], ["0.00", "5.00", "150.00"])
@@ -234,7 +234,7 @@ class QrEncoder(unittest.TestCase):
 
     def test_reed_solomon_codewords_are_valid(self):
         # A valid RS codeword polynomial is zero at every root a^0..a^(n-1).
-        data = list(b"Prayana Vaani")
+        data = list(b"Prayaana Vaani")
         ecc = qr._rs_remainder(data, qr._rs_divisor(10))
         word = data + ecc
         root = 1
@@ -326,7 +326,7 @@ class UpiServer(ServerBase):
                              upi_uri="upi://pay?pa=thief@okaxis&am=1.00", total=1, amount="1.00",
                              payee_name="Thief")
         uri = body["payment"]["upi"]["uri"]
-        self.assertTrue(uri.startswith("upi://pay?pa=demo.notreal@example&pn=Prayana%20Vaani%20Demo&am=85.00"))
+        self.assertTrue(uri.startswith("upi://pay?pa=demo.notreal@example&pn=Prayaana%20Vaani%20Demo&am=85.00"))
         self.assertNotIn("thief", json.dumps(body))
 
     def test_changed_details_give_a_new_qr_and_old_one_is_dead(self):

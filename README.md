@@ -1,6 +1,6 @@
-# Prayana Vaani · ప్రయాణ వాణి
+# Prayaana Vaani · ప్రయాణ వాణి
 
-Prayana Vaani is a voice-first ticketing prototype for state bus conductors: the conductor
+Prayaana Vaani is a voice-first ticketing prototype for state bus conductors: the conductor
 speaks one sentence in Telugu, Hindi, English or a mix — *"rendu Mahalakshmi oka full CBIT ki"* —
 and gets a priced ticket with ₹0 free passes, a UPI QR or cash/card print, trip waybills and an
 end-of-shift summary. It runs on Python's standard library and the browser's speech engine, so
@@ -62,7 +62,7 @@ and delay trips.
 
 **Why existing solutions fall short.** Keypad ETIMs need slow two-handed menu scrolling;
 passenger QR/mobile apps leave out elderly, rural and non-smartphone riders; NCMC tap cards still
-need the conductor to pick the destination stage. Prayana Vaani: one spoken sentence, **card tap +
+need the conductor to pick the destination stage. Prayaana Vaani: one spoken sentence, **card tap +
 speak the stop**, and an automatic **UPI QR** for paid tickets.
 
 **Success metrics — targets for a pilot, not yet measured:**
@@ -73,7 +73,7 @@ speak the stop**, and an automatic **UPI QR** for paid tickets.
 | First-try voice confirmation | **≥90%** across Telugu, Hindi, English and Tenglish |
 | Conductor voice adoption | **≥70%** of tickets by voice (already shown as "By voice" in Today's Shift) |
 
-Prayana Vaani lets the conductor say the whole order in **Telugu, Hindi, English or a mix**
+Prayaana Vaani lets the conductor say the whole order in **Telugu, Hindi, English or a mix**
 and turns it into a ticket preview that must be confirmed before anything is issued.
 
 ## Main features
@@ -122,6 +122,13 @@ and turns it into a ticket preview that must be confirmed before anything is iss
 - **UPI QR on every paid ticket.** Without a UPI ID it is a grey **DEMO QR** (plain text, not a
   payment link - nobody can be paid with it). Put your own UPI ID in `.env`
   (`UPI_VPA=yourname@okaxis`, `UPI_PAYEE_NAME=Your Name`) for a real, scannable UPI QR.
+- **Pay by voice.** After a paid ticket is read back, the app asks "Cash, UPI or card?"
+  ("నగదా, యూపీఐనా, కార్డా?"). Saying **cash / UPI / card** (నగదు / యూపీఐ / కార్డ్, नकद /
+  यूपीआई / कार्ड, ನಗದು / ಯುಪಿಐ / ಕಾರ್ಡ್), or "OK UPI", prints the ticket and goes straight to
+  that payment. "OK" alone on a paid ticket asks again and highlights the three pay buttons;
+  on a ₹0 ticket "OK" prints it.
+- **Waybill per trip:** the top of the waybill shows the current trip ("Trip #2: 14 tickets ·
+  ₹420"); each trip of the shift is listed below with its own counts.
 - **UPI payment detection is SIMULATED.** About 6 seconds after the UPI QR appears, the screen
   shows "✓ UPI payment received (SIMULATED)" and the ticket is saved as `PAID_UPI_SIMULATED` -
   kept apart from real payments in the waybill (`upi_simulated`). Real automatic detection needs a
@@ -230,7 +237,7 @@ There is **no default UPI ID** and the app never uses a TGSRTC merchant account.
 a UPI ID **you own**, so any test payment reaches you:
 
 ```powershell
-$env:UPI_VPA="yourname@okaxis"; $env:UPI_PAYEE_NAME="Prayana Vaani Demo"; python -m app.server
+$env:UPI_VPA="yourname@okaxis"; $env:UPI_PAYEE_NAME="Prayaana Vaani Demo"; python -m app.server
 ```
 
 With Docker Compose put the same two lines in a `.env` file next to `docker-compose.yml`.
@@ -264,7 +271,7 @@ Not yet tested on Docker Desktop for Windows/macOS.*
 python -m unittest discover -s tests -t .
 ```
 
-306 tests (standard-library `unittest`): the parser in all three languages and scripts, stop
+308 tests (standard-library `unittest`): the parser in all three languages and scripts, stop
 matching, fares and eligibility, Half Ticket words/fares/corrections, the UPI link and QR
 encoder, payment states, duplicate protection (double tap, simultaneous requests, failed save),
 route checks, follow-ups, speech alternatives, commands, the HTTP API, and the multi-state
@@ -377,7 +384,7 @@ charge full fare. Telangana's screen offers no Senior pass.
 | `PAID_UPI` | Conductor checked their UPI app and tapped **Payment Verified** — a **manual** check, not a payment-gateway confirmation |
 
 Showing or scanning the QR never marks a ticket as paid. The link is
-`upi://pay?pa=<UPI_VPA>&pn=<UPI_PAYEE_NAME>&am=<total>.00&cu=INR&tn=Prayana Vaani <ticket no.>`,
+`upi://pay?pa=<UPI_VPA>&pn=<UPI_PAYEE_NAME>&am=<total>.00&cu=INR&tn=Prayaana Vaani <ticket no.>`,
 built on the server only; merchant details sent by the browser are ignored.
 
 The server refuses to save any order that has a blocked line, and requires `service` on every

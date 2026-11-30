@@ -366,7 +366,7 @@ ROUTES = {
 # HTTP plumbing
 # ---------------------------------------------------------------------------
 class Handler(BaseHTTPRequestHandler):
-    server_version = "PrayanaVaani/1.0"
+    server_version = "PrayaanaVaani/1.0"
 
     def do_GET(self):
         self._dispatch("GET")
@@ -489,7 +489,7 @@ def main():
     app = server.app
     print("UPI QR: " + ("enabled for %s (%s)" % (app.upi["vpa"], app.upi["name"]) if app.upi
                         else "unavailable - %s (cash only)" % app.upi_problem), flush=True)
-    print("Prayana Vaani running on http://localhost:%d  (database: %s)" % (port, db_path),
+    print("Prayaana Vaani running on http://localhost:%d  (database: %s)" % (port, db_path),
           flush=True)
     try:
         server.serve_forever()

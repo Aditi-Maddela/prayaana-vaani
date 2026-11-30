@@ -90,7 +90,7 @@ class ApiTest(unittest.TestCase):
         with urllib.request.urlopen(self.base + "/", timeout=5) as resp:
             html = resp.read().decode("utf-8")
             self.assertIn("text/html", resp.headers["Content-Type"])
-        self.assertIn("Prayana Vaani", html)
+        self.assertIn("Prayaana Vaani", html)
 
     def test_static_path_traversal_blocked(self):
         for path in ["/../server.py", "/%2e%2e/server.py", "/../../etc/passwd"]:

@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#F4EFE6">
-  <meta name="description" content="Prayana Vaani - voice-first ticketing for TGSRTC bus conductors">
-  <title>Prayana Vaani · ప్రయాణ వాణి</title>
+  <meta name="description" content="Prayaana Vaani - voice-first ticketing for TGSRTC bus conductors">
+  <title>Prayaana Vaani · ప్రయాణ వాణి</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23F5C518'/%3E%3Crect x='9' y='4' width='6' height='11' rx='3' fill='%231F1A14'/%3E%3Cpath d='M6 11a6 6 0 0 0 12 0M12 17v3' stroke='%231F1A14' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -68,7 +68,7 @@
 
   <!-- Startup / new-trip splash (1.2 s) -->
   <div class="splash" id="splash" aria-hidden="true">
-    <svg class="splash-logo conductor" viewBox="0 0 48 48" role="img" aria-label="Prayana Vaani conductor logo">
+    <svg class="splash-logo conductor" viewBox="0 0 48 48" role="img" aria-label="Prayaana Vaani conductor logo">
         <circle cx="24" cy="24" r="23" fill="#F5C518" stroke="none"/>
         <path class="cv w1" d="M38 15a12 12 0 0 1 0 14"/><path class="cv w2" d="M42 11a18 18 0 0 1 0 22"/>
         <path d="M11 46c0-8 6-12 13-12s13 4 13 12z" fill="#1E3A8A" stroke="none"/>
@@ -83,14 +83,14 @@
         <rect x="31.5" y="35.5" width="5" height="3.5" rx=".6" fill="#22C55E" stroke="none"/>
         <path d="M32 41h4M32 42.6h4" stroke="#F8FAFC" stroke-width=".7"/>
       </svg>
-    <p class="splash-title">Prayana Vaani</p>
+    <p class="splash-title">Prayaana Vaani</p>
     <p class="splash-sub" id="splashSub">ప్రయాణ వాణి</p>
   </div>
 
   <!-- ============ TOP BAR ============ -->
   <header class="topbar">
     <div class="brand">
-      <svg class="logo conductor" viewBox="0 0 48 48" role="img" aria-label="Prayana Vaani conductor logo">
+      <svg class="logo conductor" viewBox="0 0 48 48" role="img" aria-label="Prayaana Vaani conductor logo">
         <circle cx="24" cy="24" r="23" fill="#F5C518" stroke="none"/>
         <path class="cv w1" d="M38 15a12 12 0 0 1 0 14"/><path class="cv w2" d="M42 11a18 18 0 0 1 0 22"/>
         <path d="M11 46c0-8 6-12 13-12s13 4 13 12z" fill="#1E3A8A" stroke="none"/>
@@ -106,7 +106,7 @@
         <path d="M32 41h4M32 42.6h4" stroke="#F8FAFC" stroke-width=".7"/>
       </svg>
       <div class="brand-text">
-        <h1>Prayana Vaani</h1>
+        <h1>Prayaana Vaani</h1>
         <p class="te">ప్రయాణ వాణి <span class="hdr-state" id="hdrState"></span></p>
       </div>
     </div>
@@ -178,7 +178,7 @@
         <li><strong>Keypad ETIMs:</strong> slow, two-handed menu scrolling in a moving, noisy bus.</li>
         <li><strong>Passenger QR / mobile apps:</strong> leave out elderly, rural and non-smartphone riders.</li>
         <li><strong>NCMC tap cards:</strong> the conductor still picks the destination stage by hand.</li>
-        <li class="ours"><strong>Prayana Vaani:</strong> one spoken sentence · card tap + speak the stop · automatic UPI QR for paid tickets · conductor confirms every ticket.</li>
+        <li class="ours"><strong>Prayaana Vaani:</strong> one spoken sentence · card tap + speak the stop · automatic UPI QR for paid tickets · conductor confirms every ticket.</li>
       </ul>
     </section>
 
@@ -371,7 +371,7 @@
                 <path class="em-wave" d="M8 20a10 10 0 0 0 0 8M40 20a10 10 0 0 1 0 8"/>
               </svg>
               <div class="ticket-org">
-                <strong>Prayana Vaani</strong>
+                <strong>Prayaana Vaani</strong>
                 <span id="rOrg">Telangana · prototype ticket</span>
               </div>
               <span class="ticket-badges" id="rBadges"></span>
@@ -433,6 +433,7 @@
     <section class="tab" id="tab-summary" data-tab="summary" aria-label="Today's shift" hidden>
       <h2 class="tab-title" data-i18n="shift_title">End-of-Shift Waybill</h2>
       <section class="card shift-card" id="shiftCard" aria-label="Today's shift summary">
+        <p class="this-trip" id="sTrip"></p>
         <div class="shift-main">
           <div><span class="caption" data-i18n="tickets">Tickets</span><strong id="sTickets">0</strong></div>
           <div><span class="caption" data-i18n="fares_issued">Fares issued</span><strong id="sCash">₹0</strong></div>

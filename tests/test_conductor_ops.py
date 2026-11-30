@@ -165,7 +165,7 @@ class PaymentModes(unittest.TestCase):
         os.environ["QUIET"] = "1"
         cls.tmp = tempfile.mkdtemp()
         cls.server = make_server("127.0.0.1", 0, os.path.join(cls.tmp, "t.db"), 30,
-                                 "demo.conductor@upi", "Prayana Vaani Demo")
+                                 "demo.conductor@upi", "Prayaana Vaani Demo")
         cls.base = "http://127.0.0.1:%d" % cls.server.server_address[1]
         threading.Thread(target=cls.server.serve_forever, daemon=True).start()
 

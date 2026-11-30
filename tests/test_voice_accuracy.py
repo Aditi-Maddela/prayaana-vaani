@@ -122,6 +122,20 @@ class Mishearings(unittest.TestCase):
         self.assertEqual(parse("two off CBIT")["reason"], "half_or_off")
 
 
+class PayByVoice(unittest.TestCase):
+    def test_pay_words(self):
+        cases = {"cash": "pay_cash", "OK cash": "pay_cash", "నగదు": "pay_cash", "नकद": "pay_cash",
+                 "ಸರಿ ಕ್ಯಾಶ್": "pay_cash", "UPI": "pay_upi", "ok upi": "pay_upi", "సరే యూపీఐ": "pay_upi",
+                 "यूपीआई": "pay_upi", "ಯುಪಿಐ": "pay_upi", "phone pe": "pay_upi", "scan": "pay_upi",
+                 "card": "pay_card", "కార్డ్": "pay_card", "ok": "confirm"}
+        for text, command in cases.items():
+            r = parse(text, route="113M")           # 113M starts at Uppal: "UPI" must not be a stop
+            self.assertEqual((r["status"], r.get("command")), ("command", command), text)
+
+    def test_ticket_sentences_unchanged(self):
+        self.assertEqual(parse("two full CBIT")["status"], "ok")
+
+
 class Kannada(unittest.TestCase):
     def test_numbers_and_words(self):
         r = parse("ಎರಡು ಫುಲ್ ಹೆಬ್ಬಾಳ", route="500D")

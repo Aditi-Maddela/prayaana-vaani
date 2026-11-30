@@ -565,8 +565,15 @@ COMMAND_WORDS = {
                "క్యాన్సిల్", "कैंसल", "रद्द"],
     "summary": ["summary", "total", "lekka", "hisaab", "hisab", "report",
                 "లెక్క", "సమ్మరీ", "हिसाब", "समरी"],
+    # Pay and print in one go (after the ticket is read back): "cash", "OK UPI", "card".
+    "pay_cash": ["cash", "cash ok", "nagadu", "nakad", "naqad", "నగదు", "క్యాష్", "नकद", "कैश",
+                 "ನಗದು", "ಕ್ಯಾಶ್"],
+    "pay_upi": ["upi", "u p i", "yupi", "qr", "q r", "scan", "phonepe", "phone pe", "gpay",
+                "google pay", "paytm", "యూపీఐ", "యుపిఐ", "క్యూఆర్", "స్కాన్", "फोनपे",
+                "यूपीआई", "यूपीआइ", "क्यूआर", "स्कैन", "ಯುಪಿಐ", "ಯೂಪಿಐ", "ಕ್ಯೂಆರ್", "ಸ್ಕ್ಯಾನ್"],
+    "pay_card": ["card", "card tap", "tap card", "కార్డ్", "కార్డు", "कार्ड", "ಕಾರ್ಡ್"],
 }
-COMMAND_PRIORITY = ["cancel", "summary", "reject", "confirm"]
+COMMAND_PRIORITY = ["cancel", "summary", "reject", "pay_upi", "pay_card", "pay_cash", "confirm"]
 
 # Voice control words (checked only at the START of a sentence, so they never
 # clash with stop names):  "switch route to 219", "service Metro Express",

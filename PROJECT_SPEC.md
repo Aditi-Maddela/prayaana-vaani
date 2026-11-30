@@ -1,4 +1,4 @@
-# Prayana Vaani · Project Specification
+# Prayaana Vaani · Project Specification
 
 Voice-first ticketing prototype for TGSRTC bus conductors.
 Scaler × Wispr Flow hackathon — **"India Runs on Voice"**.
@@ -9,7 +9,7 @@ Scaler × Wispr Flow hackathon — **"India Runs on Voice"**.
 > - **[Target]** — a goal for a pilot. **Not yet measured**; the prototype has not been tested
 >   with conductors on real buses.
 >
-> Prayana Vaani is **not** connected to any TGSRTC system.
+> Prayaana Vaani is **not** connected to any TGSRTC system.
 
 ---
 
@@ -54,7 +54,7 @@ Every ticket — paid or ₹0 — is a manual interaction, repeated hundreds of 
 | In a rush, a zero ticket is sometimes issued to the **next stage** instead of the passenger's real stop, so ₹5–₹10 more is reimbursed for that trip | First-hand field observation by the builder; **not yet found in published reports** | [Estimate] |
 
 **Illustrative cost of the "next stage" problem:** if 1% of ~35 lakh daily zero tickets were ₹5 too
-high, that is 35,000 × ₹5 = **₹1.75 lakh a day ≈ ₹6.4 crore a year** [Estimate]. Prayana Vaani issues
+high, that is 35,000 × ₹5 = **₹1.75 lakh a day ≈ ₹6.4 crore a year** [Estimate]. Prayaana Vaani issues
 the exact stop the conductor speaks, matched against the route.
 
 ## 3. Cost of the problem (expected effects — not measured)
@@ -77,7 +77,7 @@ TGSRTC operational data.
 | **Passenger mobile / QR ticketing apps** | Leave out elderly, rural and non-smartphone riders — and Mahalakshmi riders still need a conductor-issued zero ticket. |
 | **Standard NCMC tap cards** | Speed up payment, but the conductor still selects the destination stage by hand. |
 
-**How Prayana Vaani addresses these (in the prototype):**
+**How Prayaana Vaani addresses these (in the prototype):**
 - One spoken sentence carries type, count and stop, in Telugu, Hindi, English or a mix.
 - **Card tap + speak the stop** (simulated card in the prototype).
 - A **UPI QR built from the server-calculated total** appears automatically for paid tickets;
