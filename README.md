@@ -115,8 +115,10 @@ and turns it into a ticket preview that must be confirmed before anything is iss
 - **Cancel last ticket** within 30 seconds, **today's shift summary** (tickets by type, cash,
   method) — all computed from the saved tickets, not demo numbers.
 - **Backups:** manual keypad, typed input, and a simulated smart-card tap.
-- **Short spoken replies** in the chosen language (falls back to English when the device has no
-  Telugu/Hindi voice).
+- **Short spoken replies always in the chosen language.** If the computer has no Telugu or
+  Kannada voice, the same Telugu/Kannada sentence is read by the Indian (Hindi) voice - the letters
+  are converted to Devanagari, so it still sounds Telugu/Kannada. It never switches to English.
+  For a natural voice, Microsoft Edge ships Telugu and Kannada voices.
 
 ## Technology stack
 
@@ -253,7 +255,7 @@ Not yet tested on Docker Desktop for Windows/macOS.*
 python -m unittest discover -s tests -t .
 ```
 
-298 tests (standard-library `unittest`): the parser in all three languages and scripts, stop
+304 tests (standard-library `unittest`): the parser in all three languages and scripts, stop
 matching, fares and eligibility, Half Ticket words/fares/corrections, the UPI link and QR
 encoder, payment states, duplicate protection (double tap, simultaneous requests, failed save),
 route checks, follow-ups, speech alternatives, commands, the HTTP API, and the multi-state
@@ -374,20 +376,30 @@ The server refuses to save any order that has a blocked line, and requires `serv
 
 ### Routes
 
-| State | City | District | Intercity / airport |
-|---|---|---|---|
-| Telangana (TGSRTC) | **505** Mehdipatnam ↔ Shankarpally (via Nanal Nagar, Langar Houz, Bapu Ghat, Taramati Baradari, Narsingi, Kokapet X Road, Gandipet X Road, Ocean Park, CBIT, Khanapur, Janwada X Road, Mokila); **113M** Uppal X Road ↔ Mehdipatnam (via Habsiguda, Tarnaka, RTC X Roads, Chikkadpally, Narayanguda, Lakdikapul, Masab Tank) | Nalgonda ↔ MGBS (Palle Velugu, Express, e-Express, Deluxe, Super Luxury, Rajadhani) | Pushpak JBS ↔ RGIA Airport; MGBS ↔ Bhadrachalam (Lahari AC / non-AC sleeper, Rajadhani, Super Luxury) |
-| Karnataka (KSRTC / BMTC) | 500D Silk Board ↔ Hebbal | Mysuru ↔ Majestic | Majestic ↔ Hubballi (Airavat) |
-| Andhra Pradesh (APSRTC) | Benz Circle ↔ Gannavaram | Guntur ↔ Vijayawada | Vijayawada ↔ Visakhapatnam (Super Luxury) |
+| State | City | Rural | District | Intercity | Airport |
+|---|---|---|---|---|---|
+| Telangana (TGSRTC) | **505** Mehdipatnam ↔ Shankarpally (via Nanal Nagar, Langar Houz, Bapu Ghat, Taramati Baradari, Narsingi, Kokapet X Road, Gandipet X Road, Ocean Park, CBIT, Khanapur, Janwada X Road, Mokila); **113M** Uppal X Road ↔ Mehdipatnam (via Habsiguda, Tarnaka, RTC X Roads, Chikkadpally, Narayanguda, Lakdikapul, Masab Tank) | Nalgonda ↔ Miryalaguda; Ibrahimpatnam ↔ Hayathnagar (Palle Velugu) | Nalgonda ↔ MGBS (Palle Velugu, Express, e-Express, Deluxe, Super Luxury, Rajadhani) | MGBS ↔ Bhadrachalam (Lahari AC / non-AC sleeper, Rajadhani, Super Luxury) | Pushpak JBS ↔ RGIA Airport; Pushpak Miyapur ↔ RGIA Airport (via Allwyn X Road, JNTU, Kothaguda, Gachibowli) |
+| Karnataka (KSRTC / BMTC) | 500D Silk Board ↔ Hebbal | — | Mysuru ↔ Majestic | Majestic ↔ Hubballi (Airavat) | — |
+| Andhra Pradesh (APSRTC) | Benz Circle ↔ Gannavaram | — | Guntur ↔ Vijayawada | Vijayawada ↔ Visakhapatnam (Super Luxury) | — |
+
+Pushpak sells zone tickets to and from the airport, so its routes list only boarding points that
+have a reported zone fare, and the keypad offers only destinations with a fare.
+
+**Only what this bus can issue is offered.** The keypad hides ticket types the selected bus
+cannot take (no Mahalakshmi on Pushpak, Deluxe or Rajadhani; no Student pass where it is not
+valid; no Full/Half where no fare is published, e.g. BMTC, where only ₹0 Shakti tickets are
+offered). If a voice order contains such a ticket, the line shows **✕ Remove**: one tap drops it
+and the rest of the ticket is re-priced and ready to print.
 
 Every route runs both ways (*End Trip · Start New → Start Return Trip* flips it). Distances are
 approximate. The 505 and 113M stop lists come from the team's field knowledge; no published
 TGSRTC stop list was found for either, so check them against the depot's route card. The keypad's
 **Non-Stop** mode offers only the terminus as a destination.
 
-The top of Home has four equal dropdowns: **State · Category (City / District /
-Intercity) · Service type · Route**, with a colour logo per category. The screen language
-switch is **EN · తె · ಕ** (English, Telugu, Kannada); the voice follows it, and Hindi is in Settings. Telangana's Mahalakshmi ₹0
+The top of Home has four equal dropdowns: **State · Category (City / Rural / District /
+Intercity / Airport) · Service type · Route**, with a colour logo per category. The screen language
+switch is **EN · తె · ಕ** (English, Telugu, Kannada); the voice follows it, and Hindi is in Settings.
+Choosing Karnataka switches a Telugu screen to Kannada (and Telangana / AP back to Telugu). Telangana's Mahalakshmi ₹0
 tiers on these routes are City Ordinary, Metro Express, Express and Palle Velugu; Metro Deluxe,
 Metro Luxury AC, Pushpak, Deluxe, Super Luxury, Rajadhani and Lahari are paid. A ₹0 scheme
 ticket is issued whenever the scheme's coverage is sourced, even on a bus with no sourced fare
@@ -507,7 +519,7 @@ only its label changes per state.
 
 | State | Corridors (sample) | Free scheme for women | Covered | Not covered |
 |---|---|---|---|---|
-| Telangana | 505 · 113M · Nalgonda → MGBS · Pushpak · MGBS → Bhadrachalam | Mahalakshmi | City Ordinary, Metro Express, Express, Palle Velugu (and e-Express, not on these routes) | Metro Deluxe, Metro Luxury AC, Deluxe, Super Luxury |
+| Telangana | 505 · 113M · Nalgonda → Miryalaguda · Ibrahimpatnam → Hayathnagar · Nalgonda → MGBS · MGBS → Bhadrachalam · Pushpak (JBS, Miyapur) | Mahalakshmi | City Ordinary, Metro Express, Express, Palle Velugu (and e-Express, not on these routes) | Metro Deluxe, Metro Luxury AC, Deluxe, Super Luxury |
 | Karnataka | 500D · Mysuru → Majestic · Majestic → Hubballi | Shakti (from 11 Jun 2023) | BMTC Ordinary, KSRTC Express | BMTC Vajra, Rajahamsa, Airavat |
 | Andhra Pradesh | Benz Circle → Gannavaram · Guntur → Vijayawada · Vijayawada → Visakhapatnam | Stree Shakti (from 15 Aug 2025) | City Ordinary, Metro Express, Palle Velugu, Express | Ultra Deluxe, Super Luxury |
 

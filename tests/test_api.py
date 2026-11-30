@@ -62,11 +62,13 @@ class ApiTest(unittest.TestCase):
         self.assertEqual(status, 200)
         ids = [r["id"] for r in body["routes"] if r["state"] == "TG"]   # Telangana routes
         self.assertEqual(ids[:2], ["505", "505-R"])           # every route has a return trip
-        # Telangana: 5 routes; Karnataka and Andhra Pradesh: 3 each (all with return trips).
-        self.assertEqual(ids, ["505", "505-R", "113M", "113M-R", "NLG-MGBS", "NLG-MGBS-R",
-                               "PUSHPAK", "PUSHPAK-R", "MGBS-BDC", "MGBS-BDC-R"])
-        self.assertEqual(len(body["routes"]), 22)
-        for st, n in (("TG", 5), ("KA", 3), ("AP", 3)):
+        # Telangana: 8 routes; Karnataka and Andhra Pradesh: 3 each (all with return trips).
+        self.assertEqual(ids, ["505", "505-R", "113M", "113M-R", "NLG-MLG", "NLG-MLG-R",
+                               "IBP-HYT", "IBP-HYT-R", "NLG-MGBS", "NLG-MGBS-R",
+                               "PUSHPAK", "PUSHPAK-R", "PUSHPAK-MYP", "PUSHPAK-MYP-R",
+                               "MGBS-BDC", "MGBS-BDC-R"])
+        self.assertEqual(len(body["routes"]), 28)
+        for st, n in (("TG", 8), ("KA", 3), ("AP", 3)):
             forward = [r for r in body["routes"] if r["state"] == st and not r["id"].endswith("-R")]
             self.assertEqual(len(forward), n, st)
         r505 = body["routes"][0]

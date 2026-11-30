@@ -105,11 +105,13 @@ const T = {
     service_unknown: "ఏ బస్ రకం?", service_not_here: "{service} ఈ రూట్‌లో నడవదు.",
     logged: "డిపో లాగ్‌లో నమోదు చేశాం.", nfc: "పాస్ తాకారు. స్టాప్ చెప్పండి.",
     tap_stop: "ఆపడానికి మళ్ళీ తాకండి", release_send: "పంపడానికి వదలండి",
+    voice_fallback: "ఈ బ్రౌజర్ తెలుగు వినలేకపోయింది. దయచేసి మళ్ళీ చెప్పండి.",
   },
   hi: {
     ready: "{to}, {amount}. प्रिंट के लिए ओके बोलिए.", free: "मुफ्त", rupees: "{n} रुपये",
     which_stop: "कौन सा स्टॉप?", which_type: "कौन सा टिकट?", which_one: "कौन सा?",
     did_you_mean: "इनमें से कौन सा?", printed: "टिकट सेव हो गया.", discarded: "हटा दिया.",
+    voice_fallback: "यह ब्राउज़र हिंदी नहीं सुन पाया. कृपया दोबारा बोलिए.",
     cancelled: "आखिरी टिकट रद्द हो गया.", cancel_late: "रद्द करने का समय खत्म.",
     nothing_cancel: "रद्द करने को कुछ नहीं.", nothing_print: "प्रिंट करने को कुछ नहीं.",
     not_on_route: "{stop} इस रूट पर नहीं है.", not_ahead: "{stop} आगे नहीं है.",
@@ -130,6 +132,7 @@ const T = {
   },
 };
 T.kn = {
+  voice_fallback: "ಈ ಬ್ರೌಸರ್ ಕನ್ನಡ ಕೇಳಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಹೇಳಿ.",
   ready: "{to}, {amount}. ಮುದ್ರಿಸಲು ಸರಿ ಎನ್ನಿ.", free: "ಉಚಿತ", rupees: "{n} ರೂಪಾಯಿ",
   which_stop: "ಯಾವ ನಿಲ್ದಾಣ?", which_type: "ಯಾವ ಟಿಕೆಟ್?", which_one: "ಯಾವುದು?",
   printed: "ಟಿಕೆಟ್ ಉಳಿಸಲಾಗಿದೆ.", discarded: "ತೆಗೆದುಹಾಕಲಾಗಿದೆ.", cancelled: "ಕೊನೆಯ ಟಿಕೆಟ್ ರದ್ದಾಗಿದೆ.",
@@ -172,6 +175,10 @@ const UI = {
     duty_city: "City", duty_district: "District", duty_intercity: "Intercity ✈",
     category: "Category", service_type: "Service type", route: "Route",
     cat_city: "City", cat_rural: "Rural", cat_district: "District", cat_intercity: "Intercity",
+    cat_airport: "Airport", voice_tip: "No Telugu/Kannada voice on this computer - replies are read with the Indian voice. For a natural voice open the app in Microsoft Edge.",
+    w_not_valid: "{type}: not valid on this bus", w_verify: "{type}: pass not accepted here",
+    w_no_fare: "No fare for this stop - choose another stop", w_no_fare_bus: "No published fare on this bus",
+    w_amount: "{type}: enter the amount", remove: "Remove", only_free: "Only ₹0 {scheme} tickets on this bus",
     opt_free: "{scheme} ₹0", opt_paid: "Paid", opt_nofare: "no fare source",
     end_trip: "End Trip · Start New", trip_return: "Start Return Trip (Reverse Route)",
     trip_same: "Start Same Route (Reset to 0)", trips_title: "Trips this shift",
@@ -188,7 +195,7 @@ const UI = {
     split_mlx: "{scheme} ₹0", no_trips: "No trips yet",
     duty_city_full: "City Services (Greater Hyderabad)", duty_district_full: "District Services",
     duty_intercity_full: "Intercity & Airport (Pushpak / Garuda)",
-    quick_title: "Noisy bus? Quick manual keypad", clear: "Clear", show_ticket: "Show ticket",
+    quick_title: "Keypad", clear: "Clear", show_ticket: "Show ticket",
     no_dest: "Here · no destination (pass / luggage)", p_full: "Adult (Full)", p_half: "Child (Half)",
     p_free: "{scheme} ₹0", p_senior: "Senior", p_student: "Student", not_on_this_bus: "not valid on {service}",
     print_free: "Print ₹0 Ticket", cash_print: "Cash · Print", upi_print: "UPI QR · Print",
@@ -262,6 +269,10 @@ const UI = {
     duty_city: "సిటీ", duty_district: "జిల్లా", duty_intercity: "ఇంటర్‌సిటీ",
     category: "కేటగిరీ", service_type: "సర్వీస్ రకం", route: "రూట్",
     cat_city: "సిటీ", cat_rural: "గ్రామీణ", cat_district: "జిల్లా", cat_intercity: "ఇంటర్‌సిటీ",
+    cat_airport: "ఎయిర్‌పోర్ట్", voice_tip: "ఈ కంప్యూటర్‌లో తెలుగు వాయిస్ లేదు - భారతీయ వాయిస్‌తో తెలుగులోనే చదువుతోంది. సహజ తెలుగు వాయిస్ కోసం Microsoft Edgeలో తెరవండి.",
+    w_not_valid: "{type}: ఈ బస్సులో చెల్లదు", w_verify: "{type}: ఈ బస్సులో పాస్ చెల్లదు",
+    w_no_fare: "ఈ స్టాప్‌కు ఛార్జీ లేదు - వేరే స్టాప్ ఎంచుకోండి", w_no_fare_bus: "ఈ బస్సుకు ప్రచురించిన ఛార్జీ లేదు",
+    w_amount: "{type}: మొత్తం నమోదు చేయండి", remove: "తీసివేయి", only_free: "ఈ బస్సులో {scheme} ₹0 టికెట్లు మాత్రమే",
     opt_free: "{scheme} ₹0", opt_paid: "చెల్లింపు", opt_nofare: "ఛార్జీ సమాచారం లేదు",
     end_trip: "ట్రిప్ ముగించు · కొత్తది", trip_return: "తిరుగు ట్రిప్ ప్రారంభించు (రూట్ రివర్స్)",
     trip_same: "అదే రూట్ ప్రారంభించు (0 నుండి)", trips_title: "ఈ షిఫ్ట్ ట్రిప్పులు",
@@ -278,7 +289,7 @@ const UI = {
     split_mlx: "{scheme} ₹0", no_trips: "ఇంకా ట్రిప్పులు లేవు",
     duty_city_full: "సిటీ సర్వీసులు (గ్రేటర్ హైదరాబాద్)", duty_district_full: "జిల్లా సర్వీసులు",
     duty_intercity_full: "ఇంటర్‌సిటీ & ఎయిర్‌పోర్ట్ (పుష్పక్ / గరుడ)",
-    quick_title: "శబ్దం ఎక్కువా? త్వరిత కీప్యాడ్", clear: "తొలగించు", show_ticket: "టికెట్ చూపించు",
+    quick_title: "కీప్యాడ్", clear: "తొలగించు", show_ticket: "టికెట్ చూపించు",
     no_dest: "ఇక్కడే · గమ్యం లేదు (పాస్ / లగేజీ)", p_full: "పెద్దలు (ఫుల్)", p_half: "పిల్లలు (హాఫ్)",
     p_free: "{scheme} ₹0", p_senior: "సీనియర్", p_student: "విద్యార్థి", not_on_this_bus: "{service}లో చెల్లదు",
     print_free: "₹0 టికెట్ ప్రింట్", cash_print: "నగదు · ప్రింట్", upi_print: "UPI QR · ప్రింట్",
@@ -333,10 +344,46 @@ const UI = {
   },
 };
 UI.kn = {
+  cancel: "ರದ್ದು", issue: "ಟಿಕೆಟ್ ನೀಡಿ", card_mode: "💳 ಪಾಸ್ ತಟ್ಟಲಾಗಿದೆ (ಸಿಮ್ಯುಲೇಟೆಡ್)",
+  depot_title: "ಡಿಪೋ ಲಾಗ್", depot_empty: "ಇಂದು ಯಾವುದೇ ಎಚ್ಚರಿಕೆ ಇಲ್ಲ", voice_lang_title: "ಧ್ವನಿ ಭಾಷೆ",
+  send: "ಕಳುಹಿಸಿ", passengers: "ಪ್ರಯಾಣಿಕರು", full_word: "ಭರ್ತಿ", new_trip: "ಹೊಸ ಟ್ರಿಪ್",
+  trips_title: "ಈ ಶಿಫ್ಟ್‌ನ ಟ್ರಿಪ್‌ಗಳು", trip_open: "ನಡೆಯುತ್ತಿದೆ",
+  trip_started: "ಟ್ರಿಪ್ #{n} ಆರಂಭ: {from} → {to}", end_reached: "ಮಾರ್ಗದ ಕೊನೆ ತಲುಪಿದೆ — ಹಿಂದಿರುಗುವ ಟ್ರಿಪ್ #{n} ಆರಂಭಿಸಬೇಕೆ?",
+  start_return: "ಹಿಂದಿರುಗುವ ಟ್ರಿಪ್ #{n} ಆರಂಭಿಸಿ", w_route: "ಮಾರ್ಗ", w_time: "ಸಮಯ", w_tickets: "ನೀಡಿದ ಟಿಕೆಟ್‌ಗಳು",
+  w_mlx: "{scheme} ₹0 ಟಿಕೆಟ್‌ಗಳು", w_cash: "ನಗದು", w_upi: "UPI", w_card: "NCMC ಕಾರ್ಡ್", w_pending: "ಪಾವತಿ ಬಾಕಿ",
+  w_cancelled: "ರದ್ದು", w_checks: "ಪಾಸ್ ಪರಿಶೀಲನೆ", pass_title: "MeeTicket ಪಾಸ್ ಪರಿಶೀಲನೆ",
+  pass_valid: "✓ ಪಾಸ್ ಮಾನ್ಯ · ಟಿಕೆಟ್ ಬೇಡ", pass_invalid: "✗ ಮಾನ್ಯವಿಲ್ಲ / ಅವಧಿ ಮುಗಿದಿದೆ · ಟಿಕೆಟ್ ನೀಡಿ",
+  pass_ok_prompt: "ಪಾಸ್ ಪರಿಶೀಲನೆ ದಾಖಲು ({id}): ಮಾನ್ಯ - ಟಿಕೆಟ್ ಬೇಡ.", pass_bad_prompt: "ಪಾಸ್ ಪರಿಶೀಲನೆ ದಾಖಲು ({id}): ಮಾನ್ಯವಿಲ್ಲ - ಟಿಕೆಟ್ ನೀಡಿ.",
+  no_trips: "ಇನ್ನೂ ಟ್ರಿಪ್‌ಗಳಿಲ್ಲ", show_ticket: "ಟಿಕೆಟ್ ತೋರಿಸಿ", not_on_this_bus: "{service} ನಲ್ಲಿ ಮಾನ್ಯವಿಲ್ಲ",
+  card_paid: "ಕಾರ್ಡ್ ಪಾವತಿ", scan_to_pay: "ಸ್ಕ್ಯಾನ್ ಮಾಡಿ {amount} ಪಾವತಿಸಿ", amount_label: "ಮೊತ್ತ ₹", set: "ಸರಿ",
+  upi_off: "UPI ಸಿದ್ಧವಿಲ್ಲ - ನಗದು ಅಥವಾ ಕಾರ್ಡ್", paid_cash: "ಪಾವತಿ · ನಗದು ✓", paid_card: "ಪಾವತಿ · ಕಾರ್ಡ್ ✓",
+  split_cash: "ನಗದು", split_upi: "UPI", split_card: "ಕಾರ್ಡ್", split_free: "ಉಚಿತ ಟಿಕೆಟ್‌ಗಳು", pay_split: "ಪಾವತಿ ವಿಭಜನೆ",
+  split_mlx: "{scheme} ₹0", seats_on_ticket: "ಆಸನಗಳು: {list}", seat_lost: "ಈಗಾಗಲೇ ಭರ್ತಿ: {list}",
+  seat_count: "{p} ಪ್ರಯಾಣಿಕರಿಗೆ {n} ಆಯ್ಕೆ", seat_hint: "ಆಸನ ತಟ್ಟಿ, ಅಥವಾ “… ಸೀಟ್ 12 13” ಎನ್ನಿ.",
+  berth_hint: "ಬರ್ತ್ ತಟ್ಟಿ, ಅಥವಾ “… ಬರ್ತ್ L3 U3” ಎನ್ನಿ.", w_subsidy: "ಸರ್ಕಾರಿ ಸಬ್ಸಿಡಿ (₹0 ಟಿಕೆಟ್‌ಗಳು)",
+  s_subsidy: "ಸರ್ಕಾರಿ ಸಬ್ಸಿಡಿ", booked: "{n} ಬುಕ್", stage: "ಹಂತ", stages: "ಹಂತಗಳು",
+  free_tag: "{scheme} ಉಚಿತ", all_pay: "ಎಲ್ಲರೂ ಪಾವತಿಸಬೇಕು", no_fare: "ದರ ಮಾಹಿತಿ ಇಲ್ಲ", one_trip: "1 ಪ್ರಯಾಣಕ್ಕೆ ಮಾತ್ರ ದರ",
+  check_tag: "{scheme}: ಪರಿಶೀಲಿಸಿ", proto_ticket: "{state} · {rtc} ಮಾರ್ಗ · ಪ್ರೋಟೋಟೈಪ್ ಟಿಕೆಟ್", cancelled_word: "ರದ್ದಾಗಿದೆ",
+  r_hearing: "● ಕೇಳಿಸುತ್ತಿದೆ", r_which: "ಯಾವುದು?", r_check: "ಪರಿಶೀಲಿಸಿ", r_ticketed: "✓ ಟಿಕೆಟ್ ನೀಡಲಾಗಿದೆ", r_confirm: "ದೃಢೀಕರಿಸಿ",
+  b_say_ok: "ಮುದ್ರಿಸಲು ಸರಿ ಎನ್ನಿ", b_hearing: "ಕೇಳಿಸುತ್ತಿದೆ", b_which_type: "ಯಾವ ಟಿಕೆಟ್?", b_not_on_route: "ಈ ಮಾರ್ಗದಲ್ಲಿಲ್ಲ",
+  b_behind: "ಬಸ್ಸಿನ ಹಿಂದೆ ಇದೆ", b_passed: "ಈಗಾಗಲೇ ದಾಟಿದೆ", b_here: "ಬಸ್ ಇಲ್ಲೇ ಇದೆ", b_free_invalid: "ಉಚಿತ ಟಿಕೆಟ್ ಮಾನ್ಯವಿಲ್ಲ",
+  b_fare: "ದರವಿಲ್ಲ", b_elig: "ಅರ್ಹತೆ ಪರಿಶೀಲಿಸಿ", b_cancelled: "ರದ್ದಾಗಿದೆ",
+  s_keypad: "ಕೀಪ್ಯಾಡ್", s_cash: "ನಗದು ಸಿಕ್ಕಿದೆ", s_upi: "UPI ಪರಿಶೀಲಿಸಲಾಗಿದೆ", s_pending: "ಪಾವತಿ ಬಾಕಿ", s_cancelled: "ರದ್ದು",
+  s_alerts: "ಡಿಪೋ ಎಚ್ಚರಿಕೆಗಳು", no_tickets: "ಇನ್ನೂ ಟಿಕೆಟ್‌ಗಳಿಲ್ಲ", by_voice_m: "ಧ್ವನಿ", by_keypad_m: "ಕೀಪ್ಯಾಡ್/ಟೈಪ್", by_card_m: "ಕಾರ್ಡ್",
+  k_delay: "ವಿಳಂಬ", k_breakdown: "ಕೆಟ್ಟುಹೋಗಿದೆ", k_condition: "ಬಸ್ ಸ್ಥಿತಿ", k_other: "ಟಿಪ್ಪಣಿ", min: "ನಿ.",
+  no_fare_prompt: "{service}: ಪ್ರಕಟಿತ ದರವಿಲ್ಲ - ₹0 ಯೋಜನೆಯ ಟಿಕೆಟ್ ಮಾತ್ರ.", state_prompt: "{name} · {rtc}. ಮಹಿಳೆಯರಿಗೆ ಉಚಿತ: {scheme}.",
+  terminus_prompt: "{stop} ಕೊನೆಯ ನಿಲ್ದಾಣ. ಹಿಂದಿರುಗಲು ⇄ ಒತ್ತಿ.", keypad_error: "ಕೀಪ್ಯಾಡ್: ಕನಿಷ್ಠ ಒಬ್ಬ ಪ್ರಯಾಣಿಕ ಮತ್ತು ಗಮ್ಯ ಆಯ್ಕೆಮಾಡಿ.",
+  logged_prompt: "ಡಿಪೋ ಲಾಗ್: {what}, {stop} ({id}).", route_prompt: "ಮಾರ್ಗ ಬದಲಾಗಿದೆ: {name}",
+  nfc_wait: "ಪಾಸ್ ಅನ್ನು ಫೋನ್ ಹತ್ತಿರ ಹಿಡಿಯಿರಿ…", nfc_sim: "ಈ ಸಾಧನದಲ್ಲಿ NFC ಇಲ್ಲ - ಪಾಸ್ ತಟ್ಟಿದಂತೆ ತೋರಿಸಲಾಗಿದೆ.",
   current_stop: "ಪ್ರಸ್ತುತ ನಿಲ್ದಾಣ", state: "ರಾಜ್ಯ", category: "ವರ್ಗ", service_type: "ಸೇವೆ ಪ್ರಕಾರ", route: "ಮಾರ್ಗ",
   cat_city: "ನಗರ", cat_rural: "ಗ್ರಾಮೀಣ", cat_district: "ಜಿಲ್ಲೆ", cat_intercity: "ಅಂತರನಗರ",
+  cat_airport: "ವಿಮಾನ ನಿಲ್ದಾಣ", voice_tip: "ಈ ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲಿ ಕನ್ನಡ ಧ್ವನಿ ಇಲ್ಲ - ಭಾರತೀಯ ಧ್ವನಿಯಲ್ಲಿ ಕನ್ನಡದಲ್ಲೇ ಓದುತ್ತಿದೆ. ಸಹಜ ಕನ್ನಡ ಧ್ವನಿಗೆ Microsoft Edge ನಲ್ಲಿ ತೆರೆಯಿರಿ.",
+  w_not_valid: "{type}: ಈ ಬಸ್ಸಿನಲ್ಲಿ ಮಾನ್ಯವಿಲ್ಲ", w_verify: "{type}: ಈ ಬಸ್ಸಿನಲ್ಲಿ ಪಾಸ್ ಮಾನ್ಯವಿಲ್ಲ",
+  w_no_fare: "ಈ ನಿಲ್ದಾಣಕ್ಕೆ ದರವಿಲ್ಲ - ಬೇರೆ ನಿಲ್ದಾಣ ಆಯ್ಕೆಮಾಡಿ", w_no_fare_bus: "ಈ ಬಸ್ಸಿಗೆ ಪ್ರಕಟಿತ ದರವಿಲ್ಲ",
+  w_amount: "{type}: ಮೊತ್ತ ನಮೂದಿಸಿ", remove: "ತೆಗೆದುಹಾಕಿ", only_free: "ಈ ಬಸ್ಸಿನಲ್ಲಿ {scheme} ₹0 ಟಿಕೆಟ್ ಮಾತ್ರ",
+  l_not_valid: "ಮಾನ್ಯವಿಲ್ಲ", l_verify: "ಪಾಸ್ ಮಾನ್ಯವಿಲ್ಲ", l_fare_unverified: "ದರವಿಲ್ಲ", l_amount: "ಮೊತ್ತ ಬೇಕು",
   stop: "ನಿಲ್ದಾಣ", stops: "ನಿಲ್ದಾಣಗಳು", terminus: "ಕೊನೆಯ ನಿಲ್ದಾಣ", end_trip: "ಟ್ರಿಪ್ ಮುಗಿಸಿ · ಹೊಸದು",
-  quick_title: "ಗದ್ದಲವೇ? ತ್ವರಿತ ಕೀಪ್ಯಾಡ್", mode_regular: "ಸಾಮಾನ್ಯ", mode_nonstop: "ನಾನ್-ಸ್ಟಾಪ್",
+  quick_title: "ಕೀಪ್ಯಾಡ್", mode_regular: "ಸಾಮಾನ್ಯ", mode_nonstop: "ನಾನ್-ಸ್ಟಾಪ್",
   generate: "ಟಿಕೆಟ್ ರಚಿಸಿ", clear: "ತೆರವು", p_full: "ವಯಸ್ಕರು (ಫುಲ್)", p_half: "ಮಕ್ಕಳು (ಹಾಫ್)",
   p_student: "ವಿದ್ಯಾರ್ಥಿ", p_senior: "ಹಿರಿಯ ನಾಗರಿಕ", p_free: "{scheme} ₹0",
   no_dest: "ಇಲ್ಲೇ · ಗಮ್ಯವಿಲ್ಲ (ಪಾಸ್ / ಲಗೇಜ್)", more_tickets: "ಇನ್ನಷ್ಟು: ಟಿ-24 · ಅಪ್‌ಗ್ರೇಡ್ · ಲಗೇಜ್ · ಹೆಚ್ಚುವರಿ · ದಂಡ",
@@ -414,26 +461,38 @@ function typeInfo(id) {
   return { ...info, label: sch.name, short: sch.short, te: sch.te || info.te, hi: sch.hi || info.hi };
 }
 
-/** Speak a short reply. Falls back to English when there is no voice for the language. */
+/** Telugu / Kannada letters -> the same sounds in Devanagari (Unicode blocks are parallel). */
+function toDevanagari(text) {
+  return text.replace(/[\u0C00-\u0CFF]/g, (ch) => {
+    const c = ch.charCodeAt(0);
+    return String.fromCharCode(c - (c >= 0x0C80 ? 0x380 : 0x300));
+  }).replace(/\u0946/g, "\u0947").replace(/\u094A/g, "\u094B")     // short e / o: Hindi voices know only the long ones
+    .replace(/\u090E/g, "\u090F").replace(/\u0912/g, "\u0913");
+}
+function findVoice(voices, lang) {
+  const code = LANGS[lang].code.toLowerCase();
+  return voices.find((v) => v.lang.toLowerCase().replace("_", "-") === code) ||
+         voices.find((v) => v.lang.toLowerCase().startsWith(lang));
+}
+/** Speak a short reply in the conductor's language - never switches to English.
+ *  No Telugu / Kannada voice on this computer: the SAME Telugu / Kannada sentence is
+ *  read by a Hindi voice (letters converted to Devanagari, so it sounds Telugu). */
 function speak(key, vars = {}) {
   if (!("speechSynthesis" in window)) return;
   try {
-    const voices = speechSynthesis.getVoices();
-    let lang = state.lang;
-    const code = LANGS[lang].code;
-    let voice = voices.find((v) => v.lang === code) ||
-                voices.find((v) => v.lang.toLowerCase().startsWith(lang));
-    if (!voice && voices.length && lang !== "en") {            // no Telugu/Hindi voice
-      lang = "en";
-      voice = voices.find((v) => v.lang === "en-IN") || voices.find((v) => v.lang.startsWith("en"));
-      if (vars.toStop) vars.to = vars.toStop.name;                // English stop name
+    const voices = speechSynthesis.getVoices(), lang = state.lang;
+    let text = t(key, vars, lang), voice = findVoice(voices, lang), code = LANGS[lang].code;
+    if (!voice && (lang === "te" || lang === "kn")) {
+      const hindi = findVoice(voices, "hi");
+      if (hindi) { voice = hindi; code = hindi.lang; text = toDevanagari(text); }
+      if (!state.voiceTip) { state.voiceTip = true; showBanner(u("voice_tip")); setTimeout(() => { $("banner").hidden = true; }, 9000); }
     }
-    const u = new SpeechSynthesisUtterance(t(key, vars, lang));
-    u.lang = voice ? voice.lang : LANGS[lang].code;
-    if (voice) u.voice = voice;
-    u.rate = 1.05;
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = voice ? voice.lang : code;
+    if (voice) utter.voice = voice;
+    utter.rate = 1.05;
     speechSynthesis.cancel();
-    speechSynthesis.speak(u);
+    speechSynthesis.speak(utter);
   } catch (e) { /* speech output is a nice-to-have */ }
 }
 
@@ -521,7 +580,7 @@ function moveStop(step) {
   if (rc && !rc.printed && rc.order.from_index < state.stopIndex) clearReceipt();
 }
 /* ---------- duty setup: State · Category · Service type · Route (equal dropdowns) ---------- */
-const KINDS = ["city", "rural", "district", "intercity"];
+const KINDS = ["city", "rural", "district", "intercity", "airport"];
 function svcOption(id) {
   const svc = service(id), sc = stateCfg();
   const tag = svc.mahalakshmi === "free" ? u("opt_free", { scheme: schemeName(sc) })
@@ -534,7 +593,7 @@ function renderControls() {
   $("stateSelect").value = state.stateId;
   const kinds = KINDS.filter((k) => mine.some((x) => x.kind === k));
   // Options cannot hold SVG; the trailing \uFE0F asks for the colour emoji.
-  const EMOJI = { city: "🏙\uFE0F", rural: "🌳", district: "🛣\uFE0F", intercity: "✈\uFE0F" };
+  const EMOJI = { city: "🏙\uFE0F", rural: "🌳", district: "🛣\uFE0F", intercity: "🚌", airport: "✈\uFE0F" };
   $("categorySelect").replaceChildren(...kinds.map((k) => el("option", { value: k }, `${EMOJI[k]}  ${u("cat_" + k)}`)));
   $("categorySelect").value = r.kind;
   $("catIcon").querySelector("use").setAttribute("href", "#i-cat-" + r.kind);
@@ -551,9 +610,11 @@ function changeCategory(kind) {
   if (first) changeRoute(first.id);
 }
 
+const STATE_LANG = { TG: "te", AP: "te", KA: "kn" };
 function changeState(id) {
   const sc = stateCfg(id);
   state.stateId = sc.id;
+  if (state.uiLang !== "en" && STATE_LANG[sc.id] && STATE_LANG[sc.id] !== state.uiLang) setUiLang(STATE_LANG[sc.id]);
   renderRouteOptions();
   renderKeypad();                              // scheme name on the keypad row
   const first = state.routes.find((r) => r.id === sc.default_route) || state.routes.find((r) => r.state === sc.id);
@@ -824,7 +885,7 @@ function handleParse(res, heardText, source) {
       const toStop = stopAt(res.order.to_index);
       if (!res.order.printable) {                    // e.g. Mahalakshmi on a Deluxe bus
         const [key, vars] = blockedReason(res.order);
-        setPrompt(heard + " ⚠ " + res.order.warnings.map((w) => w.message).join(". "), "ask");
+        setPrompt(heard + " ⚠ " + warnText(res.order), "ask");
         speak(key, vars);
         break;
       }
@@ -1246,14 +1307,17 @@ function renderReceipt() {
       el("span", { class: "badge" }, String(l.count)),
       el("span", { class: "line-name" }, main, ...(l.type === "mahalakshmi" ? [svcIcon("scheme", "scheme-mark")] : []),
         el("small", {}, sub)),
-      el("span", { class: "line-fare" }, blocked ? "✗" : rupees(l.total), el("small", {}, note)), ...amountBox);
+      blocked && !rc.printed && !manual
+        ? el("button", { type: "button", class: "line-remove", onclick: () => removeLine(l.type) }, "✕ " + u("remove"))
+        : el("span", { class: "line-fare" }, blocked ? "✗" : rupees(l.total), el("small", {}, note)), ...amountBox);
   }));
   $("rTotal").textContent = rupees(o.total);
   const blocked = o.printable === false && !rc.printed;
   $("rWarn").hidden = !blocked;
-  if (blocked) $("rWarnText").textContent = o.warnings.map((w) => w.message).join(". ") + ".";
+  if (blocked) $("rWarnText").textContent = warnText(o);
   $("chargeFullBtn").hidden = !o.can_charge_full;      // only when the full fare is known
-  $("rFareFlag").textContent = [o.fare_basis, o.half_basis].filter(Boolean).join(" ");
+  $("rFareFlag").textContent = "";                    // fare source: tooltip on the total, not a caption
+  $("rTotal").title = [o.fare_basis, o.half_basis].filter(Boolean).join(" ");
   $("rFree").hidden = !(o.printable !== false && o.total === 0 && !rc.cancelled);
   const seatList = rc.printed ? (rc.seats || []) : state.seats.layout ? state.seats.sel : [];
   $("rSeats").hidden = !seatList.length;
@@ -1270,6 +1334,7 @@ function renderReceipt() {
   const free = o.total === 0 && o.printable !== false;
   $("printFreeBtn").hidden = !free;
   ["payCashBtn", "payUpiBtn", "payCardBtn"].forEach((id) => { $(id).hidden = free; $(id).disabled = o.printable === false; });
+  if (!state.upi.available) $("payUpiBtn").hidden = true;
   $("printFreeBtn").disabled = o.printable === false;
   $("discardBtn").disabled = false;             // printing disables the buttons; a new draft enables them
   $("payUpiBtn").disabled = o.printable === false || !state.upi.available;
@@ -1349,7 +1414,7 @@ function applyVoiceSeats(list) {
 let scanKey = null;
 async function renderScan(rc) {
   const box = $("rScan"), o = rc.order;
-  const show = !rc.printed && o.printable !== false && o.total > 0;
+  const show = !rc.printed && o.printable !== false && o.total > 0 && state.upi.available;
   if (!show) { box.hidden = true; scanKey = null; return; }
   box.hidden = false;
   $("rScanBadge").textContent = u("scan_to_pay", { amount: rupees(o.total) });
@@ -1368,6 +1433,27 @@ async function renderScan(rc) {
     drawQr($("rQr"), q.qr);
     $("rScanNote").textContent = u("scan_note", { name: `${q.payee_name} · ${q.vpa}` });
   } catch (e) { $("rScanNote").textContent = e.message; }
+}
+
+/** One short line per problem, in the screen language. */
+function warnText(o) {
+  const name = (type) => { const i = typeInfo(type); return state.uiLang === "te" && i.te ? i.te : i.label; };
+  const msgs = o.warnings.map((w) => {
+    if (w.code === "free_not_valid" || w.code === "ticket_not_valid") return u("w_not_valid", { type: name(w.type) });
+    if (w.code === "eligibility_unverified") return u("w_verify", { type: name(w.type) });
+    if (w.code === "amount_needed") return u("w_amount", { type: name(w.type) });
+    return service(o.service).fare_verified === false ? u("w_no_fare_bus") : u("w_no_fare");
+  });
+  return [...new Set(msgs)].join(" · ");
+}
+/** Remove one blocked line and re-price the rest (nothing left: discard). */
+function removeLine(type) {
+  const rc = state.receipt;
+  if (!rc || rc.printed) return;
+  const tickets = ticketsOf(rc.order);
+  delete tickets[type];
+  if (!Object.keys(tickets).length) { clearReceipt(); return; }
+  priceOrder(rc.order.from_index, rc.order.to_index, tickets, rc.method, rc.transcript, rc.amounts);
 }
 
 /** What to say when an order cannot be printed: [translation key, vars]. */
@@ -1837,11 +1923,25 @@ function renderKeypad() {
       el("output", { "aria-live": "polite" }, String(n)),
       el("button", { type: "button", "aria-label": "+1 " + name, onclick: () => set(n + 1) }, "+"));
   };
+  const sellable = (id) => id === "mahalakshmi" ? svc.mahalakshmi === "free"
+    : id === "student" ? svc.student === "free"
+    : id === "senior" ? false                        // no verified senior concession anywhere
+    : svc.fare_verified !== false;                   // full / half need a published fare
   const ids = ["full", "half", "mahalakshmi", "student", "senior"]
-    .filter((id) => state.types.some((x) => x.id === id) && !hidden.includes(id));
-  $("keypad").replaceChildren(...ids.map(stepper));
-  $("keypadSpecial").replaceChildren(...state.types.filter((t) => t.group === "special").map(pill));
+    .filter((id) => state.types.some((x) => x.id === id) && !hidden.includes(id) && sellable(id));
+  for (const id of Object.keys(state.keypad)) if (["full", "half", "mahalakshmi", "student", "senior"].includes(id) && !ids.includes(id)) delete state.keypad[id];
+  $("keypad").replaceChildren(...ids.map(stepper),
+    ...(svc.fare_verified === false ? [el("p", { class: "keypad-note" }, ids.length ? u("only_free", { scheme: schemeName(sc) }) : u("w_no_fare_bus"))] : []));
+  $("keypadSpecial").replaceChildren(...state.types.filter((t) => t.group === "special"
+    && (!t.valid_on || t.valid_on.includes(state.service))).map(pill));
   renderKeypadDest();
+}
+/** Pair-fare buses (Pushpak, Lahari) only sell the reported stop pairs. */
+function hasFare(from, to) {
+  const pairs = service().pairs;
+  if (!pairs) return true;
+  const a = route().stops[from].id, b = route().stops[to].id;
+  return pairs.some(([x, y]) => x === a && y === b);
 }
 function renderKeypadDest() {
   const sel = $("keypadDest"), prev = sel.value, last = route().stops.length - 1;
@@ -1851,6 +1951,7 @@ function renderKeypadDest() {
   sel.replaceChildren(el("option", { value: String(state.stopIndex) }, u("no_dest")),
     ...route().stops.map((s, i) => i).filter((i) => i > state.stopIndex)
     .filter((i) => state.routeMode !== "nonstop" || i === last)
+    .filter((i) => hasFare(state.stopIndex, i))
     .map((i) => el("option", { value: String(i) }, route().stops[i].name)));
   if (!prev || prev === String(state.stopIndex)) sel.selectedIndex = sel.options.length > 1 ? 1 : 0;
   if ([...sel.options].some((o) => o.value === prev)) sel.value = prev;

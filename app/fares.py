@@ -560,6 +560,18 @@ def service_icon(s):
     return "city" if s["kind"] == "city" else "intercity"
 
 
+def _priced_pairs(s):
+    if s.get("scheme") != "pairs":
+        return None
+    out = []
+    for key in s["pairs"]:
+        a, b = tuple(key) if isinstance(key, frozenset) else key
+        out.append([a, b])
+        if isinstance(key, frozenset):
+            out.append([b, a])
+    return out
+
+
 def public_services():
     """Shape used by GET /api/routes."""
     return [{"id": s["id"], "label": s["label"], "kind": s["kind"], "state": s["state"],
@@ -568,6 +580,10 @@ def public_services():
              "reservation": s["id"] in RESERVATION_SERVICES, "duty": duty_mode(s["id"]),
              "seat_layout": SEAT_LAYOUTS.get(s["id"]),
              "mahalakshmi": eligibility("mahalakshmi", s["id"]),
+             "student": eligibility("student", s["id"]),
+             # Pair-only fares: the (from, to) stop pairs that have a fare, so the
+             # screen offers only destinations that can be ticketed.
+             "pairs": _priced_pairs(s),
              "half": (None if s["fare_source"] is None or child_rule(s["id"]) is None
                       else child_rule(s["id"])["source"])}
             for s in SERVICES]

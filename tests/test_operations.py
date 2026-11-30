@@ -33,7 +33,10 @@ class VoiceRouteSwitch(unittest.TestCase):
     def test_by_terminus(self):
         self.assertEqual(parse("route MGBS")["route_id"], "NLG-MGBS")
         self.assertEqual(parse("route Shankarpally")["route_id"], "505")
-        self.assertEqual(parse("route Nalgonda")["route_id"], "NLG-MGBS-R")   # only the return ends there
+        self.assertEqual(parse("route Miryalaguda")["route_id"], "NLG-MLG")
+        # Two routes end at Nalgonda (from MGBS and from Miryalaguda): the conductor picks one.
+        ids = {o["id"] for o in parse("route Nalgonda", route="505")["options"]}
+        self.assertEqual(ids, {"NLG-MGBS-R", "NLG-MLG-R"})
 
     def test_stays_on_current_direction(self):
         self.assertEqual(parse("route 505", route="505-R", current=0)["route_id"], "505-R")
@@ -87,7 +90,7 @@ class DepotLog(unittest.TestCase):
 
 class RouteKinds(unittest.TestCase):
     def test_kinds(self):
-        self.assertEqual({r["kind"] for r in data.ROUTES}, {"city", "district", "intercity"})
+        self.assertEqual({r["kind"] for r in data.ROUTES}, {"city", "rural", "district", "intercity", "airport"})
         self.assertEqual(data.ROUTES_BY_ID["PUSHPAK"]["services"], ["pushpak_ac"])
 
     def test_pushpak_fares_are_directional_and_pair_only(self):

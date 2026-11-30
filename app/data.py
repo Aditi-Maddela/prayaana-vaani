@@ -300,11 +300,12 @@ STOPS = {
 CITY = ["city_ordinary", "metro_express", "metro_deluxe", "e_express"]
 
 # "kind" = the service category a conductor picks first:
-# city | rural | district | intercity. Exactly 3 routes per state.
+# city | rural | district | intercity | airport.
 
 BASE_ROUTES = [
-    # ===================== Telangana (TGSRTC) - 5 routes =====================
-    # City: 505 and 113M · District: Nalgonda · Intercity: Pushpak airport, Bhadrachalam sleeper
+    # ===================== Telangana (TGSRTC) - 8 routes =====================
+    # City: 505, 113M · Rural: Nalgonda-Miryalaguda, Ibrahimpatnam-Hayathnagar · District: Nalgonda
+    # Intercity: Bhadrachalam sleeper · Airport: Pushpak (JBS, Miyapur)
     {"id": "505", "kind": "city", "name": "505 · Mehdipatnam → Shankarpally",
      "note": "Stop list as given by the project team (field knowledge) - not found in a "
              "published TGSRTC list; km approximate",
@@ -320,6 +321,15 @@ BASE_ROUTES = [
         ("uppal_x_road", 0), ("habsiguda", 3.5), ("tarnaka", 6), ("rtc_x_roads", 10),
         ("chikkadpally", 11), ("narayanguda", 12.5), ("lakdikapul", 15), ("masab_tank", 17),
         ("mehdipatnam", 19.5)]},
+    {"id": "NLG-MLG", "kind": "rural", "name": "Nalgonda → Miryalaguda",
+     "note": "Palle Velugu village service; km approximate - verify with the depot",
+     "services": ["palle_velugu"], "stops": [
+        ("nalgonda", 0), ("madugulapally", 20), ("vemulapally", 32), ("miryalaguda", 42)]},
+    {"id": "IBP-HYT", "kind": "rural", "name": "Ibrahimpatnam → Hayathnagar",
+     "note": "Palle Velugu village service; stop order from public maps, km approximate",
+     "services": ["palle_velugu"], "stops": [
+        ("ibrahimpatnam", 0), ("sheriguda", 5), ("turkayamjal", 11), ("injapur", 15),
+        ("hayathnagar", 21)]},
     {"id": "NLG-MGBS", "kind": "district", "name": "Nalgonda → MGBS",
      "note": "NH-65 via Narketpally and Choutuppal; km approximate",
      "services": ["express", "palle_velugu", "e_express", "deluxe", "super_luxury", "rajadhani"],
@@ -327,11 +337,17 @@ BASE_ROUTES = [
         ("nalgonda", 0), ("narketpally", 21), ("chityal", 33), ("choutuppal", 46),
         ("abdullapurmet", 69), ("hayathnagar", 76), ("lb_nagar", 86), ("dilsukhnagar", 89),
         ("mgbs", 96)]},
-    {"id": "PUSHPAK", "kind": "intercity", "name": "Pushpak · JBS → RGIA Airport",
-     "note": "Pushpak airport service via Paryatak Bhavan, NMDC, Mehdipatnam, Aramghar; km approximate",
+    {"id": "PUSHPAK", "kind": "airport", "name": "Pushpak · JBS → RGIA Airport",
+     "note": "Pushpak sells zone tickets to / from the airport. Only boarding points with a "
+             "reported zone fare are listed; km approximate",
      "services": ["pushpak_ac"], "stops": [
-        ("jbs", 0), ("secunderabad", 2), ("paryatak_bhavan", 6), ("nmdc", 12),
-        ("mehdipatnam", 14), ("aramghar", 24), ("shamshabad", 33), ("rgia", 40)]},
+        ("jbs", 0), ("shamshabad", 33), ("rgia", 40)]},
+    {"id": "PUSHPAK-MYP", "kind": "airport", "name": "Pushpak · Miyapur → RGIA Airport",
+     "note": "Pushpak zone boarding points on the Miyapur - Gachibowli side (reported zone "
+             "fares); km approximate",
+     "services": ["pushpak_ac"], "stops": [
+        ("miyapur", 0), ("allwyn_x_road", 2.5), ("jntu", 7), ("kothaguda", 13),
+        ("gachibowli", 16), ("rgia", 46)]},
     {"id": "MGBS-BDC", "kind": "intercity", "name": "MGBS → Bhadrachalam (sleeper)",
      "note": "Overnight corridor via Suryapet, Khammam, Kothagudem; Lahari sleepers run here. "
              "km approximate",

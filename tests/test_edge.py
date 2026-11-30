@@ -78,12 +78,16 @@ class HalfTicketEveryInput(CityHalfAssumption, unittest.TestCase):
 
 
 class NineRoutes(unittest.TestCase):
-    """Exactly 3 routes per state, each with its return trip."""
+    """Telangana 8 routes (city, rural, district, intercity, airport); KA and AP 3 each.
+    Every route has its return trip."""
     EXPECTED = {
         "TG": [("505", "city", "Mehdipatnam", "Shankarpally"),
                ("113M", "city", "Uppal X Road", "Mehdipatnam"),
+               ("NLG-MLG", "rural", "Nalgonda", "Miryalaguda"),
+               ("IBP-HYT", "rural", "Ibrahimpatnam", "Hayathnagar"),
                ("NLG-MGBS", "district", "Nalgonda", "MGBS"),
-               ("PUSHPAK", "intercity", "JBS", "RGIA Airport"),
+               ("PUSHPAK", "airport", "JBS", "RGIA Airport"),
+               ("PUSHPAK-MYP", "airport", "Miyapur", "RGIA Airport"),
                ("MGBS-BDC", "intercity", "MGBS", "Bhadrachalam")],
         "KA": [("500D", "city", "Silk Board", "Hebbal"),
                ("MYS-BLR", "district", "Mysuru", "Majestic"),
@@ -94,7 +98,7 @@ class NineRoutes(unittest.TestCase):
     }
 
     def test_structure(self):
-        self.assertEqual(len(data.ROUTES), 22)
+        self.assertEqual(len(data.ROUTES), 28)
         for st, routes in self.EXPECTED.items():
             mine = [r for r in data.ROUTES if r["state"] == st and not r["id"].endswith("-R")]
             self.assertEqual(len(mine), len(routes), st)
