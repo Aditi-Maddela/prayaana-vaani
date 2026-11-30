@@ -20,6 +20,7 @@ Who qualifies (state residence, ID card) is checked by the conductor, as today.
 STATES = {
     "TG": {
         "id": "TG", "name": "Telangana", "rtc": "TGSRTC", "default_route": "R39",
+        "color": "#F5C518",       # badge colour on screen (our own badges, not RTC logos)
         "scheme": {
             "name": "Mahalakshmi", "short": "MLX", "te": "మహాలక్ష్మి", "hi": "महालक्ष्मी",
             "since": "2023-12-09", "source": "M2023",
@@ -30,6 +31,7 @@ STATES = {
     },
     "KA": {
         "id": "KA", "name": "Karnataka", "rtc": "KSRTC · BMTC", "default_route": "BLR-MYS",
+        "color": "#E0473B",
         "scheme": {
             "name": "Shakti", "short": "SKT", "te": "శక్తి", "hi": "शक्ति",
             "since": "2023-06-11", "source": "S2023",
@@ -41,6 +43,7 @@ STATES = {
     },
     "AP": {
         "id": "AP", "name": "Andhra Pradesh", "rtc": "APSRTC", "default_route": "VJA-GNT",
+        "color": "#2F7DD1",
         "scheme": {
             "name": "Stree Shakti", "short": "SSK", "te": "స్త్రీ శక్తి", "hi": "स्त्री शक्ति",
             "since": "2025-08-15", "source": "A2025",
@@ -61,7 +64,7 @@ def public_states():
     out = []
     for s in STATES.values():
         sch = s["scheme"]
-        out.append({"id": s["id"], "name": s["name"], "rtc": s["rtc"],
+        out.append({"id": s["id"], "name": s["name"], "rtc": s["rtc"], "color": s["color"],
                     "default_route": s["default_route"],
                     "scheme": {"name": sch["name"], "short": sch["short"], "te": sch["te"],
                                "hi": sch["hi"], "since": sch["since"], "source": sch["source"],

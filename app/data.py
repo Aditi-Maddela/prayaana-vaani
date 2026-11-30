@@ -125,6 +125,14 @@ STOPS = {
     "narketpally": ("Narketpally", "నార్కట్‌పల్లి", "नार्कटपल्ली", ["narketpalli", "narkatpally"]),
     "nalgonda": ("Nalgonda", "నల్గొండ", "नलगोंडा", ["nalgonda bus station", "nalagonda"]),
 
+    # --- District: Nalgonda -> Miryalaguda (Narketpally-Addanki highway) -----
+    "madugulapally": ("Madugulapally", "మాడుగులపల్లి", "माडुगुलापल्ली",
+                      ["madgulapally", "madgulapalli", "madugulapalli", "madugulapalle",
+                       "madugulapally toll plaza"]),
+    "vemulapally": ("Vemulapally", "వేములపల్లి", "वेमुलापल्ली", ["vemulapalli", "vemulapalle"]),
+    "miryalaguda": ("Miryalaguda", "మిర్యాలగూడ", "मिर्यालगुडा",
+                    ["miryalguda", "miryalagudem", "miryalaguda bus station", "mlg"]),
+
     # --- District: MGBS -> Mahbubnagar (NH-44 south) ------------------------
     "aramghar": ("Aramghar", "ఆరాంఘర్", "आरामघर", ["aramghar x road"]),
     "shamshabad": ("Shamshabad", "శంషాబాద్", "शमशाबाद", ["shamshabad x road"]),
@@ -259,6 +267,22 @@ BASE_ROUTES = [
         ("mgbs", 0), ("lb_nagar", 10), ("choutuppal", 50), ("narketpally", 75),
         ("suryapet", 135), ("khammam", 195), ("kothagudem", 280), ("palvancha", 290),
         ("bhadrachalam", 315)]},
+
+    # Hometown corridors on the Narketpally-Addanki highway (NH-565 section):
+    # Nalgonda -> Madugulapally (toll plaza) -> Vemulapally -> Miryalaguda.
+    # Nalgonda-Miryalaguda is about 40-44 km by road; per-stop km approximate.
+    {"id": "MGBS-MLG", "kind": "district", "name": "MGBS → Miryalaguda (via Nalgonda)",
+     "services": ["palle_velugu", "express", "deluxe", "super_luxury"],
+     "stops": [
+        ("mgbs", 0), ("dilsukhnagar", 7), ("lb_nagar", 10), ("hayathnagar", 20),
+        ("abdullapurmet", 27), ("choutuppal", 50), ("chityal", 63), ("narketpally", 75),
+        ("nalgonda", 96), ("madugulapally", 116), ("vemulapally", 128),
+        ("miryalaguda", 138)]},
+    {"id": "NLG-MLG", "kind": "district", "name": "Nalgonda → Miryalaguda",
+     "note": "Return trip Miryalaguda → Nalgonda is NLG-MLG-R",
+     "services": ["palle_velugu", "express"],
+     "stops": [
+        ("nalgonda", 0), ("madugulapally", 20), ("vemulapally", 32), ("miryalaguda", 42)]},
 
     # --- Karnataka sample corridors (stop order from public maps; km approximate)
     {"id": "BLR-MYS", "kind": "district", "state": "KA", "name": "Majestic → Mysuru (KSRTC)",

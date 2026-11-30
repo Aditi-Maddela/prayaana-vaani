@@ -57,6 +57,7 @@ const T = {
     cancelled: "Last ticket cancelled.", cancel_late: "Too late to cancel.",
     nothing_cancel: "Nothing to cancel.", nothing_print: "Nothing to print.",
     not_on_route: "{stop} is not on this route.", not_ahead: "{stop} is not ahead of the bus.",
+    same_stop: "The bus is at {stop} now - the destination must be a later stop.",
     boarding_passed: "The bus has already left {stop}.", not_understood: "Sorry, please say again.",
     no_speech: "I didn't hear anything.", summary: "{n} tickets today, {cash} rupees cash.",
     card: "Card OK. Say the stop.", hold: "Hold or tap to speak", sub: "Space bar works too",
@@ -73,6 +74,7 @@ const T = {
     cancelled: "చివరి టికెట్ రద్దు అయింది.", cancel_late: "రద్దు సమయం అయిపోయింది.",
     nothing_cancel: "రద్దు చేయడానికి ఏమీ లేదు.", nothing_print: "ప్రింట్ చేయడానికి ఏమీ లేదు.",
     not_on_route: "{stop} ఈ రూట్‌లో లేదు.", not_ahead: "{stop} ముందు లేదు.",
+    same_stop: "బస్ ఇప్పుడు {stop} లోనే ఉంది. తర్వాతి స్టాప్ చెప్పండి.",
     boarding_passed: "బస్సు {stop} దాటిపోయింది.", not_understood: "క్షమించండి, మళ్ళీ చెప్పండి.",
     no_speech: "ఏమీ వినిపించలేదు.", summary: "ఈరోజు {n} టికెట్లు, {cash} రూపాయలు.",
     card: "కార్డ్ సరే. స్టాప్ చెప్పండి.", hold: "నొక్కి మాట్లాడండి", sub: "Hold or tap to speak · Space",
@@ -89,6 +91,7 @@ const T = {
     cancelled: "आखिरी टिकट रद्द हो गया.", cancel_late: "रद्द करने का समय खत्म.",
     nothing_cancel: "रद्द करने को कुछ नहीं.", nothing_print: "प्रिंट करने को कुछ नहीं.",
     not_on_route: "{stop} इस रूट पर नहीं है.", not_ahead: "{stop} आगे नहीं है.",
+    same_stop: "बस अभी {stop} पर ही है. आगे का स्टॉप बोलिए.",
     boarding_passed: "बस {stop} से निकल चुकी है.", not_understood: "माफ़ कीजिए, फिर से बोलिए.",
     no_speech: "कुछ सुनाई नहीं दिया.", summary: "आज {n} टिकट, {cash} रुपये.",
     card: "कार्ड ठीक है. स्टॉप बोलिए.", hold: "दबाकर बोलिए", sub: "Hold or tap to speak · Space",
@@ -183,6 +186,35 @@ function setChoices(list) {             // list of {label, onPick}
 function showBanner(html) { const b = $("banner"); b.innerHTML = html; b.hidden = false; }
 function debug(obj) { $("debug").textContent = JSON.stringify(obj, null, 2); }
 
+/* ====================== 3b. OUR OWN BADGES (inline SVG, no external images) ====================== */
+const CATEGORY_NAME = { city: "City bus", intercity: "Intercity bus", ac: "AC bus", electric: "Electric bus",
+  sleeper: "Sleeper bus", premium: "Premium bus" };
+/** Bus-category icon from the sprite in index.html. */
+function svcIcon(name, cls = "svc-icon") {
+  const n = document.createElementNS(SVGNS, "svg");
+  n.setAttribute("class", cls); n.setAttribute("aria-hidden", "true");
+  const u = document.createElementNS(SVGNS, "use");
+  u.setAttribute("href", "#i-" + (CATEGORY_NAME[name] || name === "scheme" ? name : "intercity"));
+  n.append(u);
+  return n;
+}
+/** State shield: our own badge in the state's colour with its code (TG, KA, AP). */
+function stateBadge(sc) {
+  const n = document.createElementNS(SVGNS, "svg");
+  n.setAttribute("class", "state-shield" + (sc.color === "#F5C518" ? " light" : ""));
+  n.setAttribute("viewBox", "0 0 30 34");
+  n.setAttribute("role", "img");
+  n.setAttribute("aria-label", `${sc.name} (${sc.rtc})`);
+  const path = document.createElementNS(SVGNS, "path");
+  path.setAttribute("d", "M15 1.5 27.5 6v10.5c0 7.6-5.4 13.2-12.5 16-7.1-2.8-12.5-8.4-12.5-16V6z");
+  path.setAttribute("fill", sc.color || "#888");
+  const text = document.createElementNS(SVGNS, "text");
+  text.setAttribute("x", "15"); text.setAttribute("y", "20.5"); text.setAttribute("text-anchor", "middle");
+  text.textContent = sc.id;
+  n.append(path, text);
+  return n;
+}
+
 /* ====================== 4. ROUTE & STOP CARD ====================== */
 function service(id = state.service) { return state.services.find((s) => s.id === id) || { id, label: id }; }
 
@@ -190,12 +222,15 @@ function renderRoute() {
   const r = route();
   const lastI = r.stops.length - 1;
   state.stopIndex = Math.max(0, Math.min(state.stopIndex, lastI));   // can reach the terminus
-  if (!r.services.includes(state.service)) state.service = r.services[0];  // only buses that run here
+  if (!r.services.includes(state.service))      // only buses that run here; prefer one with a sourced fare
+    state.service = r.services.find((id) => service(id).fare_verified) || r.services[0];
   const stop = stopAt(state.stopIndex);
   if (r.state && r.state !== state.stateId) { state.stateId = r.state; renderRouteOptions(); }
   const sc = stateCfg();
   $("stateSelect").value = sc.id;
-  $("schemePill").textContent = `${sc.scheme.name} · free for women`;
+  $("schemeText").textContent = `${sc.scheme.name} · free for women`;
+  $("stateBadge").replaceChildren(stateBadge(sc));
+  $("hdrState").replaceChildren(stateBadge(sc), sc.rtc);
   $("cardScheme").textContent = sc.scheme.name;
   $("routeSelect").value = r.id;
   $("stopName").textContent = stop.name;
@@ -208,12 +243,13 @@ function renderRoute() {
   $("serviceChips").replaceChildren(...r.services.map((id) => {
     const svc = service(id);
     return el("button", { type: "button", role: "radio", "aria-checked": String(id === state.service),
-      title: svc.fare_verified ? "" : "No sourced fare: tickets cannot be issued on this category",
+      class: svc.fare_verified ? "" : "no-fare",
+      title: (CATEGORY_NAME[svc.icon] || "") + (svc.fare_verified ? "" : " · no published fare found, so tickets cannot be issued on this category"),
       onclick: () => changeService(id) },
-      svc.label,
-      el("span", { class: "free-tag" }, !svc.fare_verified ? (svc.mahalakshmi === "free" ? `${sc.scheme.name} · fare unverified` : "Fare unverified")
-        : svc.fare_partial ? (svc.mahalakshmi === "free" ? `${sc.scheme.name} · 1 fare reported` : "1 fare reported")
-        : svc.mahalakshmi === "free" ? `${sc.scheme.name} free` : svc.mahalakshmi === "pays" ? "All pay" : `${sc.scheme.short} unverified`));
+      svcIcon(svc.icon), svc.label,
+      el("span", { class: "free-tag" }, !svc.fare_verified ? "No fare source"
+        : svc.fare_partial ? (svc.mahalakshmi === "free" ? `${sc.scheme.name} free · 1 trip priced` : "1 trip priced")
+        : svc.mahalakshmi === "free" ? `${sc.scheme.name} free` : svc.mahalakshmi === "pays" ? "All pay" : `${sc.scheme.name}: check`));
   }));
   renderKeypadDest();
   renderRadar();
@@ -241,6 +277,7 @@ function changeState(id) {
   const sc = stateCfg(id);
   state.stateId = sc.id;
   renderRouteOptions();
+  renderKeypad();                              // scheme name on the keypad row
   const first = state.routes.find((r) => r.id === sc.default_route) || state.routes.find((r) => r.state === sc.id);
   if (first) changeRoute(first.id);
   setPrompt(`${sc.name} · ${sc.rtc}. Free scheme for women: ${sc.scheme.name}.`);
@@ -258,6 +295,9 @@ function reverseRoute() {
 }
 function changeService(service) {
   state.service = service; renderRoute();
+  const svc = state.services.find((s) => s.id === service);
+  if (svc && !svc.fare_verified)
+    setPrompt(`${svc.label}: no published fare was found, so tickets cannot be issued on it yet. Pick another bus category.`, "ask");
   const rc = state.receipt;
   if (rc && !rc.printed) priceOrder(rc.order.from_index, rc.order.to_index, ticketsOf(rc.order), rc.method, rc.transcript);
 }
@@ -513,9 +553,10 @@ function handleParse(res, heardText, source) {
       clearPending();
       // Keep the passengers, so the conductor only repeats the STOP.
       if (res.tickets && Object.keys(res.tickets).length) state.pending.tickets = res.tickets;
-      const key = { not_on_route: "not_on_route", not_ahead: "not_ahead", boarding_passed: "boarding_passed" }[res.reason];
+      const key = res.same_stop ? "same_stop"       // destination = where the bus is now
+        : { not_on_route: "not_on_route", not_ahead: "not_ahead", boarding_passed: "boarding_passed" }[res.reason];
       let msg = key ? t(key, { stop: res.stop }) : (res.reason === "unknown_route" ? "Unknown route." : (res.detail || t("not_understood")));
-      if (key && state.pending.tickets) msg += " " + t("say_stop");
+      if (key && key !== "same_stop" && state.pending.tickets) msg += " " + t("say_stop");
       setPrompt(heard + " ✗ " + msg, "error");
       if (key) speak(key, { stop: res.stop });
       break;
@@ -632,7 +673,7 @@ function radarFromParse(res) {
     state.radarHint = { kind: "options", indexes: res.options.map((o) => stops.findIndex((s) => s.id === o.id)).filter((i) => i >= 0) };
   } else if (res.status === "invalid" && res.stop) {
     const i = find(res.stop);
-    state.radarHint = { kind: "invalid", index: i >= 0 ? i : null, name: res.stop, reason: res.reason };
+    state.radarHint = { kind: "invalid", index: i >= 0 ? i : null, name: res.stop, reason: res.same_stop ? "same_stop" : res.reason };
   } else if (res.status === "need_type" && res.stop && res.stop.index !== null) {
     state.radarHint = { kind: "pending", index: res.stop.index };
   } else if (res.status !== "ok") {
@@ -658,7 +699,8 @@ function renderRadar() {
     badge = { title: stops[target].name, fare: "?", tag: "which ticket type?" };
   } else if (hint && hint.kind === "invalid") {
     target = hint.index; kind = "warn";
-    const why = { not_on_route: "not on this route", not_ahead: "behind the bus", boarding_passed: "already passed" }[hint.reason] || "check";
+    const why = { not_on_route: "not on this route", not_ahead: "behind the bus", boarding_passed: "already passed",
+      same_stop: "bus is here" }[hint.reason] || "check";
     badge = { title: hint.name, fare: "", tag: why, warn: true, center: target === null };
   } else if (rc) {
     const o = rc.order;
@@ -818,6 +860,9 @@ function renderReceipt() {
   const sc = stateCfg(o.state || state.stateId);
   $("rOrg").textContent = `${sc.name} · ${sc.rtc} route · prototype ticket`;
   $("rStamp").hidden = !rc.printed || rc.cancelled;
+  const rsvc = service(o.service);
+  $("rBadges").replaceChildren(stateBadge(sc), Object.assign(svcIcon(rsvc.icon), {}));
+  $("rBadges").title = `${sc.name} · ${CATEGORY_NAME[rsvc.icon] || ""}`;
   $("rFrom").textContent = o.from;
   $("rTo").textContent = o.to;
   $("rToLocal").textContent = toStop ? (state.lang === "en" ? toStop.te : localName(toStop)) : "";
@@ -830,7 +875,8 @@ function renderReceipt() {
                    fare_unverified: "fare unverified" }[l.status] || `${rupees(l.fare_each)} each`;
     return el("li", { class: blocked ? "ineligible" : "" },
       el("span", { class: "badge" }, String(l.count)),
-      el("span", { class: "line-name" }, info.label, el("small", {}, state.lang === "en" ? "" : (info[state.lang] || ""))),
+      el("span", { class: "line-name" }, info.label, ...(l.type === "mahalakshmi" ? [svcIcon("scheme", "scheme-mark")] : []),
+        el("small", {}, state.lang === "en" ? "" : (info[state.lang] || ""))),
       el("span", { class: "line-fare" }, blocked ? "✗" : rupees(l.total), el("small", {}, note)));
   }));
   $("rTotal").textContent = rupees(o.total);
@@ -923,6 +969,7 @@ async function printReceipt() {
 const PAY_LABEL = {
   PENDING: "Awaiting payment", UPI_UNAVAILABLE: "UPI unavailable · cash only",
   PAID_CASH: "Paid · cash", PAID_UPI: "Paid · UPI (verified manually)", NOT_REQUIRED: "No payment needed",
+  LEGACY_UNTRACKED: "Older ticket · payment not tracked",
 };
 function paymentOpen() {
   return !!(state.pay && ["PENDING", "UPI_UNAVAILABLE"].includes(state.pay.payment.state));
@@ -1042,7 +1089,7 @@ async function loadRecent() {
       el("div", { class: "r-top" }, el("b", { class: "mono" }, r.batch_id), el("span", { class: "mono" }, rupees(r.total))),
       el("span", {}, `${r.from_stop} → ${r.to_stop}`),
       el("span", { class: "muted" }, r.items.map((i) => `${i.count}× ${i.label}`).join(", ") +
-        ` · ${r.method} · ${r.created_at.slice(11, 16)}${r.status === "cancelled" ? " · cancelled"
+        ` · ${{ voice: "by voice", manual: "keypad/typed", card: "card tap" }[r.method] || r.method} · ${r.created_at.slice(11, 16)}${r.status === "cancelled" ? " · cancelled"
           : " · " + (PAY_LABEL[r.payment_state] || r.payment_state)}`))));
   } catch (e) { /* drawer list is optional */ }
 }
@@ -1114,9 +1161,10 @@ function renderKeypad() {
       state.keypad[ty.id] = Math.max(0, Math.min(60, (state.keypad[ty.id] || 0) + d));
       out.textContent = state.keypad[ty.id];
     };
-    return el("div", { class: "kp-row" }, el("span", {}, ty.label),
-      el("button", { type: "button", "aria-label": "One less " + ty.label, onclick: change(-1) }, "−"), out,
-      el("button", { type: "button", "aria-label": "One more " + ty.label, onclick: change(1) }, "+"));
+    const label = typeInfo(ty.id).label;
+    return el("div", { class: "kp-row" }, el("span", {}, label),
+      el("button", { type: "button", "aria-label": "One less " + label, onclick: change(-1) }, "−"), out,
+      el("button", { type: "button", "aria-label": "One more " + label, onclick: change(1) }, "+"));
   }));
 }
 function renderKeypadDest() {

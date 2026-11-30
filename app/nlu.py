@@ -279,7 +279,11 @@ def find_stops(items, on_route=frozenset()):
     candidates.sort(key=lambda c: (-c["rank"], -(c["end"] - c["start"]), c["start"]))
     chosen = []
     for c in candidates:
-        if any(_overlap(c, x) for x in chosen) or any(c["stop"] == x["stop"] for x in chosen):
+        if any(_overlap(c, x) for x in chosen):
+            continue
+        same = [x for x in chosen if c["stop"] == x["stop"]]
+        if same:                     # the same stop said twice: "from Koti to Koti"
+            same[0]["repeated_at"] = c["start"]
             continue
         c["rivals"] = sorted({d["stop"] for d in candidates
                               if d["stop"] != c["stop"] and _overlap(c, d)
@@ -414,6 +418,14 @@ def parse_text(text, route_id=data.DEFAULT_ROUTE, current_index=0, pending_ticke
             from_match, to_match = first, second   # "Koti to Sun City"
     elif len(matches) == 1:
         to_match = matches[0]
+        if "repeated_at" in to_match and (
+                _has_from_marker(stop_items, to_match)
+                or _has_from_marker(stop_items, dict(to_match, start=to_match["repeated_at"],
+                                                     end=to_match["repeated_at"] + 1))):
+            # Boarding stop = destination ("from Koti to Koti"): never a ticket.
+            out = invalid("not_ahead", to_match["stop"])
+            out["same_stop"] = True
+            return out
 
     # Resolve sound-alike stops ("Uppal" -> Depot or X Road?).
     from_index = current_index
@@ -439,7 +451,9 @@ def parse_text(text, route_id=data.DEFAULT_ROUTE, current_index=0, pending_ticke
         to_index = pending_stop                      # answer to "Which ticket type?"
 
     if to_index is not None and to_index <= from_index:
-        return invalid("not_ahead", stops[to_index])
+        out = invalid("not_ahead", stops[to_index])
+        out["same_stop"] = to_index == from_index    # destination = boarding stop
+        return out
 
     # Fill in missing tickets from the follow-up state or the default type.
     if not tickets:

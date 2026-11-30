@@ -13,8 +13,10 @@ services:
       # Optional UPI QR for paid tickets. Empty = "UPI unavailable", cash only.
       UPI_VPA: ${UPI_VPA:-}
       UPI_PAYEE_NAME: ${UPI_PAYEE_NAME:-}
-      # 1 = allow the PROTOTYPE half-fare assumption on city buses (off by default)
-      HALF_FARE_CITY_ASSUMPTION: ${HALF_FARE_CITY_ASSUMPTION:-0}
+      # City Half Tickets: no published TGSRTC child-fare rule for city buses was
+      # found, so the demo uses a clearly labelled PROTOTYPE rule (50%, rounded up
+      # to Rs 5). Set to 0 to block city Half Tickets instead.
+      HALF_FARE_CITY_ASSUMPTION: ${HALF_FARE_CITY_ASSUMPTION:-1}
     volumes:
       - pv-data:/data          # SQLite database lives here (DB_PATH=/data/prayana_vaani.db)
     restart: unless-stopped

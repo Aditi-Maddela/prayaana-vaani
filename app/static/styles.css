@@ -395,7 +395,25 @@ body.recording .orb-wrap { animation: breathe 1.6s ease-in-out infinite; }
 .ticket-org { display: grid; min-width: 0; }
 .ticket-org strong { font-size: 15px; }
 .ticket-org span { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.stamp { margin-left: auto; flex: none; padding: 5px 10px; border: 2.5px solid var(--green); border-radius: 8px; color: var(--green);
+.stamp { margin-left: 6px; flex: none; padding: 5px 10px; border: 2.5px solid var(--green); border-radius: 8px; color: var(--green);
   font-weight: 800; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; transform: rotate(-6deg);
   animation: stamp .35s ease-out; }
 @keyframes stamp { from { transform: rotate(-6deg) scale(1.6); opacity: 0; } to { transform: rotate(-6deg) scale(1); opacity: 1; } }
+
+/* ---------- our own badges: state shield, scheme, bus category ---------- */
+.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.state-shield { width: 30px; height: 34px; flex: none; stroke: none; }
+.state-shield path { stroke: var(--text); stroke-width: 1.5; }
+.state-shield text { font: 800 11px/1 var(--ui); fill: #fff; stroke: none; letter-spacing: .02em; }
+.state-shield.light text { fill: var(--text); }
+.hdr-state { display: inline-flex; align-items: center; gap: 3px; vertical-align: middle; font-size: 11px; font-weight: 700; color: var(--muted); }
+.hdr-state .state-shield { width: 14px; height: 16px; }
+.hdr-state .state-shield text { display: none; }
+.scheme-pill { display: inline-flex; align-items: center; gap: 4px; }
+.scheme-pill svg { width: 14px; height: 14px; stroke: currentColor; stroke-width: 2.4; }
+.svc-icon { display: inline-block; width: 16px; height: 16px; margin-right: 5px; vertical-align: -3px; stroke: currentColor; stroke-width: 2; fill: none; }
+.service-chips button.no-fare { opacity: .62; border-style: dashed; }
+.ticket-badges { margin-left: auto; display: inline-flex; gap: 4px; align-items: center; }
+.ticket-badges .state-shield { width: 24px; height: 28px; }
+.ticket-badges .svc-icon { width: 20px; height: 20px; margin: 0; padding: 3px; border-radius: 6px; background: var(--yellow-soft); box-sizing: content-box; }
+.line-name .scheme-mark { width: 14px; height: 14px; margin-left: 4px; vertical-align: -2px; stroke: var(--green); stroke-width: 2.4; }

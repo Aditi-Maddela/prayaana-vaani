@@ -26,7 +26,8 @@ import time
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
 
-from app import data, payments
+from app import data, fares, payments
+from app.states import STATES
 
 IST = timezone(timedelta(hours=5, minutes=30))   # India has no daylight saving
 METHODS = ("voice", "manual", "card")
@@ -83,6 +84,14 @@ def request_hash(order):
            "from": order["from_index"], "to": order["to_index"],
            "tickets": {l["type"]: l["count"] for l in order["lines"]}}
     return hashlib.sha256(json.dumps(key, sort_keys=True).encode()).hexdigest()
+
+
+def _type_label(type_id, service_id):
+    """Label as the conductor saw it: the free scheme is named per state."""
+    svc = fares.SERVICES_BY_ID.get(service_id)
+    if type_id == "mahalakshmi" and svc is not None:
+        return STATES[svc["state"]]["scheme"]["name"]
+    return data.TYPES_BY_ID[type_id]["label"]
 
 
 class Store:
@@ -200,7 +209,7 @@ class Store:
                     "from_stop": r["from_stop"], "to_stop": r["to_stop"],
                     "method": r["method"], "status": r["status"], "service": r["service"],
                     "payment_state": r["payment_state"], "paid_at": r["paid_at"],
-                    "items": [dict(i, label=data.TYPES_BY_ID[i["type"]]["label"])
+                    "items": [dict(i, label=_type_label(i["type"], r["service"]))
                               for i in map(dict, items)],
                     "total": r["total"]})
         return out

@@ -129,7 +129,8 @@ prayana-vaani/
 │   ├── test_api.py    real HTTP server: parse -> issue -> summary, validation, cancel window
 │   ├── test_fares.py  fare + eligibility matrix, blocked transactions never saved
 │   ├── test_half_upi.py  Half Ticket, UPI link/QR, payment states, duplicate protection
-│   └── test_states.py Karnataka / Andhra Pradesh config, Shakti, Stree Shakti, no borrowed fares
+│   ├── test_states.py Karnataka / Andhra Pradesh config, Shakti, Stree Shakti, no borrowed fares
+│   └── test_edge.py   Half Tickets in every input, Miryalaguda routes, demo edge cases
 ├── Dockerfile
 ├── docker-compose.yml
 ├── .dockerignore
@@ -174,7 +175,7 @@ $env:PORT=3001; python -m app.server
 | `QUIET` | `0` | `1` hides per-request log lines |
 | `UPI_VPA` | *(empty)* | UPI ID that receives payments. Empty or invalid = "UPI unavailable", cash only |
 | `UPI_PAYEE_NAME` | *(empty)* | Name shown in the passenger's UPI app (required with `UPI_VPA`) |
-| `HALF_FARE_CITY_ASSUMPTION` | `0` | `1` allows a **prototype** 50% half fare on city buses (no source) |
+| `HALF_FARE_CITY_ASSUMPTION` | `0` (Python) · `1` (Docker Compose) | `1` allows a **prototype** 50% half fare on city buses (no source); `0` blocks city Half Tickets |
 
 ### Setting up the UPI QR (optional)
 
@@ -212,11 +213,13 @@ Not yet tested on Docker Desktop for Windows/macOS.*
 python -m unittest discover -s tests -t .
 ```
 
-198 tests (standard-library `unittest`): the parser in all three languages and scripts, stop
+217 tests (standard-library `unittest`): the parser in all three languages and scripts, stop
 matching, fares and eligibility, Half Ticket words/fares/corrections, the UPI link and QR
 encoder, payment states, duplicate protection (double tap, simultaneous requests, failed save),
 route checks, follow-ups, speech alternatives, commands, the HTTP API, and the multi-state
-configuration (Karnataka Shakti, Andhra Pradesh Stree Shakti).
+configuration (Karnataka Shakti, Andhra Pradesh Stree Shakti), and demo edge cases (same
+boarding and destination stop, unknown stop then a retry, free vs paid tickets, the cancel
+window, shift totals without cancelled tickets, a key-free Docker start).
 
 ## How to use
 
@@ -304,7 +307,7 @@ between stops are approximate. Each receipt shows its fare basis.
 | Palle Velugu | 50% of full fare, rounded up to ₹1, min ₹10 (matches the Annexure A child column) | C2019 |
 | Express, Deluxe, Super Luxury | 50% of full fare, rounded up to ₹5 (e.g. ₹55 → ₹27.50 → **₹30**) | C2019 |
 | Rajadhani (AC) | 75% of full fare, rounded up to ₹10 (the circular's AC child fare) | C2019 |
-| City Ordinary, Metro Express | **No source** → Half Ticket blocked; conductor may **Charge full fare**. Optional `HALF_FARE_CITY_ASSUMPTION=1`: 50% rounded up to ₹5, labelled **PROTOTYPE ASSUMPTION** | — |
+| City Ordinary, Metro Express | **No source found.** With `HALF_FARE_CITY_ASSUMPTION=1` (the Docker Compose default) the demo uses 50% rounded up to ₹5, shown on the ticket as **PROTOTYPE ASSUMPTION**. With `0` (the plain `python -m app.server` default) the Half Ticket is blocked and the conductor may **Charge full fare**. | — |
 | E-Express, E-Deluxe, E-Super Luxury, Lahari | No full fare either → blocked | — |
 
 ### Payments
@@ -323,6 +326,20 @@ built on the server only; merchant details sent by the browser are ignored.
 
 The server refuses to save any order that has a blocked line, and requires `service` on every
 `POST /api/tickets` (no default category is ever chosen for you).
+
+### Miryalaguda routes
+
+`MGBS → Miryalaguda (via Nalgonda)` and `Nalgonda → Miryalaguda` (and its return
+`Miryalaguda → Nalgonda`) follow the Narketpally–Addanki highway: Nalgonda → Madugulapally
+(toll plaza) → Vemulapally → Miryalaguda. Nalgonda–Miryalaguda is about 40–44 km by road; the
+per-stop distances are approximate.
+
+### Badges and icons
+
+All logos on screen are our own inline SVGs: a coloured shield per state (TG, KA, AP), a
+scheme mark for the free-travel line, and bus-category icons (city, intercity, AC, electric,
+sleeper, premium). They are not the transport corporations' official logos, and no image is
+loaded from outside the app.
 
 ### Other states (sample corridors)
 

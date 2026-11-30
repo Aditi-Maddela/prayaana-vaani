@@ -360,11 +360,25 @@ def build_order(route_id, service, from_index, to_index, tickets):
     return out
 
 
+def service_icon(s):
+    """Which of our own category badges the screen shows (data, not branding)."""
+    sid = s["id"]
+    if sid.startswith("e_"):
+        return "electric"
+    if "lahari" in sid:
+        return "sleeper"
+    if any(k in sid for k in ("rajadhani", "airavat", "vajra")):
+        return "ac"
+    if any(k in sid for k in ("super_luxury", "deluxe", "rajahamsa")):
+        return "premium"
+    return "city" if s["kind"] == "city" else "intercity"
+
+
 def public_services():
     """Shape used by GET /api/routes."""
     return [{"id": s["id"], "label": s["label"], "kind": s["kind"], "state": s["state"],
              "fare_verified": s["fare_source"] is not None, "fare_source": s["fare_source"],
-             "fare_partial": s.get("scheme") == "pairs",
+             "fare_partial": s.get("scheme") == "pairs", "icon": service_icon(s),
              "mahalakshmi": eligibility("mahalakshmi", s["id"]),
              "half": (None if s["fare_source"] is None or child_rule(s["id"]) is None
                       else child_rule(s["id"])["source"])}
