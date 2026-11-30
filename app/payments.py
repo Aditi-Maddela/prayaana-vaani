@@ -88,6 +88,14 @@ def preview_qr(config, total, ref):
             "amount": amount_text(total), "label": "Prototype QR - not a TGSRTC merchant account"}
 
 
+def demo_qr(total, ref):
+    """Placeholder QR when no UPI ID is configured. Plain text (no upi:// link, no payee),
+    so scanning it can never send money to anyone."""
+    text = "PRAYANA VAANI DEMO - NOT A PAYMENT QR - Rs %s - %s" % (amount_text(total), ref[:8])
+    return {"demo": True, "qr": qr.encode(text), "text": text,
+            "label": "Demo QR - set UPI_VPA in .env to receive real UPI payments"}
+
+
 def payment_view(batch_id, total, state, config, problem=None):
     """What the receipt needs to show. The QR is built here, on the server,
     from the saved ticket's server-calculated total."""

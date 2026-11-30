@@ -404,6 +404,13 @@ class UpiUnavailableServer(ServerBase):
         routes = self.call("GET", "/api/routes")[1]
         self.assertEqual(routes["upi"], {"available": False, "reason": "UPI_VPA is not set", "payee_name": None})
 
+    def test_demo_qr_is_never_a_payment_link(self):
+        status, q = self.call("GET", "/api/upi-preview?amount=45&ref=abcdef12-3456")
+        self.assertEqual((status, q["available"], q["demo"]), (200, False, True))
+        self.assertNotIn("uri", q)                       # no upi:// link, no payee
+        self.assertTrue(q["qr"])
+        self.assertEqual(self.call("GET", "/api/upi-preview?amount=0&ref=abcdef12-3456")[0], 400)
+
 
 class TransactionSafety(ServerBase):
     def test_double_click_creates_one_ticket(self):

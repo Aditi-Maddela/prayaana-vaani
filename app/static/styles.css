@@ -657,3 +657,5 @@ body.ui-kn { font-family: "Noto Sans Kannada", var(--ui); }
 .keypad-note { grid-column: 1 / -1; margin: 4px 0 0; font-size: 13px; font-weight: 600; color: var(--amber); }
 /* Pay buttons: cash first and strongest; UPI / card secondary */
 #payUpiBtn, #payCardBtn { background: var(--card, #fff); border: 2px solid var(--yellow, #F5C518); }
+.scan.demo .qr { opacity: .55; }
+.scan.demo .scan-badge::after { content: " · DEMO"; }

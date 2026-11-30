@@ -175,10 +175,10 @@ const UI = {
     duty_city: "City", duty_district: "District", duty_intercity: "Intercity ✈",
     category: "Category", service_type: "Service type", route: "Route",
     cat_city: "City", cat_rural: "Rural", cat_district: "District", cat_intercity: "Intercity",
-    cat_airport: "Airport", voice_tip: "No Telugu/Kannada voice on this computer - replies are read with the Indian voice. For a natural voice open the app in Microsoft Edge.",
+    cat_airport: "Airport", voice_tip: "This computer has no voice for this language, so replies are shown on screen only. For spoken replies open the app in Microsoft Edge (it has Telugu and Kannada voices).",
     w_not_valid: "{type}: not valid on this bus", w_verify: "{type}: pass not accepted here",
     w_no_fare: "No fare for this stop - choose another stop", w_no_fare_bus: "No published fare on this bus",
-    w_amount: "{type}: enter the amount", remove: "Remove", only_free: "Only ₹0 {scheme} tickets on this bus",
+    w_amount: "{type}: enter the amount", demo_qr: "DEMO QR - add your UPI ID (UPI_VPA in .env) to receive money", remove: "Remove", only_free: "Only ₹0 {scheme} tickets on this bus",
     opt_free: "{scheme} ₹0", opt_paid: "Paid", opt_nofare: "no fare source",
     end_trip: "End Trip · Start New", trip_return: "Start Return Trip (Reverse Route)",
     trip_same: "Start Same Route (Reset to 0)", trips_title: "Trips this shift",
@@ -269,10 +269,10 @@ const UI = {
     duty_city: "సిటీ", duty_district: "జిల్లా", duty_intercity: "ఇంటర్‌సిటీ",
     category: "కేటగిరీ", service_type: "సర్వీస్ రకం", route: "రూట్",
     cat_city: "సిటీ", cat_rural: "గ్రామీణ", cat_district: "జిల్లా", cat_intercity: "ఇంటర్‌సిటీ",
-    cat_airport: "ఎయిర్‌పోర్ట్", voice_tip: "ఈ కంప్యూటర్‌లో తెలుగు వాయిస్ లేదు - భారతీయ వాయిస్‌తో తెలుగులోనే చదువుతోంది. సహజ తెలుగు వాయిస్ కోసం Microsoft Edgeలో తెరవండి.",
+    cat_airport: "ఎయిర్‌పోర్ట్", voice_tip: "ఈ కంప్యూటర్‌లో తెలుగు వాయిస్ లేదు - సమాధానాలు తెరపై మాత్రమే కనిపిస్తాయి. తెలుగులో వినాలంటే యాప్‌ను Microsoft Edgeలో తెరవండి.",
     w_not_valid: "{type}: ఈ బస్సులో చెల్లదు", w_verify: "{type}: ఈ బస్సులో పాస్ చెల్లదు",
     w_no_fare: "ఈ స్టాప్‌కు ఛార్జీ లేదు - వేరే స్టాప్ ఎంచుకోండి", w_no_fare_bus: "ఈ బస్సుకు ప్రచురించిన ఛార్జీ లేదు",
-    w_amount: "{type}: మొత్తం నమోదు చేయండి", remove: "తీసివేయి", only_free: "ఈ బస్సులో {scheme} ₹0 టికెట్లు మాత్రమే",
+    w_amount: "{type}: మొత్తం నమోదు చేయండి", demo_qr: "డెమో QR - డబ్బు రావాలంటే .envలో మీ UPI ID (UPI_VPA) పెట్టండి", remove: "తీసివేయి", only_free: "ఈ బస్సులో {scheme} ₹0 టికెట్లు మాత్రమే",
     opt_free: "{scheme} ₹0", opt_paid: "చెల్లింపు", opt_nofare: "ఛార్జీ సమాచారం లేదు",
     end_trip: "ట్రిప్ ముగించు · కొత్తది", trip_return: "తిరుగు ట్రిప్ ప్రారంభించు (రూట్ రివర్స్)",
     trip_same: "అదే రూట్ ప్రారంభించు (0 నుండి)", trips_title: "ఈ షిఫ్ట్ ట్రిప్పులు",
@@ -377,10 +377,10 @@ UI.kn = {
   nfc_wait: "ಪಾಸ್ ಅನ್ನು ಫೋನ್ ಹತ್ತಿರ ಹಿಡಿಯಿರಿ…", nfc_sim: "ಈ ಸಾಧನದಲ್ಲಿ NFC ಇಲ್ಲ - ಪಾಸ್ ತಟ್ಟಿದಂತೆ ತೋರಿಸಲಾಗಿದೆ.",
   current_stop: "ಪ್ರಸ್ತುತ ನಿಲ್ದಾಣ", state: "ರಾಜ್ಯ", category: "ವರ್ಗ", service_type: "ಸೇವೆ ಪ್ರಕಾರ", route: "ಮಾರ್ಗ",
   cat_city: "ನಗರ", cat_rural: "ಗ್ರಾಮೀಣ", cat_district: "ಜಿಲ್ಲೆ", cat_intercity: "ಅಂತರನಗರ",
-  cat_airport: "ವಿಮಾನ ನಿಲ್ದಾಣ", voice_tip: "ಈ ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲಿ ಕನ್ನಡ ಧ್ವನಿ ಇಲ್ಲ - ಭಾರತೀಯ ಧ್ವನಿಯಲ್ಲಿ ಕನ್ನಡದಲ್ಲೇ ಓದುತ್ತಿದೆ. ಸಹಜ ಕನ್ನಡ ಧ್ವನಿಗೆ Microsoft Edge ನಲ್ಲಿ ತೆರೆಯಿರಿ.",
+  cat_airport: "ವಿಮಾನ ನಿಲ್ದಾಣ", voice_tip: "ಈ ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲಿ ಕನ್ನಡ ಧ್ವನಿ ಇಲ್ಲ - ಉತ್ತರಗಳು ಪರದೆಯ ಮೇಲೆ ಮಾತ್ರ. ಕನ್ನಡದಲ್ಲಿ ಕೇಳಲು Microsoft Edge ನಲ್ಲಿ ತೆರೆಯಿರಿ.",
   w_not_valid: "{type}: ಈ ಬಸ್ಸಿನಲ್ಲಿ ಮಾನ್ಯವಿಲ್ಲ", w_verify: "{type}: ಈ ಬಸ್ಸಿನಲ್ಲಿ ಪಾಸ್ ಮಾನ್ಯವಿಲ್ಲ",
   w_no_fare: "ಈ ನಿಲ್ದಾಣಕ್ಕೆ ದರವಿಲ್ಲ - ಬೇರೆ ನಿಲ್ದಾಣ ಆಯ್ಕೆಮಾಡಿ", w_no_fare_bus: "ಈ ಬಸ್ಸಿಗೆ ಪ್ರಕಟಿತ ದರವಿಲ್ಲ",
-  w_amount: "{type}: ಮೊತ್ತ ನಮೂದಿಸಿ", remove: "ತೆಗೆದುಹಾಕಿ", only_free: "ಈ ಬಸ್ಸಿನಲ್ಲಿ {scheme} ₹0 ಟಿಕೆಟ್ ಮಾತ್ರ",
+  w_amount: "{type}: ಮೊತ್ತ ನಮೂದಿಸಿ", demo_qr: "ಡೆಮೊ QR - ಹಣ ಪಡೆಯಲು .env ನಲ್ಲಿ ನಿಮ್ಮ UPI ID (UPI_VPA) ಹಾಕಿ", remove: "ತೆಗೆದುಹಾಕಿ", only_free: "ಈ ಬಸ್ಸಿನಲ್ಲಿ {scheme} ₹0 ಟಿಕೆಟ್ ಮಾತ್ರ",
   l_not_valid: "ಮಾನ್ಯವಿಲ್ಲ", l_verify: "ಪಾಸ್ ಮಾನ್ಯವಿಲ್ಲ", l_fare_unverified: "ದರವಿಲ್ಲ", l_amount: "ಮೊತ್ತ ಬೇಕು",
   stop: "ನಿಲ್ದಾಣ", stops: "ನಿಲ್ದಾಣಗಳು", terminus: "ಕೊನೆಯ ನಿಲ್ದಾಣ", end_trip: "ಟ್ರಿಪ್ ಮುಗಿಸಿ · ಹೊಸದು",
   quick_title: "ಕೀಪ್ಯಾಡ್", mode_regular: "ಸಾಮಾನ್ಯ", mode_nonstop: "ನಾನ್-ಸ್ಟಾಪ್",
@@ -461,35 +461,29 @@ function typeInfo(id) {
   return { ...info, label: sch.name, short: sch.short, te: sch.te || info.te, hi: sch.hi || info.hi };
 }
 
-/** Telugu / Kannada letters -> the same sounds in Devanagari (Unicode blocks are parallel). */
-function toDevanagari(text) {
-  return text.replace(/[\u0C00-\u0CFF]/g, (ch) => {
-    const c = ch.charCodeAt(0);
-    return String.fromCharCode(c - (c >= 0x0C80 ? 0x380 : 0x300));
-  }).replace(/\u0946/g, "\u0947").replace(/\u094A/g, "\u094B")     // short e / o: Hindi voices know only the long ones
-    .replace(/\u090E/g, "\u090F").replace(/\u0912/g, "\u0913");
-}
 function findVoice(voices, lang) {
   const code = LANGS[lang].code.toLowerCase();
   return voices.find((v) => v.lang.toLowerCase().replace("_", "-") === code) ||
          voices.find((v) => v.lang.toLowerCase().startsWith(lang));
 }
-/** Speak a short reply in the conductor's language - never switches to English.
- *  No Telugu / Kannada voice on this computer: the SAME Telugu / Kannada sentence is
- *  read by a Hindi voice (letters converted to Devanagari, so it sounds Telugu). */
+/** Speak a short reply ONLY with a real voice of the chosen language - never English,
+ *  never another language's voice. No Telugu / Kannada voice on this computer: the
+ *  reply stays on screen (in that language) and a one-time tip says how to get one. */
 function speak(key, vars = {}) {
   if (!("speechSynthesis" in window)) return;
   try {
     const voices = speechSynthesis.getVoices(), lang = state.lang;
-    let text = t(key, vars, lang), voice = findVoice(voices, lang), code = LANGS[lang].code;
-    if (!voice && (lang === "te" || lang === "kn")) {
-      const hindi = findVoice(voices, "hi");
-      if (hindi) { voice = hindi; code = hindi.lang; text = toDevanagari(text); }
-      if (!state.voiceTip) { state.voiceTip = true; showBanner(u("voice_tip")); setTimeout(() => { $("banner").hidden = true; }, 9000); }
+    const voice = findVoice(voices, lang);
+    if (!voice) {
+      if (voices.length && !state.voiceTip) {
+        state.voiceTip = true; showBanner(u("voice_tip"));
+        setTimeout(() => { $("banner").hidden = true; }, 10000);
+      }
+      return;
     }
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = voice ? voice.lang : code;
-    if (voice) utter.voice = voice;
+    const utter = new SpeechSynthesisUtterance(t(key, vars, lang));
+    utter.lang = voice.lang;
+    utter.voice = voice;
     utter.rate = 1.05;
     speechSynthesis.cancel();
     speechSynthesis.speak(utter);
@@ -1334,7 +1328,6 @@ function renderReceipt() {
   const free = o.total === 0 && o.printable !== false;
   $("printFreeBtn").hidden = !free;
   ["payCashBtn", "payUpiBtn", "payCardBtn"].forEach((id) => { $(id).hidden = free; $(id).disabled = o.printable === false; });
-  if (!state.upi.available) $("payUpiBtn").hidden = true;
   $("printFreeBtn").disabled = o.printable === false;
   $("discardBtn").disabled = false;             // printing disables the buttons; a new draft enables them
   $("payUpiBtn").disabled = o.printable === false || !state.upi.available;
@@ -1414,24 +1407,20 @@ function applyVoiceSeats(list) {
 let scanKey = null;
 async function renderScan(rc) {
   const box = $("rScan"), o = rc.order;
-  const show = !rc.printed && o.printable !== false && o.total > 0 && state.upi.available;
+  const show = !rc.printed && o.printable !== false && o.total > 0;
   if (!show) { box.hidden = true; scanKey = null; return; }
   box.hidden = false;
   $("rScanBadge").textContent = u("scan_to_pay", { amount: rupees(o.total) });
-  if (!state.upi.available) {
-    $("rQr").toggleAttribute("hidden", true); $("rQr").replaceChildren();
-    $("rScanNote").textContent = u("upi_off", { reason: state.upi.reason || "" });
-    return;
-  }
   const key = rc.txn + ":" + o.total;
   if (key === scanKey) return;
   scanKey = key;
   try {
     const q = await api(`/api/upi-preview?amount=${o.total}&ref=${encodeURIComponent(rc.txn)}`);
-    if (scanKey !== key || !q.available) return;
+    if (scanKey !== key) return;
     $("rQr").toggleAttribute("hidden", false);
     drawQr($("rQr"), q.qr);
-    $("rScanNote").textContent = u("scan_note", { name: `${q.payee_name} · ${q.vpa}` });
+    box.classList.toggle("demo", !q.available);
+    $("rScanNote").textContent = q.available ? u("scan_note", { name: `${q.payee_name} · ${q.vpa}` }) : u("demo_qr");
   } catch (e) { $("rScanNote").textContent = e.message; }
 }
 

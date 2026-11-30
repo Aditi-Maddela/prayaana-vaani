@@ -184,8 +184,6 @@ def api_price(app, body):
 
 def api_upi_preview(app, body):
     """GET /api/upi-preview?amount=35&ref=<txn id> - 'Scan to pay' QR for a draft."""
-    if app.upi is None:
-        return 200, {"available": False, "reason": app.upi_problem}
     ref = body.get("ref", "")
     try:
         amount = int(body.get("amount", ""))
@@ -193,6 +191,10 @@ def api_upi_preview(app, body):
         raise ApiError(400, "amount must be whole rupees")
     if not 0 < amount <= 100000 or not TXN_ID_RE.match(ref):
         raise ApiError(400, "amount 1-100000 and a valid ref are required")
+    if app.upi is None:
+        # No UPI ID configured: a DEMO QR so the screen still shows where the QR goes.
+        # It is plain text, not a upi:// link - a UPI app cannot pay anyone with it.
+        return 200, dict(payments.demo_qr(amount, ref), available=False, reason=app.upi_problem)
     return 200, dict(payments.preview_qr(app.upi, amount, ref), available=True)
 
 

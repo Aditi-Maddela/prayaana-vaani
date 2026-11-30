@@ -226,6 +226,12 @@ class PaymentModes(unittest.TestCase):
         self.assertIn("am=500.00", q["uri"])
         self.assertIn("pa=demo.conductor@upi", q["uri"])
         self.assertEqual(self.call("GET", "/api/upi-preview?amount=0&ref=abcdef12-3456")[0], 400)
+        # Without a UPI ID: a demo QR that is not a payment link
+        from app import payments
+        d = payments.demo_qr(500, "abcdef12-3456")
+        self.assertTrue(d["demo"])
+        self.assertNotIn("upi://", d["text"])
+        self.assertNotIn("@", d["text"])
         s, p = self.call("POST", "/api/price", {"route_id": "R39", "service": "city_ordinary",
                                                 "from_index": 3, "to_index": 3, "tickets": {"t24": 1}})
         self.assertEqual((s, p["order"]["total"]), (200, 150))

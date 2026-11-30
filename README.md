@@ -115,10 +115,13 @@ and turns it into a ticket preview that must be confirmed before anything is iss
 - **Cancel last ticket** within 30 seconds, **today's shift summary** (tickets by type, cash,
   method) — all computed from the saved tickets, not demo numbers.
 - **Backups:** manual keypad, typed input, and a simulated smart-card tap.
-- **Short spoken replies always in the chosen language.** If the computer has no Telugu or
-  Kannada voice, the same Telugu/Kannada sentence is read by the Indian (Hindi) voice - the letters
-  are converted to Devanagari, so it still sounds Telugu/Kannada. It never switches to English.
-  For a natural voice, Microsoft Edge ships Telugu and Kannada voices.
+- **Short spoken replies only in the chosen language** - never English, never another
+  language's voice. Chrome on Windows has no Telugu or Kannada voice: there the reply is shown on
+  screen only, with a one-time tip. Microsoft Edge (and Chrome on Android) have Telugu and Kannada
+  voices and speak the replies.
+- **UPI QR on every paid ticket.** Without a UPI ID it is a grey **DEMO QR** (plain text, not a
+  payment link - nobody can be paid with it). Put your own UPI ID in `.env`
+  (`UPI_VPA=yourname@okaxis`, `UPI_PAYEE_NAME=Your Name`) for a real, scannable UPI QR.
 
 ## Technology stack
 
@@ -255,7 +258,7 @@ Not yet tested on Docker Desktop for Windows/macOS.*
 python -m unittest discover -s tests -t .
 ```
 
-304 tests (standard-library `unittest`): the parser in all three languages and scripts, stop
+305 tests (standard-library `unittest`): the parser in all three languages and scripts, stop
 matching, fares and eligibility, Half Ticket words/fares/corrections, the UPI link and QR
 encoder, payment states, duplicate protection (double tap, simultaneous requests, failed save),
 route checks, follow-ups, speech alternatives, commands, the HTTP API, and the multi-state
