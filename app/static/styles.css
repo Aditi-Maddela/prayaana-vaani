@@ -464,3 +464,65 @@ body.ui-te { font-family: "Noto Sans Telugu", var(--ui); }
 .depot-list li { display: grid; gap: 2px; padding: 10px 12px; border-radius: 14px; background: var(--card-2); font-size: 13.5px; }
 .depot-list li.alert-breakdown { background: var(--red-soft); }
 .depot-list li.alert-delay { background: var(--amber-soft); }
+
+/* ---------- duty mode (City / District / Intercity) ---------- */
+.duty { display: flex; flex: 1 1 auto; min-width: 0; padding: 3px; gap: 2px; border-radius: 999px;
+  background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.duty button { flex: 1 1 0; min-width: 0; min-height: 36px; padding: 0 6px; border: 0; border-radius: 999px; background: none;
+  font-weight: 800; font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.duty button[aria-selected="true"] { background: var(--text); color: #fff; }
+.state-row .state-select { flex: 0 1 132px; min-width: 96px; }
+
+/* ---------- quick tickets: two rows of pills ---------- */
+.quick { display: grid; gap: 8px; margin-bottom: 4px; }
+.quick[hidden] { display: none !important; }
+.quick-title { margin: 0; font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.quick-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.pill-wrap { display: inline-flex; align-items: stretch; }
+.pill { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border-radius: 999px;
+  border: 1.5px solid var(--line); background: var(--card); font-weight: 800; font-size: 13.5px; }
+.quick-row.special .pill { min-height: 32px; padding: 0 10px; font-size: 12px; font-weight: 700; border-style: dashed; }
+.pill.on { background: var(--yellow); border-color: var(--yellow-deep); border-style: solid; }
+.pill.bad { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--amber); }
+.pill.bad.on { text-decoration: none; background: var(--amber-soft); border-color: var(--amber); }
+.pill-n { min-width: 20px; height: 20px; display: grid; place-items: center; border-radius: 999px; background: var(--text); color: #fff; font-size: 11px; }
+.pill-minus { min-width: 30px; margin-left: -4px; border: 1.5px solid var(--line); border-left: 0; border-radius: 0 999px 999px 0; background: var(--card-2); font-weight: 800; }
+.pill-wrap:has(.pill-minus) .pill { border-radius: 999px 0 0 999px; }
+.quick-go { display: flex; align-items: center; gap: 8px; }
+.quick-go select { flex: 1; min-width: 0; min-height: 40px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--card-2); font-size: 14px; }
+.btn.small { min-height: 40px; padding: 0 14px; font-size: 14px; }
+
+/* ---------- receipt: amount entry, scan to pay, pay-mode buttons ---------- */
+.lines li.has-amount { flex-wrap: wrap; }
+.amount-form { flex: 1 0 100%; display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.amount-form label { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; }
+.amount-form input { width: 96px; min-height: 40px; padding: 0 10px; border-radius: 12px; border: 1.5px solid var(--text); font-size: 16px; }
+.scan { display: flex; align-items: center; gap: 12px; margin: 10px 0 4px; padding: 10px; border-radius: 18px;
+  background: var(--card-2); border: 1px solid var(--line); }
+.scan[hidden] { display: none !important; }
+.scan .qr { width: 132px; height: 132px; flex: none; background: #fff; border-radius: 8px; }
+.scan .qr[hidden] { display: none; }
+.scan-info { display: grid; gap: 6px; min-width: 0; }
+.scan-badge { justify-self: start; padding: 6px 12px; border-radius: 999px; background: var(--text); color: var(--yellow);
+  font-weight: 800; font-size: 13px; letter-spacing: .04em; }
+.scan-info small { color: var(--muted); font-size: 11.5px; line-height: 1.35; }
+.actions.pay-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.actions.pay-modes .btn { min-height: 48px; padding: 0 6px; font-size: 13.5px; }
+.actions.pay-modes #printFreeBtn, .actions.pay-modes #discardBtn { grid-column: 1 / -1; }
+.actions.pay-modes .btn[hidden] { display: none; }
+
+/* ---------- shift summary: payment split ---------- */
+.shift-split { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.shift-split .split-title { flex-basis: 100%; font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.shift-split .split { padding: 6px 10px; border-radius: 12px; background: var(--card-2); font-size: 13px; }
+.shift-split .split.cash { background: var(--green-soft); }
+.shift-split .split.upi { background: var(--yellow-soft); }
+.shift-split small { color: var(--muted); }
+/* State row: [state ▾][City | District | Intercity] - the state shield is in the header */
+.state-row #stateBadge { display: none; }
+.state-row .state-select { flex: 0 0 116px; min-width: 0; font-size: 14px; padding: 0 8px 0 12px; }
+.duty button { padding: 0 8px; font-size: 12.5px; text-overflow: clip; }
+@media (max-width: 370px) { .duty button { padding: 0 4px; font-size: 11.5px; } .state-row .state-select { flex-basis: 100px; } }
+.quick { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.receipt-card { min-width: 0; }
+.duty button { flex: 1 1 auto; }

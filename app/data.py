@@ -130,6 +130,26 @@ STOPS = {
     "balanagar_hyd": ("Balanagar", "బాలానగర్", "बालानगर", ["balanagar x road", "balanagar hyderabad"]),
     "lingampally": ("Lingampally", "లింగంపల్లి", "लिंगमपल्ली", ["lingampalli", "lingampally station"]),
 
+    # --- City route 10H: Secunderabad -> Kondapur (Nov 2026 KBR-park diversion)
+    "maitrivanam": ("Maitrivanam", "మైత్రివనం", "मैत्रीवनम", ["maitri vanam", "ameerpet maitrivanam"]),
+    "yousufguda": ("Yousufguda X Roads", "యూసుఫ్‌గూడ", "यूसुफगुडा",
+                   ["yousufguda", "yusufguda", "yousufguda x road", "yusufguda x roads"]),
+    "venkatagiri": ("Venkatagiri", "వెంకటగిరి", "वेंकटगिरी", ["vengal rao nagar", "venkatagiri colony"]),
+    "peddamma_temple": ("Peddamma Temple", "పెద్దమ్మ గుడి", "पेद्दम्मा मंदिर",
+                        ["peddamma gudi", "peddamma", "jubilee hills peddamma temple"]),
+    "madhapur_ps": ("Madhapur Police Station", "మాదాపూర్", "माधापुर",
+                    ["madhapur", "madhapur ps", "madhapur police station"]),
+    "kondapur": ("Kondapur", "కొండాపూర్", "कोंडापुर", ["kondapur x road", "kondapur depot"]),
+
+    # --- Pushpak west: Miyapur X Road -> RGIA (zone fares by boarding point)
+    "allwyn_x_road": ("Allwyn X Road", "ఆల్విన్ క్రాస్ రోడ్", "ऑलविन क्रॉस रोड",
+                      ["allwyn x roads", "allwyn cross road", "allwyn colony"]),
+    "kothaguda": ("Kothaguda", "కొత్తగూడ", "कोत्तागुडा", ["kothaguda x road", "kotha guda"]),
+    "shilparamam": ("Shilparamam", "శిల్పారామం", "शिल्परामम", ["shilparamam hitec city", "silparamam"]),
+
+    # --- Interstate: MGBS -> Vijayawada (NH-65) -----------------------------
+    "kodad": ("Kodad", "కోదాడ", "कोदाड", ["kodada"]),
+
     # --- Airport (Pushpak AC): JBS -> RGIA ----------------------------------
     "paryatak_bhavan": ("Paryatak Bhavan", "పర్యాటక భవన్", "पर्यटक भवन",
                         ["paryatak bhavan begumpet", "begumpet paryatak bhavan"]),
@@ -219,7 +239,7 @@ STOPS = {
 # "state"    = which entry of states.STATES the route belongs to (default TG).
 # Every route also exists in the return direction (id + "-R"), built below.
 # ---------------------------------------------------------------------------
-CITY = ["city_ordinary", "metro_express", "e_express"]
+CITY = ["city_ordinary", "metro_express", "metro_deluxe", "e_express"]
 
 # "kind" groups the routes on screen: city -> "City Services",
 # district -> "District Services", airport -> "Airport (Pushpak)".
@@ -235,10 +255,22 @@ BASE_ROUTES = [
         ("appa_junction", 28), ("narsingi", 30), ("cbit", 32)]},
     {"id": "219", "kind": "city", "name": "219 · Secunderabad → Patancheru",
      "note": "Stops from reports on the 219 e-Metro AC launch (Dec 2023); km approximate",
-     "services": ["city_ordinary", "metro_express", "e_metro_ac"], "stops": [
+     "services": ["city_ordinary", "metro_express", "metro_deluxe", "e_metro_ac"], "stops": [
         ("secunderabad", 0), ("paradise", 1.5), ("bowenpally", 5), ("balanagar_hyd", 9),
         ("kukatpally", 13), ("miyapur", 19), ("lingampally", 24), ("bhel", 27),
         ("patancheru", 32)]},
+    {"id": "10H", "kind": "city", "name": "10H · Secunderabad → Kondapur",
+     "note": "Stops per the Nov 2026 KBR-park diversion (Siasat / Telangana Today); km approximate",
+     "services": ["city_ordinary", "metro_express", "metro_deluxe", "metro_luxury_ac"], "stops": [
+        ("secunderabad", 0), ("begumpet", 5), ("maitrivanam", 8), ("yousufguda", 10),
+        ("venkatagiri", 11.5), ("peddamma_temple", 13.5), ("madhapur_ps", 15.5),
+        ("kondapur", 19)]},
+    {"id": "PUSHPAK-MYP", "kind": "airport", "name": "Pushpak · Miyapur → RGIA Airport",
+     "note": "Zone fares by boarding point (airportbus.in, Oct 2026); stop order from public maps, "
+             "km approximate",
+     "services": ["pushpak_ac"], "stops": [
+        ("miyapur", 0), ("allwyn_x_road", 4), ("kothaguda", 8), ("shilparamam", 10.5),
+        ("gachibowli", 13), ("rgia", 45)]},
     {"id": "PUSHPAK-AC", "kind": "airport", "name": "Pushpak AC · JBS → RGIA Airport",
      "note": "Pushpak 'AC' route via Paryatak Bhavan, NMDC, Mehdipatnam, Aramghar; km approximate",
      "services": ["pushpak_ac"], "stops": [
@@ -311,6 +343,12 @@ BASE_ROUTES = [
      "stops": [
         ("nalgonda", 0), ("madugulapally", 20), ("vemulapally", 32), ("miryalaguda", 42)]},
 
+    {"id": "MGBS-VJA", "kind": "district", "name": "MGBS → Vijayawada (NH-65)",
+     "note": "Interstate; km approximate. Mahalakshmi is not valid outside Telangana.",
+     "services": ["super_luxury", "rajadhani", "e_garuda"], "stops": [
+        ("mgbs", 0), ("lb_nagar", 10), ("choutuppal", 50), ("suryapet", 135), ("kodad", 175),
+        ("vijayawada", 275)]},
+
     # --- Karnataka sample corridors (stop order from public maps; km approximate)
     {"id": "BLR-MYS", "kind": "district", "state": "KA", "name": "Majestic → Mysuru (KSRTC)",
      "note": "Sample KSRTC corridor on the Bengaluru-Mysuru road",
@@ -382,7 +420,23 @@ TICKET_TYPES = [
     # not check age/height - that stays the conductor's job.
     {"id": "half", "label": "Half Ticket", "short": "HLF", "free": False,
      "te": "హాఫ్ టికెట్", "hi": "हाफ टिकट"},
+    # --- Special tickets (second row on screen). Prices: fares.FLAT_TICKETS /
+    # MANUAL_TICKETS; excess = over-travel at the normal full fare.
+    {"id": "t24", "label": "T-24 Non-AC", "short": "T24", "free": False, "group": "special",
+     "te": "టీ-24 నాన్ ఏసీ", "hi": "टी-24 नॉन एसी"},
+    {"id": "t24_ac", "label": "T-24 AC", "short": "T24A", "free": False, "group": "special",
+     "te": "టీ-24 ఏసీ", "hi": "टी-24 एसी"},
+    {"id": "upgrade", "label": "Pass Upgrade (Combi)", "short": "UPG", "free": False,
+     "group": "special", "te": "పాస్ అప్‌గ్రేడ్", "hi": "पास अपग्रेड"},
+    {"id": "luggage", "label": "Luggage / Parcel", "short": "LUG", "free": False,
+     "group": "special", "te": "లగేజీ", "hi": "सामान"},
+    {"id": "excess", "label": "Excess Fare", "short": "EXC", "free": False, "group": "special",
+     "te": "అదనపు ఛార్జీ", "hi": "अतिरिक्त किराया"},
+    {"id": "penalty", "label": "Penalty", "short": "PEN", "free": False, "group": "special",
+     "te": "జరిమానా", "hi": "जुर्माना"},
 ]
+for _t in TICKET_TYPES:
+    _t.setdefault("group", "primary")
 TYPES_BY_ID = {t["id"]: t for t in TICKET_TYPES}
 TYPE_ORDER = [t["id"] for t in TICKET_TYPES]
 MAX_PER_TYPE = 60  # a bus can't hold more than this of one ticket type
@@ -443,7 +497,7 @@ TICKET_WORDS = {
     "senior": [
         "senior", "seniors", "senior citizen", "senior citizens", "senior pass",
         "old age", "సీనియర్", "సీనియర్లు", "సీనియర్ సిటిజన్", "వృద్ధులు", "వృద్ధుడు",
-        "सीनियर", "सीनियर सिटीजन", "बुजुर्ग"],
+        "सीनियर", "सीनियर सिटीजन", "बुजुर्ग", "concession", "senior concession"],
     "student": [
         "student", "students", "student pass", "విద్యార్థి", "విద్యార్థులు",
         "స్టూడెంట్", "స్టూడెంట్స్", "छात्र", "छात्रा", "स्टूडेंट", "विद्यार्थी"],
@@ -460,6 +514,17 @@ TICKET_WORDS = {
         "చైల్డ్", "పిల్లలు", "పిల్లాడు",
         "baccha", "bachcha", "bacche", "bachche", "bacchon", "bachchon",
         "हाफ", "हाफ टिकट", "हाफ टिकिट", "बच्चा", "बच्चे", "बच्चों", "चाइल्ड"],
+    "t24": ["t24", "t 24", "t-24", "t twenty four", "day pass", "day ticket", "travel as you like",
+            "టీ 24", "టి 24", "టీ ట్వంటీ ఫోర్", "डे पास", "टी 24"],
+    "t24_ac": ["t24 ac", "t 24 ac", "t-24 ac", "ac t24", "ac t 24", "ac day pass",
+               "టీ 24 ఏసీ", "టి 24 ఏసీ", "टी 24 एसी"],
+    "upgrade": ["upgrade", "pass upgrade", "combi", "combi ticket", "combination ticket",
+                "అప్‌గ్రేడ్", "కాంబి", "కాంబి టికెట్", "अपग्रेड", "कॉम्बी"],
+    "luggage": ["luggage", "parcel", "parcels", "baggage", "bag", "bags", "samanu", "saamaanu",
+                "లగేజ్", "లగేజీ", "సామాను", "పార్సిల్", "सामान", "लगेज", "पार्सल"],
+    "excess": ["excess", "excess fare", "over travel", "extra fare", "ఎక్సెస్", "అదనపు ఛార్జీ",
+               "एक्सेस", "अतिरिक्त किराया"],
+    "penalty": ["penalty", "fine", "penalty ticket", "జరిమానా", "పెనాల్టీ", "जुर्माना", "पेनल्टी"],
 }
 
 COMMAND_WORDS = {
@@ -487,7 +552,11 @@ SERVICE_WORDS = {   # what a conductor may call each bus category
     "city_ordinary": ["city ordinary", "ordinary", "city", "ఆర్డినరీ", "सिटी ऑर्डिनरी", "ऑर्डिनरी"],
     "metro_express": ["metro express", "metro", "మెట్రో ఎక్స్‌ప్రెస్", "మెట్రో", "मेट्रो एक्सप्रेस", "मेट्रो"],
     "e_express": ["e express", "electric express", "ఈ ఎక్స్‌ప్రెస్"],
-    "e_metro_ac": ["e metro ac", "metro ac", "electric ac", "ac metro", "e metro"],
+    "e_metro_ac": ["e metro ac", "electric ac", "e metro"],
+    "metro_deluxe": ["metro deluxe", "మెట్రో డీలక్స్", "मेट्रो डीलक्स"],
+    "metro_luxury_ac": ["metro luxury", "metro luxury ac", "luxury ac", "metro ac", "ac metro",
+                        "మెట్రో లగ్జరీ", "मेट्रो लग्जरी"],
+    "e_garuda": ["garuda", "e garuda", "egaruda", "గరుడ", "गरुड़"],
     "palle_velugu": ["palle velugu", "pallevelugu", "palle", "పల్లె వెలుగు", "पल्ले वेलुगु"],
     "express": ["express", "ఎక్స్‌ప్రెస్", "एक्सप्रेस"],
     "deluxe": ["deluxe", "డీలక్స్", "डीलक्स"],

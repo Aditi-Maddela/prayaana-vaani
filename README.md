@@ -131,7 +131,8 @@ prayana-vaani/
 │   ├── test_half_upi.py  Half Ticket, UPI link/QR, payment states, duplicate protection
 │   ├── test_states.py Karnataka / Andhra Pradesh config, Shakti, Stree Shakti, no borrowed fares
 │   ├── test_edge.py   Half Tickets in every input, Miryalaguda routes, demo edge cases
-│   └── test_operations.py  voice route/service switch, depot log, load bar, 219, Pushpak
+│   ├── test_operations.py  voice route/service switch, depot log, load bar, 219, Pushpak
+│   └── test_conductor_ops.py duty modes, tier fares, T-24, upgrades, luggage/penalty, pay modes
 ├── Dockerfile
 ├── docker-compose.yml
 ├── .dockerignore
@@ -215,7 +216,7 @@ Not yet tested on Docker Desktop for Windows/macOS.*
 python -m unittest discover -s tests -t .
 ```
 
-237 tests (standard-library `unittest`): the parser in all three languages and scripts, stop
+262 tests (standard-library `unittest`): the parser in all three languages and scripts, stop
 matching, fares and eligibility, Half Ticket words/fares/corrections, the UPI link and QR
 encoder, payment states, duplicate protection (double tap, simultaneous requests, failed save),
 route checks, follow-ups, speech alternatives, commands, the HTTP API, and the multi-state
@@ -329,6 +330,44 @@ built on the server only; merchant details sent by the browser are ignored.
 The server refuses to save any order that has a blocked line, and requires `service` on every
 `POST /api/tickets` (no default category is ever chosen for you).
 
+### Conductor duty modes, ticket types and payment
+
+**Duty mode** (picked once per trip, next to the state): **City** (City Ordinary, Metro Express,
+Metro Deluxe, Metro Luxury AC) · **District** (Palle Velugu, Express, Deluxe) · **Intercity &
+Airport** (Pushpak, Super Luxury, e-Garuda, Rajadhani, Lahari). The route list and bus chips
+show only that mode. Routes include 10H Secunderabad → Kondapur (stops from the Nov 2026
+KBR-park diversion reports), Nalgonda → MGBS, Karimnagar → JBS, Mahbubnagar → MGBS,
+Pushpak Miyapur → Airport and MGBS → Vijayawada.
+
+| Tier | Fare used | Mahalakshmi |
+|---|---|---|
+| City Ordinary, Metro Express | 2019 circular city table + 2025 infra fare | ₹0 |
+| Metro Deluxe | Reported km bands after the March 2026 cut: ≤2 km ₹15, ≤4 ₹25, ≤6 ₹30, ≤14 ₹40, ≤20 ₹45 (none beyond 20 km) | pays |
+| Metro Luxury AC, e-Garuda | **No published fare found → blocked** | pays |
+| Palle Velugu, Express / Deluxe | 2019 circular | ₹0 / pays |
+| Pushpak | Reported day zone fares to the airport: Gachibowli, Kothaguda, Shilparamam ₹150; JBS, JNTU, Lingampally, Allwyn X Road ₹200; Miyapur X Road ₹250. From the airport: Shamshabad ₹200, JBS/JNTU/Miyapur/Lingampally ₹450 | pays |
+
+**Ticket types** — two rows on Home (tap to add, or say them):
+
+| Row | Ticket | Price |
+|---|---|---|
+| Journey | Adult (Full), Child (Half), Mahalakshmi ₹0, Senior, Student | stage / zone fare; Half = circular rule (city: prototype 50%); Senior/Student passes are not verified, so the conductor may charge full fare |
+| Passes & add-ons | T-24 Non-AC | ₹150 on City Ordinary, Metro Express, Metro Deluxe (reported) |
+| | T-24 AC | ₹160 on all city buses, not Pushpak (TGSRTC web page, may be outdated) |
+| | Pass Upgrade (Combi) | ₹20 per journey: Palle Velugu pass on Express/e-Express, Express pass on Deluxe/e-Deluxe (reported, from 14 Nov 2026). The ₹10 figure some remember is an older student scheme |
+| | Luggage / Parcel, Penalty | **No published rate found** — the conductor types the amount from the official chart / notice (₹1–5000) |
+| | Excess Fare | Over-travel: the normal full fare for the extra stretch |
+
+Passes, upgrades, luggage and penalties need no destination.
+
+**Payment**: a paid preview shows **SCAN TO PAY ₹…** with a UPI QR built by the server from
+`UPI_VPA` / `UPI_PAYEE_NAME` (there is no default merchant ID, and nothing is a TGSRTC account).
+One-tap actions: **Cash · Print** (conductor has the cash), **UPI QR · Print** (ticket saved as
+*awaiting payment* until the conductor taps *Payment Verified* in their UPI app), **Card Tap ·
+Print** (paid on the bank's card machine; no card terminal is connected), or **Print ₹0 Ticket**.
+The method (`cash` / `upi` / `card` / `free`) is stored per ticket, and Today's shift shows the
+payment split.
+
 ### On-bus operations
 
 | Feature | How it works |
@@ -419,7 +458,7 @@ Stop distances are approximate.
 | `GET /api/health` | `{"ok": true}` |
 | `GET /api/routes` | Routes, stops, ticket types, bus categories, fare note, cancel window |
 | `POST /api/parse` | Understand `{text}` or `{alternatives:[{text,confidence}]}` for a route/stop |
-| `POST /api/tickets` | Issue tickets (server re-prices and validates). Optional `txn_id` makes it idempotent; the response includes `payment` (state, amount, UPI link + QR) |
+| `POST /api/tickets` | Issue tickets (server re-prices and validates). Optional `txn_id` makes it idempotent, `amounts` prices luggage / penalty, `pay_mode` (`cash` / `upi` / `card`) records a one-tap payment; the response includes `payment` (state, amount, UPI link + QR) |
 | `POST /api/tickets/payment` | `{batch_id, action: "cash" \| "upi_verified"}` — conductor confirms payment for one ticket |
 | `GET /api/tickets` | Recent tickets |
 | `POST /api/tickets/cancel-last` | Cancel the last ticket within the window |
@@ -428,6 +467,8 @@ Stop distances are approximate.
 | `GET /api/occupancy?route_id=&service=&stop_index=&since=&reserved=` | Reservation buses: seats taken (booked + on-bus tickets), free, capacity, `seats_available` / `full`. Other buses: `{"tracked": false}` |
 | `POST /api/alerts` | Depot log entry `{route_id, stop_index, kind: delay\|breakdown\|condition\|other, minutes?, note}` |
 | `GET /api/alerts` | Today's depot log |
+| `POST /api/price` | Price an order without saving it (`amounts` for luggage / penalty) |
+| `GET /api/upi-preview?amount=&ref=` | "Scan to pay" QR for a draft (only when UPI is configured) |
 
 ## AI assistance disclosure
 

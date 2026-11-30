@@ -161,7 +161,12 @@
         <span id="stateBadge"></span>
         <label for="stateSelect" class="sr-only" data-i18n="state">State</label>
         <select id="stateSelect" class="state-select"></select>
-        <span class="scheme-pill" id="schemePill"><svg aria-hidden="true"><use href="#i-scheme"/></svg><span id="schemeText"></span></span>
+        <!-- Duty mode: picked once at the start of a trip (TGSRTC-style service groups) -->
+        <div class="duty" id="dutyTabs" role="tablist" aria-label="Duty mode">
+          <button type="button" role="tab" data-duty="city" aria-selected="true"><span data-i18n="duty_city">City</span></button>
+          <button type="button" role="tab" data-duty="district" aria-selected="false"><span data-i18n="duty_district">District</span></button>
+          <button type="button" role="tab" data-duty="intercity" aria-selected="false"><span data-i18n="duty_intercity">Intercity ✈</span></button>
+        </div>
       </div>
 
       <div class="field-pill">
@@ -247,13 +252,25 @@
           <div class="pay-actions" id="payActions">
             <button type="button" class="btn primary" id="cashBtn" data-i18n="cash_received">Cash Received</button>
             <button type="button" class="btn ghost" id="upiBtn" data-i18n="payment_verified">Payment Verified</button>
+            <button type="button" class="btn ghost" id="cardPaidBtn" data-i18n="card_paid">Card paid</button>
           </div>
           <button type="button" class="btn ghost pay-done" id="payDoneBtn" hidden data-i18n="pay_done">Done · next passenger</button>
         </div>
 
+        <div class="quick" id="quickPanel">
+          <p class="quick-title" data-i18n="quick_title">Speak, or tap tickets</p>
+          <div class="quick-row primary" id="keypad" aria-label="Journey tickets"></div>
+          <div class="quick-row special" id="keypadSpecial" aria-label="Passes and add-ons"></div>
+          <div class="quick-go">
+            <label class="sr-only" for="keypadDest">Destination</label>
+            <select id="keypadDest"></select>
+            <button type="button" class="link-btn" id="keypadClear" data-i18n="clear">Clear</button>
+            <button type="button" class="btn primary small" id="keypadGo" data-i18n="show_ticket">Show ticket</button>
+          </div>
+        </div>
+
         <div class="receipt" id="receipt" aria-live="polite">
-          <div class="receipt-empty" id="receiptEmpty">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>
+          <div class="receipt-empty" id="receiptEmpty" hidden>
             <p data-i18n="receipt_empty">Your ticket preview appears here</p>
           </div>
           <div class="receipt-body" id="receiptBody" hidden>
@@ -289,16 +306,24 @@
             <div class="total-row"><span data-i18n="total">Total</span><strong id="rTotal"></strong></div>
             <div class="free-pass" id="rFree" hidden data-i18n="free_pass">₹0 FREE PASS</div>
             <p class="fare-flag" id="rFareFlag"></p>
+            <div class="scan" id="rScan" hidden>
+              <svg class="qr" id="rQr" role="img" aria-label="UPI QR code to scan and pay"></svg>
+              <div class="scan-info">
+                <span class="scan-badge" id="rScanBadge">SCAN TO PAY</span>
+                <small id="rScanNote"></small>
+              </div>
+            </div>
             <div class="printed" id="rPrinted" hidden>
               <span class="caption" data-i18n="ticket_no">Ticket no.</span>
               <strong class="mono" id="rBatch"></strong>
               <span class="printed-state" id="rState">Saved ✓</span>
             </div>
-            <div class="actions" id="rActions">
+            <div class="actions pay-modes" id="rActions">
+              <button type="button" class="btn primary" id="printFreeBtn" data-i18n="print_free">Print ₹0 Ticket</button>
+              <button type="button" class="btn primary" id="payCashBtn" data-mode="cash" data-i18n="cash_print">Cash · Print</button>
+              <button type="button" class="btn primary" id="payUpiBtn" data-mode="upi" data-i18n="upi_print">UPI QR · Print</button>
+              <button type="button" class="btn primary" id="payCardBtn" data-mode="card" data-i18n="card_print">Card Tap · Print</button>
               <button type="button" class="btn ghost" id="discardBtn" data-i18n="discard">Discard</button>
-              <button type="button" class="btn primary" id="printBtn">
-                <span data-i18n="issue">Issue ticket</span> <span class="go" aria-hidden="true">›</span>
-              </button>
             </div>
             <div class="actions" id="rAfter" hidden>
               <button type="button" class="btn ghost" id="cancelLastBtn"><span data-i18n="cancel_last">Cancel last</span> <span class="mono" id="cancelCountdown"></span></button>
@@ -324,6 +349,7 @@
           <div><span class="caption" data-i18n="by_voice">By voice</span><strong id="sVoice">–</strong></div>
         </div>
         <div class="shift-types" id="sTypes"></div>
+        <div class="shift-split" id="sSplit"></div>
       </section>
       <p class="muted small" data-i18n="shift_note">Computed from tickets saved on this device today. Cancelled tickets are not counted.</p>
       <section class="card depot-card" aria-labelledby="depotTitle">
@@ -355,14 +381,6 @@
         <button type="button" class="btn primary" id="cardTap" data-i18n="card_btn">💳 Simulate card tap</button>
       </section>
 
-      <section class="card tool">
-        <h3 data-i18n="keypad_title">Keypad (backup)</h3>
-        <div class="keypad" id="keypad"></div>
-        <label class="field"><span data-i18n="destination">Destination</span>
-          <select id="keypadDest"></select>
-        </label>
-        <button type="button" class="btn primary" id="keypadGo" data-i18n="show_receipt">Show receipt</button>
-      </section>
 
       <section class="card tool">
         <h3 data-i18n="typed_title">Type instead of speaking</h3>

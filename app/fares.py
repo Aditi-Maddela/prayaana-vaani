@@ -57,6 +57,12 @@ SOURCES = {
     "A2025": "Andhra Pradesh Stree Shakti coverage (news reports, not an official order)",
     "K2026": "KSRTC Bengaluru-Mysuru fare after the 05.11.2026 revision (news report)",
     "P2026": "Pushpak airport day fares after the 07.10.2026 cut (airportbus.in report)",
+    "D2026": "Metro Deluxe km fares after the March 2026 cut (NewsMeter / Hyderabad Mail reports)",
+    "T2026": "T-24 adult day ticket Rs 150 on City Ordinary, Metro Express and Metro Deluxe "
+             "(Telangana Today / Siasat reports)",
+    "TAC": "T-24 for AC city buses Rs 160 (TGSRTC 'Marketing Schemes' web page - may be outdated)",
+    "U2026": "Monthly-pass combi ticket: Rs 20 per journey to ride one category higher, "
+             "from 14.11.2026 (Telangana Today / Siasat reports)",
 }
 
 # City stage table, Annexure B of [C2019]: fare by number of 2-km stages (1..20).
@@ -81,12 +87,22 @@ SERVICES = [
      "fare_source": "C2019+I2025", "scheme": "city", "table": "metro_express", "infra": True},
     {"id": "e_express", "label": "E-Express (electric)", "kind": "city", "fare_source": None},
     {"id": "e_metro_ac", "label": "E-Metro AC (electric)", "kind": "city", "fare_source": None},
+    # Metro Deluxe: reported km fares after the March 2026 cut [D2026]. Up to 20 km only.
+    {"id": "metro_deluxe", "label": "Metro Deluxe", "kind": "city", "fare_source": "D2026",
+     "scheme": "km_table", "km_table": [(2, 15), (4, 25), (6, 30), (14, 40), (20, 45)]},
+    {"id": "metro_luxury_ac", "label": "Metro Luxury AC", "kind": "city", "fare_source": None},
+    {"id": "e_garuda", "label": "e-Garuda (AC)", "kind": "district", "fare_source": None},
     # Airport: Pushpak AC. Only the reported stop pairs are priced; direction matters.
     {"id": "pushpak_ac", "label": "Pushpak AC (airport)", "kind": "airport",
      "fare_source": "P2026", "scheme": "pairs",
-     "basis": "Reported Pushpak day fare (6 am-10 pm, airportbus.in, 07.10.2026) for this "
-              "stop pair and direction only; night fares are lower - check before charging",
-     "pairs": {("jbs", "rgia"): 200, ("rgia", "jbs"): 450, ("rgia", "shamshabad"): 200}},
+     "basis": "Reported Pushpak day zone fare (6 am-10 pm, airportbus.in, 07.10.2026) for this "
+              "boarding point and direction only; night fares are lower - check before charging",
+     # Zone fares by boarding point towards the airport, and from the airport.
+     "pairs": {("gachibowli", "rgia"): 150, ("kothaguda", "rgia"): 150, ("shilparamam", "rgia"): 150,
+               ("jbs", "rgia"): 200, ("jntu", "rgia"): 200, ("lingampally", "rgia"): 200,
+               ("allwyn_x_road", "rgia"): 200, ("miyapur", "rgia"): 250,
+               ("rgia", "shamshabad"): 200, ("rgia", "jbs"): 450, ("rgia", "jntu"): 450,
+               ("rgia", "miyapur"): 450, ("rgia", "lingampally"): 450}},
     {"id": "palle_velugu", "label": "Palle Velugu", "kind": "district",
      "fare_source": "C2019", "scheme": "palle", "paise_per_km": 83, "minimum": 10},
     {"id": "express", "label": "Express", "kind": "district",
@@ -130,6 +146,19 @@ SERVICES = [
 ]
 for _s in SERVICES:
     _s.setdefault("state", "TG")
+
+# Duty mode (the 3 segments a conductor picks at the start of a trip).
+INTERCITY = {"pushpak_ac", "super_luxury", "e_super_luxury", "e_garuda", "rajadhani",
+             "lahari_ac", "lahari_non_ac", "ksrtc_rajahamsa", "ksrtc_airavat",
+             "ap_ultra_deluxe", "ap_super_luxury"}
+
+
+def duty_mode(service_id):
+    """city | district | intercity"""
+    s = SERVICES_BY_ID[service_id]
+    if service_id in INTERCITY or s["kind"] == "airport":
+        return "intercity"
+    return "city" if s["kind"] == "city" else "district"
 
 # Bus categories whose seats are booked in advance (reservation services).
 # Only these show seat occupancy: on local / ordinary buses people just board,
@@ -213,6 +242,11 @@ def fare(service_id, km, pair=None):
         if svc.get("infra"):                                   # [I2025]
             base += 5 if stages <= 3 else 10
         return base
+    if svc["scheme"] == "km_table":      # reported km bands, nothing beyond the last one
+        for upto, price in svc["km_table"]:
+            if km <= upto + 1e-9:
+                return price
+        return None
     if svc["scheme"] == "palle":
         # Annexure A: 5-km stages, 83 paise/km rounded UP to the rupee, minimum ₹10.
         stage_km = 5 * max(1, math.ceil(km / 5 - 1e-9))
@@ -222,11 +256,32 @@ def fare(service_id, km, pair=None):
     return max(svc["minimum"], _round_up(raw, svc["round_to"]))
 
 
+# ---------------------------------------------------------------------------
+# Special tickets (second row on the conductor's screen)
+#   flat    one fixed price, valid only on the listed bus categories
+#   manual  no published rate found: the CONDUCTOR types the amount from the
+#           official chart (luggage) or the penalty notice; the app never guesses
+#   excess  over-travel: the normal full fare for the extra stretch
+# ---------------------------------------------------------------------------
+FLAT_TICKETS = {
+    "t24": {"price": 150, "source": "T2026",
+            "valid": {"city_ordinary", "metro_express", "metro_deluxe"}},
+    "t24_ac": {"price": 160, "source": "TAC",
+               "valid": {"city_ordinary", "metro_express", "metro_deluxe", "metro_luxury_ac",
+                         "e_metro_ac", "e_express"}},          # all city buses, not Pushpak
+    "upgrade": {"price": 20, "source": "U2026",               # Palle Velugu MST -> Express,
+                "valid": {"express", "e_express", "deluxe", "e_deluxe"}},   # Express MST -> Deluxe
+}
+MANUAL_TICKETS = {"luggage", "penalty"}
+MAX_MANUAL_AMOUNT = 5000
+JOURNEY_TYPES = {"full", "half", "mahalakshmi", "senior", "student", "excess"}
+
+
 def eligibility(type_id, service_id):
     """Does this passenger type travel free on this bus?
     Returns "pays", "free" or "unverified" - never guesses "free"."""
-    if type_id in ("full", "half"):     # a child pays the Half Ticket fare
-        return "pays"
+    if type_id in ("full", "half", "excess") or type_id in FLAT_TICKETS or type_id in MANUAL_TICKETS:
+        return "pays"                   # a child pays the Half Ticket fare
     if type_id == "mahalakshmi":     # the state's free scheme for women
         scheme = STATES[SERVICES_BY_ID[service_id]["state"]]["scheme"]
         if service_id in scheme["free"]:
@@ -267,9 +322,26 @@ def half_basis(service_id):
     return text + " per TSRTC circular 03.12.2019."
 
 
+def special_basis(tickets):
+    """Where each special ticket's price comes from (shown on the receipt)."""
+    parts = []
+    for t in ("t24", "t24_ac", "upgrade"):
+        if t in tickets:
+            f = FLAT_TICKETS[t]
+            parts.append("%s ₹%d: %s." % (data.TYPES_BY_ID[t]["label"], f["price"], SOURCES[f["source"]]))
+    if any(t in tickets for t in MANUAL_TICKETS):
+        parts.append("Luggage / penalty: no published rate found - amount entered by the conductor.")
+    if "excess" in tickets:
+        parts.append("Excess fare = full fare for the extra stretch travelled.")
+    return " ".join(parts)
+
+
 def fare_basis(svc, km):
     if svc["fare_source"] is None:
         return "No sourced fare for %s - ticket cannot be issued." % svc["label"]
+    if svc["scheme"] == "km_table":
+        return ("Reported Metro Deluxe fare after the March 2026 cut (news reports), up to 20 km; "
+                "distance %s km is approximate." % km)
     if svc["scheme"] == "pairs":
         return "%s; distance %s km is approximate." % (svc["basis"], km)
     parts = ["Indicative base fare per TSRTC circular 03.12.2019"]
@@ -278,7 +350,7 @@ def fare_basis(svc, km):
     return " ".join(parts) + "; excludes cess/GST; distance %s km is approximate." % km
 
 
-def build_order(route_id, service, from_index, to_index, tickets):
+def build_order(route_id, service, from_index, to_index, tickets, amounts=None):
     """Validate a ticket request and price it. Raises ValueError on bad input.
     tickets = {"mahalakshmi": 2, "full": 1}
 
@@ -302,12 +374,15 @@ def build_order(route_id, service, from_index, to_index, tickets):
         raise ValueError("stop indexes must be integers")
     if not (0 <= from_index < len(stops) and 0 <= to_index < len(stops)):
         raise ValueError("stop index out of range")
-    if to_index <= from_index:
-        raise ValueError("destination must be ahead of boarding stop")
     if not isinstance(tickets, dict) or not tickets:
         raise ValueError("no tickets")
     if set(tickets) - set(data.TYPE_ORDER):
         raise ValueError("unknown ticket type")
+    journey = any(t in JOURNEY_TYPES for t in tickets)
+    # Passes, upgrades, luggage and penalties need no destination (same stop is fine).
+    if to_index < from_index or (journey and to_index == from_index):
+        raise ValueError("destination must be ahead of boarding stop")
+    amounts = amounts if isinstance(amounts, dict) else {}
 
     svc = SERVICES_BY_ID[service]
     scheme = STATES[svc["state"]]["scheme"]
@@ -327,7 +402,28 @@ def build_order(route_id, service, from_index, to_index, tickets):
         label = scheme["name"] if type_id == "mahalakshmi" else data.TYPES_BY_ID[type_id]["label"]
         rule = eligibility(type_id, service)
         each, status = full, None
-        if rule == "free":
+        if type_id in FLAT_TICKETS:
+            flat = FLAT_TICKETS[type_id]
+            if service in flat["valid"]:
+                each, status = flat["price"], "paid"
+            else:
+                each, status = None, "not_valid"
+                warn(type_id, "ticket_not_valid", "%s is not valid on %s" % (label, svc["label"]))
+        elif type_id in MANUAL_TICKETS:
+            amount = amounts.get(type_id)
+            if isinstance(amount, int) and not isinstance(amount, bool) \
+                    and 0 < amount <= MAX_MANUAL_AMOUNT:
+                each, status = amount, "paid"
+            else:
+                each, status = None, "amount_needed"
+                warn(type_id, "amount_needed", "%s: enter the amount from the official chart"
+                     % label)
+        elif type_id == "excess":                       # over-travel: full fare for the stretch
+            status = "paid" if full is not None else "fare_unverified"
+            if full is None:
+                warn(type_id, "fare_unverified", "Fare for %s needs verification - excess fare "
+                     "cannot be charged" % svc["label"])
+        elif rule == "free":
             each, status = 0, "free"
         elif rule == "unverified":
             status = "eligibility_unverified"
@@ -359,7 +455,7 @@ def build_order(route_id, service, from_index, to_index, tickets):
         raise ValueError("no tickets")
     # Also for ₹0 scheme tickets: the zero ticket records the fare the state
     # reimburses, so without a sourced fare even a free ticket is not issued.
-    if full is None and not any(w["code"] == "fare_unverified" for w in warnings):
+    if journey and full is None and not any(w["code"] == "fare_unverified" for w in warnings):
         if any(l["status"] == "free" for l in lines):
             msg = ("Fare for %s on this trip needs verification - even a ₹0 %s ticket "
                    "records that fare, so it cannot be issued" % (svc["label"], scheme["name"]))
@@ -373,10 +469,13 @@ def build_order(route_id, service, from_index, to_index, tickets):
            "from": data.stop_name(stops[from_index][0]), "to": data.stop_name(stops[to_index][0]),
            "km": km, "stops_travelled": to_index - from_index,
            "lines": lines, "total": total, "printable": not warnings, "warnings": warnings,
-           "can_charge_full": bool(warnings) and full is not None,
+           "can_charge_full": bool(warnings) and full is not None and journey
+           and not any(w["code"] == "amount_needed" for w in warnings),
            "fare_verified": full is not None, "fare_source": svc["fare_source"],
            "half_basis": half_basis(service) if "half" in tickets else None,
-           "fare_basis": fare_basis(svc, km) if full is not None or svc["fare_source"] is None
+           "special_basis": special_basis(tickets) or None,
+           "fare_basis": "" if not journey else
+           fare_basis(svc, km) if full is not None or svc["fare_source"] is None
            else "No reported fare for this stop pair - ticket cannot be issued."
            if svc["scheme"] == "pairs"
            else "No sourced fare beyond the 20-stage city table - ticket cannot be issued."}
@@ -406,7 +505,7 @@ def public_services():
     return [{"id": s["id"], "label": s["label"], "kind": s["kind"], "state": s["state"],
              "fare_verified": s["fare_source"] is not None, "fare_source": s["fare_source"],
              "fare_partial": s.get("scheme") == "pairs", "icon": service_icon(s),
-             "reservation": s["id"] in RESERVATION_SERVICES,
+             "reservation": s["id"] in RESERVATION_SERVICES, "duty": duty_mode(s["id"]),
              "mahalakshmi": eligibility("mahalakshmi", s["id"]),
              "half": (None if s["fare_source"] is None or child_rule(s["id"]) is None
                       else child_rule(s["id"])["source"])}

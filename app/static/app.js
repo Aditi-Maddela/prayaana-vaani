@@ -22,6 +22,8 @@ const state = {
   routes: [], types: [], services: [], fareNote: "", cancelWindow: 30,
   states: [], stateId: "TG",   // per-state config from /api/routes (TG, KA, AP, ...)
   uiLang: "te",       // screen language: "en" | "te" (the EN | తెలుగు switch)
+  duty: "city",       // duty mode: city | district | intercity (picked once per trip)
+  upi: { available: false, reason: "" },
   trip: null,         // { route, since } - load bar counts tickets issued since "since"
   capacity: 50,
   routeId: "R39", stopIndex: 0, service: null, lang: "te",
@@ -40,6 +42,7 @@ function loadSettings() {
     const saved = JSON.parse(localStorage.getItem("pv-settings") || "{}");
     if (LANGS[saved.lang]) state.lang = saved.lang;
     if (saved.uiLang === "en" || saved.uiLang === "te") state.uiLang = saved.uiLang;
+    if (["city", "district", "intercity"].includes(saved.duty)) state.duty = saved.duty;
     if (saved.trip && typeof saved.trip.route === "string" && typeof saved.trip.since === "number") state.trip = saved.trip;
     if (typeof saved.routeId === "string") state.routeId = saved.routeId;
     if (Number.isInteger(saved.stopIndex)) state.stopIndex = saved.stopIndex;
@@ -49,7 +52,7 @@ function loadSettings() {
 function saveSettings() {
   try {
     localStorage.setItem("pv-settings", JSON.stringify({
-      lang: state.lang, uiLang: state.uiLang, trip: state.trip,
+      lang: state.lang, uiLang: state.uiLang, trip: state.trip, duty: state.duty,
       routeId: state.routeId, stopIndex: state.stopIndex, service: state.service }));
   } catch (e) { /* ignore */ }
 }
@@ -152,6 +155,19 @@ const UI = {
     reset: "Delete all of today's demo tickets", passengers: "passengers", full_word: "full",
     load_note: "Seat status feed for reservation buses (prototype · not linked to Gamyam or any booking system)", new_trip: "New trip",
     nfc_btn: "NFC pass tap", seats_available: "Seats available", full: "Full", seats_word: "seats",
+    duty_city: "City", duty_district: "District", duty_intercity: "Intercity ✈",
+    duty_city_full: "City Services (Greater Hyderabad)", duty_district_full: "District Services",
+    duty_intercity_full: "Intercity & Airport (Pushpak / Garuda)",
+    quick_title: "Speak, or tap tickets", clear: "Clear", show_ticket: "Show ticket",
+    no_dest: "Here · no destination (pass / luggage)", p_full: "Adult (Full)", p_half: "Child (Half)",
+    p_free: "{scheme} ₹0", p_senior: "Senior", p_student: "Student", not_on_this_bus: "not valid on {service}",
+    print_free: "Print ₹0 Ticket", cash_print: "Cash · Print", upi_print: "UPI QR · Print",
+    card_print: "Card Tap · Print", card_paid: "Card paid", scan_to_pay: "SCAN TO PAY {amount}",
+    scan_note: "Prototype payee: {name}. Scanning is not payment - check your UPI app.",
+    upi_off: "UPI not set up ({reason}) - cash or card", amount_label: "Amount ₹", set: "Set",
+    l_amount: "enter amount", paid_cash: "Paid · cash ✓", paid_card: "Paid · card ✓",
+    split_cash: "cash", split_upi: "UPI", split_card: "card", split_free: "free tickets",
+    pay_split: "Payment split",
     booked: "{n} booked", booked_ask: "Seats booked in advance for this trip (from the reservation chart, 0-{max}):",
     seat_title: "{taken}/{cap} seats taken ({booked} booked + {onbus} tickets on the bus) · {free} free",
     stop: "Stop", stops: "stops", terminus: "TERMINUS", stage: "stage", stages: "stages",
@@ -205,6 +221,19 @@ const UI = {
     reset: "ఈరోజు డెమో టికెట్లన్నీ తొలగించు", passengers: "ప్రయాణికులు", full_word: "నిండింది",
     load_note: "రిజర్వేషన్ బస్సుల సీట్ల సమాచారం (ప్రోటోటైప్ · గమ్యం లేదా బుకింగ్ వ్యవస్థతో అనుసంధానం లేదు)", new_trip: "కొత్త ట్రిప్",
     nfc_btn: "NFC పాస్ తాకండి", seats_available: "సీట్లు ఉన్నాయి", full: "నిండింది", seats_word: "సీట్లు",
+    duty_city: "సిటీ", duty_district: "జిల్లా", duty_intercity: "ఇంటర్‌సిటీ",
+    duty_city_full: "సిటీ సర్వీసులు (గ్రేటర్ హైదరాబాద్)", duty_district_full: "జిల్లా సర్వీసులు",
+    duty_intercity_full: "ఇంటర్‌సిటీ & ఎయిర్‌పోర్ట్ (పుష్పక్ / గరుడ)",
+    quick_title: "మాట్లాడండి, లేదా టికెట్లు తాకండి", clear: "తొలగించు", show_ticket: "టికెట్ చూపించు",
+    no_dest: "ఇక్కడే · గమ్యం లేదు (పాస్ / లగేజీ)", p_full: "పెద్దలు (ఫుల్)", p_half: "పిల్లలు (హాఫ్)",
+    p_free: "{scheme} ₹0", p_senior: "సీనియర్", p_student: "విద్యార్థి", not_on_this_bus: "{service}లో చెల్లదు",
+    print_free: "₹0 టికెట్ ప్రింట్", cash_print: "నగదు · ప్రింట్", upi_print: "UPI QR · ప్రింట్",
+    card_print: "కార్డ్ · ప్రింట్", card_paid: "కార్డ్ చెల్లింపు", scan_to_pay: "స్కాన్ చేసి {amount} చెల్లించండి",
+    scan_note: "ప్రోటోటైప్ చెల్లింపుదారు: {name}. స్కాన్ చేయడం చెల్లింపు కాదు - మీ UPI యాప్‌లో సరిచూడండి.",
+    upi_off: "UPI సెటప్ కాలేదు ({reason}) - నగదు లేదా కార్డ్", amount_label: "మొత్తం ₹", set: "సెట్",
+    l_amount: "మొత్తం నమోదు చేయండి", paid_cash: "చెల్లించారు · నగదు ✓", paid_card: "చెల్లించారు · కార్డ్ ✓",
+    split_cash: "నగదు", split_upi: "UPI", split_card: "కార్డ్", split_free: "ఉచిత టికెట్లు",
+    pay_split: "చెల్లింపుల విభజన",
     booked: "{n} బుక్", booked_ask: "ఈ ట్రిప్‌కు ముందుగా బుక్ అయిన సీట్లు (రిజర్వేషన్ చార్ట్ నుండి, 0-{max}):",
     seat_title: "{taken}/{cap} సీట్లు నిండాయి ({booked} బుక్ + బస్సులో {onbus} టికెట్లు) · {free} ఖాళీ",
     stop: "స్టాప్", stops: "స్టాప్‌లు", terminus: "చివరి స్టాప్", stage: "స్టేజ్", stages: "స్టేజ్‌లు",
@@ -369,13 +398,16 @@ function renderRoute() {
   const r = route();
   const lastI = r.stops.length - 1;
   state.stopIndex = Math.max(0, Math.min(state.stopIndex, lastI));   // can reach the terminus
-  if (!r.services.includes(state.service))      // only buses that run here; prefer one with a sourced fare
-    state.service = r.services.find((id) => service(id).fare_verified) || r.services[0];
+  // A route reached by voice may belong to another duty mode: follow it.
+  if (!r.services.some(inDuty)) { state.duty = service(r.services[0]).duty || "city"; renderRouteOptions(); }
+  const tiers = r.services.filter(inDuty);
+  if (!tiers.includes(state.service))      // only this duty's buses on this route; prefer a sourced fare
+    state.service = tiers.find((id) => service(id).fare_verified) || tiers[0];
   const stop = stopAt(state.stopIndex);
   if (r.state && r.state !== state.stateId) { state.stateId = r.state; renderRouteOptions(); }
   const sc = stateCfg();
   $("stateSelect").value = sc.id;
-  $("schemeText").textContent = u("free_for_women", { scheme: schemeName(sc) });
+  renderDutyTabs();
   $("stateBadge").replaceChildren(stateBadge(sc));
   $("hdrState").replaceChildren(stateBadge(sc), sc.rtc);
   $("cardScheme").textContent = sc.scheme.name;
@@ -387,7 +419,7 @@ function renderRoute() {
     : `${u("stop").toUpperCase()} ${state.stopIndex + 1}/${r.stops.length} · ${stop.km} km`;
   $("prevStop").disabled = state.stopIndex === 0;
   $("nextStop").disabled = state.stopIndex >= lastI;
-  $("serviceChips").replaceChildren(...r.services.map((id) => {
+  $("serviceChips").replaceChildren(...tiers.map((id) => {
     const svc = service(id);
     return el("button", { type: "button", role: "radio", "aria-checked": String(id === state.service),
       class: svc.fare_verified ? "" : "no-fare",
@@ -399,7 +431,7 @@ function renderRoute() {
         : svc.mahalakshmi === "free" ? u("free_tag", { scheme: schemeName(sc) }) : svc.mahalakshmi === "pays" ? u("all_pay")
         : u("check_tag", { scheme: schemeName(sc) })));
   }));
-  renderKeypadDest();
+  renderKeypad();
   renderRadar();
   ensureTrip();
   refreshLoad();
@@ -415,9 +447,30 @@ function moveStop(step) {
   const rc = state.receipt;
   if (rc && !rc.printed && rc.order.from_index < state.stopIndex) clearReceipt();
 }
-/** Route dropdown shows only the selected state's corridors (data-driven). */
+/** Is this bus category part of the selected duty mode? */
+const inDuty = (sid) => (service(sid).duty || "city") === state.duty;
+function renderDutyTabs() {
+  document.querySelectorAll("#dutyTabs button").forEach((b) => {
+    b.setAttribute("aria-selected", String(b.dataset.duty === state.duty));
+    b.title = u("duty_" + b.dataset.duty + "_full");
+  });
+}
+/** Duty mode, picked once at the start of a trip: City / District / Intercity & Airport. */
+function changeDuty(duty) {
+  state.duty = duty;
+  renderRouteOptions();
+  const r = route();
+  if (!r.services.some(inDuty)) {
+    const first = state.routes.find((x) => (x.state || "TG") === state.stateId && !x.id.endsWith("-R")
+      && x.services.some(inDuty));
+    if (first) { changeRoute(first.id); }
+  } else renderRoute();
+  setPrompt(u("duty_" + duty + "_full"));
+}
+
+/** Route dropdown: the selected state's corridors that this duty mode serves. */
 function renderRouteOptions() {
-  const mine = state.routes.filter((r) => (r.state || "TG") === state.stateId);
+  const mine = state.routes.filter((r) => (r.state || "TG") === state.stateId && r.services.some(inDuty));
   const group = (kind, label) => {
     const rs = mine.filter((r) => r.kind === kind);
     return rs.length ? [el("optgroup", { label }, ...rs.map((r) => el("option", { value: r.id }, r.name)))] : [];
@@ -453,7 +506,7 @@ function changeService(service) {
   if (svc && !svc.fare_verified)
     setPrompt(u("no_fare_prompt", { service: svc.label }), "ask");
   const rc = state.receipt;
-  if (rc && !rc.printed) priceOrder(rc.order.from_index, rc.order.to_index, ticketsOf(rc.order), rc.method, rc.transcript);
+  if (rc && !rc.printed) priceOrder(rc.order.from_index, rc.order.to_index, ticketsOf(rc.order), rc.method, rc.transcript, rc.amounts);
 }
 
 /* ====================== 5. SPEECH-TO-TEXT ====================== */
@@ -795,16 +848,12 @@ async function logForDepot(log) {
 function clearPending() { state.pending = { tickets: null, stop: null, count: null }; setChoices([]); }
 
 /** Price a known trip (keypad, service change) through the same /api/parse. */
-async function priceOrder(fromIndex, toIndex, tickets, method, transcript) {
-  const from = stopAt(fromIndex), to = stopAt(toIndex);
-  const text = fromIndex === state.stopIndex ? to.name : `from ${from.name} to ${to.name}`;
+async function priceOrder(fromIndex, toIndex, tickets, method, transcript, amounts = {}) {
   try {
-    const res = await api("/api/parse", {
-      text, route_id: state.routeId, current_index: state.stopIndex,
-      service: state.service, pending_tickets: tickets });
-    debug({ sent: { text, pending_tickets: tickets }, received: res });
-    if (res.status === "ok") showReceipt(res.order, method, transcript);
-    else setPrompt(t("not_understood"), "error");
+    const res = await api("/api/price", { route_id: state.routeId, service: state.service,
+      from_index: fromIndex, to_index: toIndex, tickets, amounts });
+    debug({ sent: { tickets, amounts }, received: res });
+    showReceipt(res.order, method, transcript, amounts);
   } catch (e) { setPrompt(e.message, "error"); }
 }
 
@@ -1040,10 +1089,10 @@ function newTxnId() {
   return "t-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12);
 }
 
-function showReceipt(order, method, transcript) {
+function showReceipt(order, method, transcript, amounts = {}) {
   // Any change (new sentence, correction, category switch, charge full fare)
   // is a NEW draft with a NEW transaction id. Nothing is saved yet, so no QR.
-  state.receipt = { order, method, transcript, printed: null, cancelled: false, txn: newTxnId() };
+  state.receipt = { order, method, transcript, amounts, printed: null, cancelled: false, txn: newTxnId() };
   state.radarHint = null;
   renderReceipt();
 }
@@ -1051,8 +1100,9 @@ function clearReceipt() { state.receipt = null; renderReceipt(); renderRadar(); 
 
 function renderReceipt() {
   const rc = state.receipt;
-  $("receiptEmpty").hidden = !!rc;
+  $("receiptEmpty").hidden = true;
   $("receiptBody").hidden = !rc;
+  $("quickPanel").hidden = !!rc && !rc.printed;
   if (!rc) return;
   const o = rc.order, toStop = stopAt(o.to_index);
   $("rService").textContent = (o.service_label || service(o.service).label).toUpperCase() + " · " + o.route_id;
@@ -1063,7 +1113,8 @@ function renderReceipt() {
   $("rBadges").replaceChildren(stateBadge(sc), Object.assign(svcIcon(rsvc.icon), {}));
   $("rBadges").title = `${sc.name} · ${CATEGORY_NAME[rsvc.icon] || ""}`;
   $("rFrom").textContent = o.from;
-  $("rTo").textContent = o.to;
+  const noTrip = o.to_index === o.from_index;            // pass / luggage / penalty only
+  $("rTo").textContent = noTrip ? "—" : o.to;
   $("rToLocal").textContent = toStop ? (state.lang === "en" ? toStop.te : localName(toStop)) : "";
   $("rStops").textContent = `${o.stops_travelled} ${u(o.stops_travelled === 1 ? "stop" : "stops")} · ${o.km} km` +
     (o.stages ? ` · ${o.stages} ${u(o.stages === 1 ? "stage" : "stages")}` : "");
@@ -1071,15 +1122,27 @@ function renderReceipt() {
     const info = typeInfo(l.type);
     const blocked = l.status !== "free" && l.status !== "paid";
     const note = { free: u("l_free"), not_valid: u("l_not_valid"), eligibility_unverified: u("l_verify"),
-                   fare_unverified: u("l_fare_unverified") }[l.status] || u("l_each", { amount: rupees(l.fare_each) });
+                   fare_unverified: u("l_fare_unverified"), amount_needed: u("l_amount") }[l.status]
+      || u("l_each", { amount: rupees(l.fare_each) });
     const local = info[state.uiLang === "te" ? "te" : state.lang];
     const [main, sub] = state.uiLang === "te" && info.te ? [info.te, info.label]      // Telugu first on a Telugu screen
       : [info.label, state.lang === "en" ? "" : (local || "")];
-    return el("li", { class: blocked ? "ineligible" : "" },
+    const manual = ["luggage", "penalty"].includes(l.type) && !rc.printed;
+    const amountBox = manual ? [el("form", { class: "amount-form", onsubmit: (e) => {
+      e.preventDefault();
+      const v = parseInt(e.target.amount.value, 10);
+      if (!(v > 0)) return;
+      const amounts = { ...rc.amounts, [l.type]: v };
+      priceOrder(o.from_index, o.to_index, ticketsOf(o), rc.method, rc.transcript, amounts);
+    } }, el("label", {}, u("amount_label"),
+      el("input", { name: "amount", type: "number", inputmode: "numeric", min: "1", max: "5000",
+        value: l.fare_each ? String(l.fare_each) : "" })),
+      el("button", { type: "submit", class: "btn ghost small" }, u("set")))] : [];
+    return el("li", { class: (blocked ? "ineligible" : "") + (manual ? " has-amount" : "") },
       el("span", { class: "badge" }, String(l.count)),
       el("span", { class: "line-name" }, main, ...(l.type === "mahalakshmi" ? [svcIcon("scheme", "scheme-mark")] : []),
         el("small", {}, sub)),
-      el("span", { class: "line-fare" }, blocked ? "✗" : rupees(l.total), el("small", {}, note)));
+      el("span", { class: "line-fare" }, blocked ? "✗" : rupees(l.total), el("small", {}, note)), ...amountBox);
   }));
   $("rTotal").textContent = rupees(o.total);
   const blocked = o.printable === false && !rc.printed;
@@ -1095,9 +1158,42 @@ function renderReceipt() {
     $("rState").textContent = rc.cancelled ? u("cancelled_word") : u("saved");   // no physical printer
   }
   $("rActions").hidden = !!rc.printed;
+  const free = o.total === 0 && o.printable !== false;
+  $("printFreeBtn").hidden = !free;
+  ["payCashBtn", "payUpiBtn", "payCardBtn"].forEach((id) => { $(id).hidden = free; $(id).disabled = o.printable === false; });
+  $("printFreeBtn").disabled = o.printable === false;
+  $("payUpiBtn").disabled = o.printable === false || !state.upi.available;
+  $("payUpiBtn").title = state.upi.available ? "" : u("upi_off", { reason: state.upi.reason || "" });
+  renderScan(rc);
   $("rAfter").hidden = !rc.printed || rc.cancelled;
-  $("printBtn").disabled = o.printable === false;
+  $("quickPanel").hidden = !!rc && !rc.printed;
   renderRadar();
+}
+
+/** "Scan to pay" QR on the ticket PREVIEW (paid, printable drafts, UPI set up).
+ * Built by the server from its own settings; scanning is not payment. */
+let scanKey = null;
+async function renderScan(rc) {
+  const box = $("rScan"), o = rc.order;
+  const show = !rc.printed && o.printable !== false && o.total > 0;
+  if (!show) { box.hidden = true; scanKey = null; return; }
+  box.hidden = false;
+  $("rScanBadge").textContent = u("scan_to_pay", { amount: rupees(o.total) });
+  if (!state.upi.available) {
+    $("rQr").toggleAttribute("hidden", true); $("rQr").replaceChildren();
+    $("rScanNote").textContent = u("upi_off", { reason: state.upi.reason || "" });
+    return;
+  }
+  const key = rc.txn + ":" + o.total;
+  if (key === scanKey) return;
+  scanKey = key;
+  try {
+    const q = await api(`/api/upi-preview?amount=${o.total}&ref=${encodeURIComponent(rc.txn)}`);
+    if (scanKey !== key || !q.available) return;
+    $("rQr").toggleAttribute("hidden", false);
+    drawQr($("rQr"), q.qr);
+    $("rScanNote").textContent = u("scan_note", { name: `${q.payee_name} · ${q.vpa}` });
+  } catch (e) { $("rScanNote").textContent = e.message; }
 }
 
 /** What to say when an order cannot be printed: [translation key, vars]. */
@@ -1116,27 +1212,30 @@ function chargeFullFare() {
   for (const l of rc.order.lines) {
     // Conductor chose to charge full fare for tickets that are not valid / not verified as free.
     const blockedLine = l.status !== "free" && l.status !== "paid";
-    const type = blockedLine && l.type !== "full" ? "full" : l.type;
+    // only passenger tickets become full tickets; passes / luggage stay what they are
+    const type = blockedLine && ["mahalakshmi", "senior", "student", "half"].includes(l.type) ? "full" : l.type;
     tickets[type] = (tickets[type] || 0) + l.count;
   }
-  priceOrder(rc.order.from_index, rc.order.to_index, tickets, rc.method, rc.transcript);
+  priceOrder(rc.order.from_index, rc.order.to_index, tickets, rc.method, rc.transcript, rc.amounts);
 }
 
-async function printReceipt() {
+async function printReceipt(payMode) {
   const rc = state.receipt;
   if (!rc || rc.printed || state.issuing) return;      // double tap: ignored here too
+  if (typeof payMode !== "string") payMode = undefined;  // voice "OK" / event objects
   // One paid ticket at a time: the previous passenger may still be scanning.
   if (rc.order.total > 0 && paymentOpen()) {
     setPrompt(`${t("pay_first")} (${state.pay.batch_id})`, "error"); speak("pay_first"); return;
   }
   state.issuing = true;
-  $("printBtn").disabled = true;
+  document.querySelectorAll("#rActions .btn").forEach((b) => { b.disabled = true; });
   const o = rc.order;
   try {
     // Same txn id on a retry -> the server returns the ticket it already saved.
     const res = await api("/api/tickets", {
       route_id: o.route_id, from_index: o.from_index, to_index: o.to_index, txn_id: rc.txn,
-      tickets: ticketsOf(o), method: rc.method, service: o.service, transcript: rc.transcript });
+      tickets: ticketsOf(o), method: rc.method, service: o.service, transcript: rc.transcript,
+      amounts: rc.amounts || {}, ...(payMode && o.total > 0 ? { pay_mode: payMode } : {}) });
     // The ticket IS saved: its payment is tracked even if the draft view changed meanwhile.
     const needsPayment = res.payment && ["PENDING", "UPI_UNAVAILABLE"].includes(res.payment.state);
     if (needsPayment) {
@@ -1153,6 +1252,9 @@ async function printReceipt() {
     if (needsPayment) {
       setPrompt(`${t("printed")} ${res.batch_id} · ₹${res.payment.amount}`, "good");
       speak("collect", { amount: res.total });
+    } else if (res.payment && ["PAID_CASH", "PAID_CARD"].includes(res.payment.state)) {
+      setPrompt(`${t("printed")} ${res.batch_id} · ${u(res.payment.state === "PAID_CASH" ? "paid_cash" : "paid_card")}`, "good");
+      speak("printed");
     } else {
       setPrompt(`${t("printed")} ${res.batch_id}`, "good");
       speak("printed");
@@ -1160,7 +1262,7 @@ async function printReceipt() {
     startCountdown();
   } catch (e) {
     // NOT saved (or unknown): keep the draft and its txn id so a retry is safe.
-    if (state.receipt === rc) $("printBtn").disabled = false;
+    if (state.receipt === rc) renderReceipt();
     setPrompt(e.message + " - nothing was lost, tap Issue ticket again.", "error");
   } finally {
     state.issuing = false;
@@ -1171,12 +1273,13 @@ async function printReceipt() {
 const PAY_LABEL = {
   PENDING: "Awaiting payment", UPI_UNAVAILABLE: "UPI unavailable · cash only",
   PAID_CASH: "Paid · cash", PAID_UPI: "Paid · UPI (verified manually)", NOT_REQUIRED: "No payment needed",
-  LEGACY_UNTRACKED: "Older ticket · payment not tracked",
+  LEGACY_UNTRACKED: "Older ticket · payment not tracked", PAID_CARD: "Paid · card (confirmed by conductor)",
 };
 const PAY_LABEL_TE = {
   PENDING: "చెల్లింపు కోసం వేచి ఉంది", UPI_UNAVAILABLE: "UPI లేదు · నగదు మాత్రమే",
   PAID_CASH: "చెల్లించారు · నగదు", PAID_UPI: "చెల్లించారు · UPI (చేతితో సరిచూసినది)",
   NOT_REQUIRED: "చెల్లింపు అవసరం లేదు", LEGACY_UNTRACKED: "పాత టికెట్ · చెల్లింపు నమోదు లేదు",
+  PAID_CARD: "చెల్లించారు · కార్డ్",
 };
 const payLabel = (st) => (state.uiLang === "te" ? PAY_LABEL_TE[st] : PAY_LABEL[st]) || st;
 function paymentOpen() {
@@ -1211,6 +1314,7 @@ function renderPay() {
     : pm.state === "PAID_UPI" ? "Verified manually by the conductor - not a payment-gateway confirmation." : "";
   $("payActions").hidden = !open;
   $("cashBtn").disabled = p.busy;
+  $("cardPaidBtn").disabled = p.busy;
   $("upiBtn").hidden = !upi;
   $("upiBtn").disabled = p.busy;
   $("payDoneBtn").hidden = open;
@@ -1228,7 +1332,8 @@ async function payAction(action) {
     const res = await api("/api/tickets/payment", { batch_id: p.batch_id, action });
     if (state.pay !== p) return;
     p.payment = res.payment;
-    p.msg = action === "cash" ? "Cash received ✓" : "UPI payment verified by conductor ✓";
+    p.msg = action === "cash" ? "Cash received ✓" : action === "card" ? "Card payment confirmed ✓"
+      : "UPI payment verified by conductor ✓";
     p.msgKind = "good";
     loadSummary(); loadRecent(); refreshLoad();
   } catch (e) {
@@ -1287,6 +1392,12 @@ async function loadSummary() {
       el("span", {}, u("s_pending") + " ", el("b", {}, rupees(s.payments.pending_amount))),
       el("span", {}, u("s_cancelled") + " ", el("b", {}, String(s.cancelled_batches))),
       el("span", {}, u("s_alerts") + " ", el("b", {}, String(s.alert_count || 0))));
+    const sp = s.payments.split || {};
+    $("sSplit").replaceChildren(el("span", { class: "split-title" }, u("pay_split")),
+      ...["cash", "upi", "card"].map((m) => el("span", { class: "split " + m },
+        u("split_" + m) + " ", el("b", {}, rupees((sp[m] || {}).amount || 0)),
+        el("small", {}, ` · ${(sp[m] || {}).tickets || 0}`))),
+      el("span", { class: "split free" }, u("split_free") + " ", el("b", {}, String((sp.free || {}).tickets || 0))));
     renderDepotLog(s.alerts || []);
     return s;
   } catch (e) { return null; }
@@ -1448,23 +1559,37 @@ function setCardMode(on) {
   if (on) { setPrompt(t("card"), "ask"); speak("card"); }
 }
 
+/** Tap-to-add tickets: journey tickets first, passes & add-ons in a second row. */
 function renderKeypad() {
-  $("keypad").replaceChildren(...state.types.map((ty) => {
-    const out = el("output", { id: "kp-" + ty.id, "aria-live": "polite" }, String(state.keypad[ty.id] || 0));
-    const change = (d) => () => {
-      state.keypad[ty.id] = Math.max(0, Math.min(60, (state.keypad[ty.id] || 0) + d));
-      out.textContent = state.keypad[ty.id];
-    };
-    const label = typeInfo(ty.id).label;
-    return el("div", { class: "kp-row" }, el("span", {}, label),
-      el("button", { type: "button", "aria-label": "One less " + label, onclick: change(-1) }, "−"), out,
-      el("button", { type: "button", "aria-label": "One more " + label, onclick: change(1) }, "+"));
-  }));
+  const svc = service(), sc = stateCfg();
+  const pill = (ty) => {
+    const n = state.keypad[ty.id] || 0;
+    const name = { full: u("p_full"), half: u("p_half"), senior: u("p_senior"), student: u("p_student"),
+      mahalakshmi: u("p_free", { scheme: schemeName(sc) }) }[ty.id] || typeInfo(ty.id).label;
+    // Will the server accept this ticket on the selected bus? (it decides; this only warns)
+    const bad = ty.id === "mahalakshmi" ? svc.mahalakshmi !== "free"
+      : ty.valid_on ? !ty.valid_on.includes(state.service) : false;
+    const price = ty.price ? ` ₹${ty.price}` : "";
+    const btn = el("button", { type: "button", class: "pill" + (n ? " on" : "") + (bad ? " bad" : ""),
+      title: bad ? u("not_on_this_bus", { service: svc.label }) : "",
+      onclick: () => { state.keypad[ty.id] = Math.min(60, n + 1); renderKeypad(); } },
+      name + price, ...(n ? [el("b", { class: "pill-n" }, String(n))] : []));
+    const minus = n ? [el("button", { type: "button", class: "pill-minus", "aria-label": "−1 " + name,
+      onclick: () => { state.keypad[ty.id] = n - 1; renderKeypad(); } }, "−")] : [];
+    return el("span", { class: "pill-wrap" }, btn, ...minus);
+  };
+  const order = ["full", "half", "mahalakshmi", "senior", "student"];     // Adult, Child, scheme, passes
+  $("keypad").replaceChildren(...state.types.filter((t) => t.group !== "special")
+    .sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)).map(pill));
+  $("keypadSpecial").replaceChildren(...state.types.filter((t) => t.group === "special").map(pill));
+  renderKeypadDest();
 }
 function renderKeypadDest() {
   const sel = $("keypadDest"), prev = sel.value;
-  sel.replaceChildren(...route().stops.map((s, i) => i).filter((i) => i > state.stopIndex)
+  sel.replaceChildren(el("option", { value: String(state.stopIndex) }, u("no_dest")),
+    ...route().stops.map((s, i) => i).filter((i) => i > state.stopIndex)
     .map((i) => el("option", { value: String(i) }, route().stops[i].name)));
+  if (!prev || prev === String(state.stopIndex)) sel.selectedIndex = sel.options.length > 1 ? 1 : 0;
   if ([...sel.options].some((o) => o.value === prev)) sel.value = prev;
 }
 
@@ -1505,7 +1630,6 @@ function setupControls() {
   $("cashBtn").addEventListener("click", () => payAction("cash"));
   $("upiBtn").addEventListener("click", () => payAction("upi_verified"));
   $("payDoneBtn").addEventListener("click", () => { state.pay = null; renderPay(); });
-  $("printBtn").addEventListener("click", printReceipt);
   $("discardBtn").addEventListener("click", () => runCommand("reject"));
   $("cancelLastBtn").addEventListener("click", cancelLast);
   document.querySelectorAll(".nav-btn").forEach((b) =>
@@ -1527,10 +1651,15 @@ function setupControls() {
     const tickets = Object.fromEntries(Object.entries(state.keypad).filter(([, n]) => n > 0));
     const to = parseInt($("keypadDest").value, 10);
     if (!Object.keys(tickets).length || Number.isNaN(to)) { setPrompt(u("keypad_error"), "error"); return; }
-    showTab("home");
     priceOrder(state.stopIndex, to, tickets, "manual", "[keypad]");
     state.keypad = {}; renderKeypad();          // fresh counters for the next passenger
   });
+  $("keypadClear").addEventListener("click", () => { state.keypad = {}; renderKeypad(); });
+  document.querySelectorAll("#dutyTabs button").forEach((b) => b.addEventListener("click", () => changeDuty(b.dataset.duty)));
+  ["payCashBtn", "payUpiBtn", "payCardBtn"].forEach((id) =>
+    $(id).addEventListener("click", () => printReceipt($(id).dataset.mode)));
+  $("printFreeBtn").addEventListener("click", () => printReceipt());
+  $("cardPaidBtn").addEventListener("click", () => payAction("card"));
   $("typedForm").addEventListener("submit", (e) => {
     e.preventDefault();
     const text = $("typedInput").value.trim();
@@ -1571,6 +1700,7 @@ async function init() {
     state.routes = cfg.routes; state.types = cfg.ticket_types; state.services = cfg.services;
     state.fareNote = cfg.fare_note; state.cancelWindow = cfg.cancel_window_seconds;
     state.capacity = cfg.bus_capacity || 50;
+    state.upi = cfg.upi || state.upi;
     state.states = cfg.states || [];
     if (!state.routes.some((r) => r.id === state.routeId)) { state.routeId = cfg.default_route || state.routes[0].id; state.stopIndex = 0; }
     state.stateId = route().state || cfg.default_state || "TG";

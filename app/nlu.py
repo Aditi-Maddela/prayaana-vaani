@@ -391,8 +391,7 @@ def _match_route(rest, route):
     if route in found:                     # already on it (or its other direction)
         found = [route]
     forward = [r for r in found if not r["id"].endswith("-R")]
-    if number or len(forward) == 1:         # "route 219" = the forward trip by default
-        found = forward or found
+    found = forward or found                # "route 219" = the forward trip by default
     out = {"status": "command", "command": "route", "asked": " ".join(rest)}
     if len(found) == 1:
         out["route_id"] = found[0]["id"]
@@ -565,7 +564,8 @@ def parse_text(text, route_id=data.DEFAULT_ROUTE, current_index=0, pending_ticke
         if to_id not in stops:
             return invalid("not_on_route", to_id)
         to_index = stops.index(to_id)
-    elif isinstance(pending_stop, int) and 0 <= pending_stop < len(stops):
+    elif isinstance(pending_stop, int) and 0 <= pending_stop < len(stops) \
+            and not (tickets and not set(tickets) & fares.JOURNEY_TYPES):
         to_index = pending_stop                      # answer to "Which ticket type?"
 
     if to_index is not None and to_index <= from_index:
@@ -583,6 +583,8 @@ def parse_text(text, route_id=data.DEFAULT_ROUTE, current_index=0, pending_ticke
     elif implicit and isinstance(pending_count, int) and pending_count > 0:
         tickets = {t: pending_count for t in tickets}  # "three CBIT" ... "ladies"
 
+    if tickets and to_index is None and not set(tickets) & fares.JOURNEY_TYPES:
+        to_index = from_index           # T-24, upgrade, luggage, penalty: no destination needed
     if tickets and to_index is not None:
         try:
             order = fares.build_order(route_id, service, from_index, to_index, tickets)

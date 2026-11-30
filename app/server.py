@@ -52,7 +52,18 @@ def api_routes(app, body):
     return 200, {
         "routes": data.public_routes(),
         "ticket_types": [{"id": t["id"], "label": t["label"], "short": t["short"],
-                          "te": t["te"], "hi": t["hi"]} for t in data.TICKET_TYPES],
+                          "te": t["te"], "hi": t["hi"], "group": t["group"],
+                          # special tickets: fixed price and the buses it is valid on,
+                          # or "manual" when the conductor types the amount
+                          "price": fares.FLAT_TICKETS.get(t["id"], {}).get("price"),
+                          "valid_on": sorted(fares.FLAT_TICKETS[t["id"]]["valid"])
+                          if t["id"] in fares.FLAT_TICKETS else None,
+                          "manual": t["id"] in fares.MANUAL_TICKETS,
+                          "journey": t["id"] in fares.JOURNEY_TYPES}
+                         for t in data.TICKET_TYPES],
+        "duty_modes": [{"id": "city", "label": "City Services"},
+                       {"id": "district", "label": "District Services"},
+                       {"id": "intercity", "label": "Intercity & Airport"}],
         "services": fares.public_services(),
         "fare_note": fares.FARE_NOTE,
         "cancel_window_seconds": app.cancel_window,
@@ -85,9 +96,14 @@ def api_issue(app, body):
         raise ApiError(400, "service is required")
     try:
         order = fares.build_order(body.get("route_id"), service, body.get("from_index"),
-                                  body.get("to_index"), body.get("tickets"))
+                                  body.get("to_index"), body.get("tickets"), body.get("amounts"))
     except ValueError as err:
         raise ApiError(400, str(err))
+    pay_mode = body.get("pay_mode")          # optional one-tap print: cash | upi | card
+    if pay_mode is not None and pay_mode not in payments.PAY_MODES:
+        raise ApiError(400, "pay_mode must be cash, upi or card")
+    if pay_mode == "upi" and app.upi is None and order["total"] > 0:
+        raise ApiError(409, "UPI is not set up (%s) - take cash or card" % app.upi_problem)
     if not order["printable"]:   # free ticket not valid / eligibility or fare unverified
         raise ApiError(400, "; ".join(w["message"] for w in order["warnings"]))
     txn_id = body.get("txn_id")
@@ -95,8 +111,14 @@ def api_issue(app, body):
         raise ApiError(400, "txn_id must be 8-64 letters, digits or dashes")
     # Merchant details come from server settings only - nothing from the request.
     state = payments.initial_state(order["total"], app.upi)
+    pay_method = None
+    if order["total"] > 0 and pay_mode == "cash":       # conductor has the cash in hand
+        state, pay_method = payments.PAID_CASH, "cash"
+    elif order["total"] > 0 and pay_mode == "card":     # paid on the bank's card machine
+        state, pay_method = payments.PAID_CARD, "card"
     try:
-        saved = app.store.issue(order, method, (transcript or "")[:500] or None, txn_id, state)
+        saved = app.store.issue(order, method, (transcript or "")[:500] or None, txn_id, state,
+                                pay_method)
     except StoreError as err:
         raise ApiError(err.status, err.message)
     except sqlite3.Error as err:
@@ -108,6 +130,33 @@ def api_issue(app, body):
 
 def _payment_view(app, batch_id, total, state):
     return payments.payment_view(batch_id, total, state, app.upi, app.upi_problem)
+
+
+def api_price(app, body):
+    """POST /api/price - price an order without saving it (keypad, amount entry)."""
+    service = body.get("service")
+    if not isinstance(service, str) or not service:
+        raise ApiError(400, "service is required")
+    try:
+        return 200, {"order": fares.build_order(body.get("route_id"), service,
+                                                body.get("from_index"), body.get("to_index"),
+                                                body.get("tickets"), body.get("amounts"))}
+    except ValueError as err:
+        raise ApiError(400, str(err))
+
+
+def api_upi_preview(app, body):
+    """GET /api/upi-preview?amount=35&ref=<txn id> - 'Scan to pay' QR for a draft."""
+    if app.upi is None:
+        return 200, {"available": False, "reason": app.upi_problem}
+    ref = body.get("ref", "")
+    try:
+        amount = int(body.get("amount", ""))
+    except (TypeError, ValueError):
+        raise ApiError(400, "amount must be whole rupees")
+    if not 0 < amount <= 100000 or not TXN_ID_RE.match(ref):
+        raise ApiError(400, "amount 1-100000 and a valid ref are required")
+    return 200, dict(payments.preview_qr(app.upi, amount, ref), available=True)
 
 
 def api_payment(app, body):
@@ -218,6 +267,8 @@ ROUTES = {
     ("GET", "/api/tickets"): api_recent,
     ("POST", "/api/tickets/cancel-last"): api_cancel_last,
     ("POST", "/api/tickets/payment"): api_payment,
+    ("POST", "/api/price"): api_price,
+    ("GET", "/api/upi-preview"): api_upi_preview,
     ("GET", "/api/summary"): api_summary,
     ("POST", "/api/reset"): api_reset,
     ("GET", "/api/occupancy"): api_occupancy,

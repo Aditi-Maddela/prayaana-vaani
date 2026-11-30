@@ -30,7 +30,8 @@ class VoiceRouteSwitch(unittest.TestCase):
 
     def test_by_terminus_and_airport(self):
         self.assertEqual(parse("route Warangal")["route_id"], "MGBS-WGL")
-        self.assertEqual(parse("route pushpak")["route_id"], "PUSHPAK-AC")
+        r = parse("route pushpak")                      # two Pushpak routes: ask which
+        self.assertEqual({o["id"] for o in r["options"]}, {"PUSHPAK-AC", "PUSHPAK-MYP"})
         r = parse("route Miryalaguda")                  # two routes end there: ask
         self.assertEqual({o["id"] for o in r["options"]}, {"MGBS-MLG", "NLG-MLG"})
 

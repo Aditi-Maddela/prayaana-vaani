@@ -23,7 +23,12 @@ PENDING = "PENDING"                  # QR shown / cash not yet confirmed
 PAID_CASH = "PAID_CASH"              # conductor confirmed cash received
 PAID_UPI = "PAID_UPI"                # conductor manually verified UPI payment
 UPI_UNAVAILABLE = "UPI_UNAVAILABLE"  # no valid UPI settings: cash only
-STATES = (NOT_REQUIRED, PENDING, PAID_CASH, PAID_UPI, UPI_UNAVAILABLE)
+PAID_CARD = "PAID_CARD"              # conductor confirmed a card payment on the bank's
+                                     # card machine (no card terminal is connected here)
+STATES = (NOT_REQUIRED, PENDING, PAID_CASH, PAID_UPI, UPI_UNAVAILABLE, PAID_CARD)
+
+# How a ticket was paid, for the shift summary: cash | upi | card | free
+PAY_MODES = ("cash", "upi", "card")
 OPEN_STATES = (PENDING, UPI_UNAVAILABLE)          # still waiting for money
 
 # name@handle - letters, digits, dot, dash, underscore before @; letters/digits after.
@@ -73,6 +78,14 @@ def upi_uri(config, total, batch_id):
               ("cu", "INR"),
               ("tn", quote("Prayana Vaani " + batch_id, safe=""))]
     return "upi://pay?" + "&".join("%s=%s" % kv for kv in params)
+
+
+def preview_qr(config, total, ref):
+    """QR for the DRAFT on the ticket preview ('Scan to pay'). Scanning is not
+    payment: the ticket is marked paid only when the conductor verifies it."""
+    uri = upi_uri(config, total, "draft " + ref[:8])
+    return {"uri": uri, "qr": qr.encode(uri), "payee_name": config["name"], "vpa": config["vpa"],
+            "amount": amount_text(total), "label": "Prototype QR - not a TGSRTC merchant account"}
 
 
 def payment_view(batch_id, total, state, config, problem=None):

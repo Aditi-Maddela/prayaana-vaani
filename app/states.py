@@ -28,7 +28,7 @@ STATES = {
             # Not in the reported free list. AC buses (E-Metro AC, Pushpak) included.
             "not_covered": {"deluxe", "e_deluxe", "super_luxury", "e_super_luxury",
                             "rajadhani", "lahari_ac", "lahari_non_ac", "e_metro_ac",
-                            "pushpak_ac"},
+                            "pushpak_ac", "metro_deluxe", "metro_luxury_ac", "e_garuda"},
         },
     },
     "KA": {

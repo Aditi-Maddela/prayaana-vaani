@@ -27,6 +27,7 @@ ROUTE_FOR = {
     "e_deluxe": "MGBS-WGL", "super_luxury": "MGBS-WGL", "rajadhani": "MGBS-WGL",
     "e_super_luxury": "JBS-KNR", "lahari_ac": "MGBS-BDC", "lahari_non_ac": "MGBS-BDC",
     "e_metro_ac": "219", "pushpak_ac": "PUSHPAK-AC",
+    "metro_deluxe": "SEC-UPL", "metro_luxury_ac": "10H", "e_garuda": "MGBS-VJA",
     # Karnataka and Andhra Pradesh sample corridors
     "bmtc_ordinary": "BMTC-ECITY", "bmtc_vajra": "BMTC-ECITY", "ksrtc_express": "BLR-MYS",
     "ksrtc_rajahamsa": "BLR-MYS", "ksrtc_airavat": "BLR-MYS", "ap_palle_velugu": "VJA-GNT",
@@ -36,7 +37,9 @@ ROUTE_FOR = {
 TG_SERVICES = {sid for sid, s in fares.SERVICES_BY_ID.items() if s["state"] == "TG"}
 SOURCED_FARE = {"city_ordinary", "metro_express", "palle_velugu", "express", "deluxe",
                 "super_luxury", "rajadhani"}
-NO_FARE = {"e_express", "e_deluxe", "e_super_luxury", "lahari_ac", "lahari_non_ac", "e_metro_ac"}
+NO_FARE = {"e_express", "e_deluxe", "e_super_luxury", "lahari_ac", "lahari_non_ac", "e_metro_ac",
+           "metro_luxury_ac", "e_garuda"}
+KM_TABLE_FARE = {"metro_deluxe"}  # reported km bands up to 20 km (see test_conductor_ops.py)
 PAIR_FARE = {"pushpak_ac"}      # only reported stop pairs are priced (see test_routes_voice.py)
 MAHALAKSHMI_FREE = {"city_ordinary", "metro_express", "palle_velugu", "express"}
 
@@ -53,7 +56,7 @@ def status_of(o, type_id):
 
 class FareSources(unittest.TestCase):
     def test_every_category_is_classified(self):
-        self.assertEqual(SOURCED_FARE | NO_FARE | PAIR_FARE, TG_SERVICES)
+        self.assertEqual(SOURCED_FARE | NO_FARE | PAIR_FARE | KM_TABLE_FARE, TG_SERVICES)
         self.assertEqual(set(ROUTE_FOR), set(fares.SERVICES_BY_ID))
         for service, route in ROUTE_FOR.items():
             self.assertIn(service, data.ROUTES_BY_ID[route]["services"], service)

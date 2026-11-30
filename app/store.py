@@ -79,6 +79,7 @@ NEW_COLUMNS = [
     ("request_hash", "TEXT"),                    # what that transaction asked for
     ("payment_state", "TEXT NOT NULL DEFAULT 'NOT_REQUIRED'"),
     ("paid_at", "TEXT"),
+    ("payment_method", "TEXT"),                  # cash | upi | card | free (NULL = not yet paid)
 ]
 LEGACY = "LEGACY_UNTRACKED"   # paid tickets saved before payment tracking existed
 
@@ -136,7 +137,7 @@ class Store:
 
     # ------------------------------------------------------------------
     def issue(self, order, method, transcript=None, txn_id=None,
-              payment_state=payments.NOT_REQUIRED):
+              payment_state=payments.NOT_REQUIRED, payment_method=None):
         """Save an order that fares.build_order() has already priced.
         With a txn_id the call is idempotent: the same txn_id returns the ticket
         already saved ("duplicate": True); a different order under the same
@@ -162,14 +163,18 @@ class Store:
             n = db.execute("SELECT COUNT(*) FROM batches WHERE day = ?", (day,)).fetchone()[0]
             batch_id = "PV-%s-%04d" % (now.strftime("%m%d"), n + 1)   # PV-1129-0007
             created_at = now.isoformat(timespec="seconds")
+            if order["total"] <= 0:
+                payment_method = "free"
+            paid_at = created_at if payment_state in (payments.PAID_CASH, payments.PAID_CARD) else None
             db.execute(
                 "INSERT INTO batches (batch_id, created_at, created_ts, day, route_id, service,"
                 " from_index, to_index, from_stop, to_stop, method, transcript, total,"
-                " txn_id, request_hash, payment_state)"
-                " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                " txn_id, request_hash, payment_state, payment_method, paid_at)"
+                " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (batch_id, created_at, ts, day, order["route_id"], order["service"],
                  order["from_index"], order["to_index"], order["from"], order["to"],
-                 method, transcript, order["total"], txn_id, fingerprint, payment_state))
+                 method, transcript, order["total"], txn_id, fingerprint, payment_state,
+                 payment_method, paid_at))
             db.executemany(
                 "INSERT INTO batch_items (batch_id, type, count, fare_each, total)"
                 " VALUES (?,?,?,?,?)",
@@ -177,14 +182,17 @@ class Store:
                  for l in order["lines"]])
         return {"batch_id": batch_id, "created_at": created_at,
                 "order": order, "total": order["total"], "txn_id": txn_id,
-                "payment_state": payment_state, "status": "issued", "duplicate": False}
+                "payment_state": payment_state, "payment_method": payment_method,
+                "status": "issued", "duplicate": False}
 
     def set_payment(self, batch_id, action):
-        """Conductor confirms payment for ONE ticket. action: "cash" | "upi_verified".
+        """Conductor confirms payment for ONE ticket.
+        action: "cash" | "upi_verified" | "card" (card machine, confirmed by the conductor).
         Repeating the same confirmation is harmless; anything else is refused."""
-        target = {"cash": payments.PAID_CASH, "upi_verified": payments.PAID_UPI}.get(action)
+        target = {"cash": payments.PAID_CASH, "upi_verified": payments.PAID_UPI,
+                  "card": payments.PAID_CARD}.get(action)
         if target is None:
-            raise StoreError(400, "action must be cash or upi_verified")
+            raise StoreError(400, "action must be cash, upi_verified or card")
         with self.lock, closing(self._connect()) as db, db:
             row = db.execute("SELECT batch_id, status, total, payment_state, paid_at FROM batches"
                              " WHERE batch_id = ?", (batch_id,)).fetchone()
@@ -204,8 +212,10 @@ class Store:
                 raise StoreError(409, "UPI was not available for ticket %s" % batch_id)
             _, now = self._now()
             paid_at = now.isoformat(timespec="seconds")
-            db.execute("UPDATE batches SET payment_state = ?, paid_at = ? WHERE batch_id = ?",
-                       (target, paid_at, batch_id))
+            db.execute("UPDATE batches SET payment_state = ?, paid_at = ?, payment_method = ?"
+                       " WHERE batch_id = ?",
+                       (target, paid_at, {payments.PAID_CASH: "cash", payments.PAID_UPI: "upi",
+                                          payments.PAID_CARD: "card"}[target], batch_id))
         return {"batch_id": batch_id, "total": row["total"], "payment_state": target,
                 "paid_at": paid_at, "changed": True}
 
@@ -222,6 +232,7 @@ class Store:
                     "from_stop": r["from_stop"], "to_stop": r["to_stop"],
                     "method": r["method"], "status": r["status"], "service": r["service"],
                     "payment_state": r["payment_state"], "paid_at": r["paid_at"],
+                    "payment_method": r["payment_method"],
                     "items": [dict(i, label=_type_label(i["type"], r["service"]))
                               for i in map(dict, items)],
                     "total": r["total"]})
@@ -300,6 +311,15 @@ class Store:
                                  " AND status = 'issued'", (day,)).fetchone()[0]
             cancelled = db.execute("SELECT COUNT(*) FROM batches WHERE day = ?"
                                    " AND status = 'cancelled'", (day,)).fetchone()[0]
+            split = {m: {"amount": 0, "tickets": 0} for m in ("cash", "upi", "card", "free")}
+            for r in db.execute("SELECT b.payment_method AS m, COALESCE(SUM(i.count), 0) AS n,"
+                                " COALESCE(SUM(i.total), 0) AS amt FROM batches b"
+                                " JOIN batch_items i ON i.batch_id = b.batch_id"
+                                " WHERE b.day = ? AND b.status = 'issued'"
+                                " AND b.payment_method IS NOT NULL GROUP BY b.payment_method",
+                                (day,)):
+                if r["m"] in split:
+                    split[r["m"]] = {"amount": r["amt"], "tickets": r["n"]}
             pay = {state: [0, 0] for state in payments.STATES + (LEGACY,)}
             for r in db.execute("SELECT payment_state, COUNT(*) AS n, COALESCE(SUM(total), 0) AS amt"
                                 " FROM batches WHERE day = ? AND status = 'issued'"
@@ -318,6 +338,9 @@ class Store:
                              "pending_amount": pay[payments.PENDING][1] + pay[payments.UPI_UNAVAILABLE][1],
                              "pending_tickets": pay[payments.PENDING][0] + pay[payments.UPI_UNAVAILABLE][0],
                              "free_tickets": pay[payments.NOT_REQUIRED][0],
+                             "card_received": pay[payments.PAID_CARD][1],
+                             # payment split for the shift: amount and tickets per mode
+                             "split": split,
                              "untracked_amount": pay[LEGACY][1]}}
 
     def reset(self):
