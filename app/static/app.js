@@ -191,6 +191,7 @@ const UI = {
     generate: "Generate Ticket", seatmap_title: "Seat map", seat_free: "Available", seat_sel: "Selected",
     seat_taken: "Occupied", seat_lower: "Lower deck", seat_upper: "Upper deck", seat_count: "{n} selected for {p} passenger(s)",
     seat_hint: "Tap seats, or say “… seats 12 and 13”.", seats_on_ticket: "Seats: {list}",
+    berth_hint: "Tap berths, or say “… berths L3 and U3”.",
     seat_lost: "Already taken: {list}", subsidy_line: "Govt reimburses ₹{n} for the ₹0 tickets",
     w_subsidy: "Govt subsidy (₹0 tickets)", s_subsidy: "govt subsidy",
     booked: "{n} booked", booked_ask: "Seats booked in advance for this trip (from the reservation chart, 0-{max}):",
@@ -280,6 +281,7 @@ const UI = {
     generate: "టికెట్ తయారు చేయి", seatmap_title: "సీట్ల పటం", seat_free: "ఖాళీ", seat_sel: "ఎంచుకున్నవి",
     seat_taken: "నిండినవి", seat_lower: "కింది బెర్త్‌లు", seat_upper: "పై బెర్త్‌లు", seat_count: "{p} ప్రయాణికులకు {n} ఎంచుకున్నారు",
     seat_hint: "సీట్లు తాకండి, లేదా “… సీట్లు 12 13” అని చెప్పండి.", seats_on_ticket: "సీట్లు: {list}",
+    berth_hint: "బెర్త్‌లు తాకండి, లేదా “… బెర్త్ L3 U3” అని చెప్పండి.",
     seat_lost: "ఇప్పటికే బుక్: {list}", subsidy_line: "₹0 టికెట్లకు ప్రభుత్వం ₹{n} చెల్లిస్తుంది",
     w_subsidy: "ప్రభుత్వ సబ్సిడీ (₹0 టికెట్లు)", s_subsidy: "ప్రభుత్వ సబ్సిడీ",
     booked: "{n} బుక్", booked_ask: "ఈ ట్రిప్‌కు ముందుగా బుక్ అయిన సీట్లు (రిజర్వేషన్ చార్ట్ నుండి, 0-{max}):",
@@ -494,7 +496,8 @@ function renderControls() {
   const r = route(), mine = state.routes.filter((x) => (x.state || "TG") === state.stateId);
   $("stateSelect").value = state.stateId;
   const kinds = KINDS.filter((k) => mine.some((x) => x.kind === k));
-  const EMOJI = { city: "🏙", rural: "🌳", district: "🛣", intercity: "✈" };   // options cannot hold SVG
+  // Options cannot hold SVG; the trailing \uFE0F asks for the colour emoji.
+  const EMOJI = { city: "🏙\uFE0F", rural: "🌳", district: "🛣\uFE0F", intercity: "✈\uFE0F" };
   $("categorySelect").replaceChildren(...kinds.map((k) => el("option", { value: k }, `${EMOJI[k]}  ${u("cat_" + k)}`)));
   $("categorySelect").value = r.kind;
   $("catIcon").querySelector("use").setAttribute("href", "#i-cat-" + r.kind);
@@ -1242,7 +1245,8 @@ function renderSeats() {
     }))))));
   const rc = state.receipt, p = rc && !rc.printed ? riders(rc.order) : (state.keypad.full || 0) + (state.keypad.half || 0)
     + (state.keypad.mahalakshmi || 0) + (state.keypad.student || 0);
-  $("seatMsg").textContent = st.sel.length ? u("seat_count", { n: st.sel.length, p }) : u("seat_hint");
+  $("seatMsg").textContent = st.sel.length ? u("seat_count", { n: st.sel.length, p })
+    : u(st.layout.type === "sleeper" ? "berth_hint" : "seat_hint");
 }
 function toggleSeat(x) {
   const st = state.seats;
@@ -1682,6 +1686,8 @@ const SAMPLES = [
   { text: "two shakti one full Majestic", at: ["MYS-BLR", 0] },
   { text: "one shakti Hebbal", at: ["500D", 0] },
   { text: "two full Hubballi seats 12 and 13", at: ["BLR-HBL", 0] },
+  { text: "two full Bhadrachalam berths L1 and U1", at: ["MGBS-BDC", 0] },
+  { text: "two full airport", at: ["PUSHPAK", 0] },
   { text: "రెండు స్త్రీ శక్తి విజయవాడ", at: ["GNT-VJA", 0] },
   // Commands
   { text: "switch route to 39" }, { text: "log delay 10 minutes" },

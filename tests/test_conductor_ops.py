@@ -30,7 +30,7 @@ class Categories(unittest.TestCase):
     def test_each_state_has_its_categories(self):
         kinds = {st: sorted(r["kind"] for r in data.ROUTES if r["state"] == st and not r["id"].endswith("-R"))
                  for st in ("TG", "KA", "AP")}
-        self.assertEqual(kinds["TG"], ["city", "district", "rural"])
+        self.assertEqual(kinds["TG"], ["city", "city", "district", "district", "rural"])
         self.assertEqual(kinds["KA"], ["city", "district", "intercity"])
         self.assertEqual(kinds["AP"], ["city", "district", "intercity"])
 

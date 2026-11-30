@@ -62,12 +62,13 @@ class ApiTest(unittest.TestCase):
         self.assertEqual(status, 200)
         ids = [r["id"] for r in body["routes"] if r["state"] == "TG"]   # Telangana routes
         self.assertEqual(ids[:2], ["R39", "R39-R"])           # every route has a return trip
-        # Exactly 3 routes per state (each with its return trip): 9 corridors in all.
-        self.assertEqual(ids, ["R39", "R39-R", "IBP-HYT", "IBP-HYT-R", "NLG-MGBS", "NLG-MGBS-R"])
-        self.assertEqual(len(body["routes"]), 18)
-        for st in ("TG", "KA", "AP"):
+        # Telangana: 5 routes; Karnataka and Andhra Pradesh: 3 each (all with return trips).
+        self.assertEqual(ids, ["R39", "R39-R", "PUSHPAK", "PUSHPAK-R", "IBP-HYT", "IBP-HYT-R",
+                               "NLG-MGBS", "NLG-MGBS-R", "MGBS-BDC", "MGBS-BDC-R"])
+        self.assertEqual(len(body["routes"]), 22)
+        for st, n in (("TG", 5), ("KA", 3), ("AP", 3)):
             forward = [r for r in body["routes"] if r["state"] == st and not r["id"].endswith("-R")]
-            self.assertEqual(len(forward), 3, st)
+            self.assertEqual(len(forward), n, st)
         r39 = body["routes"][0]
         self.assertEqual(len(r39["stops"]), 18)
         self.assertEqual([s["name"] for s in r39["stops"][-3:]], ["Appa Junction", "Narsingi", "CBIT"])

@@ -81,6 +81,8 @@ class NineRoutes(unittest.TestCase):
     """Exactly 3 routes per state, each with its return trip."""
     EXPECTED = {
         "TG": [("R39", "city", "Ashtalakshmi Temple", "CBIT"),
+               ("PUSHPAK", "city", "JBS", "RGIA Airport"),
+               ("MGBS-BDC", "district", "MGBS", "Bhadrachalam"),
                ("IBP-HYT", "rural", "Ibrahimpatnam", "Hayathnagar"),
                ("NLG-MGBS", "district", "Nalgonda", "MGBS")],
         "KA": [("500D", "city", "Silk Board", "Hebbal"),
@@ -92,10 +94,10 @@ class NineRoutes(unittest.TestCase):
     }
 
     def test_structure(self):
-        self.assertEqual(len(data.ROUTES), 18)
+        self.assertEqual(len(data.ROUTES), 22)
         for st, routes in self.EXPECTED.items():
             mine = [r for r in data.ROUTES if r["state"] == st and not r["id"].endswith("-R")]
-            self.assertEqual(len(mine), 3, st)
+            self.assertEqual(len(mine), len(routes), st)
             for rid, kind, first, last in routes:
                 r = data.ROUTES_BY_ID[rid]
                 names = [data.stop_name(s) for s, _ in r["stops"]]
@@ -220,8 +222,11 @@ class ServiceAudit(unittest.TestCase):
         used = {s for r in data.ROUTES for s in r["services"]}
         self.assertLessEqual(used, set(fares.SERVICES_BY_ID))
         tg = {s for r in data.ROUTES if r["state"] == "TG" for s in r["services"]}
-        self.assertLessEqual({"city_ordinary", "metro_express", "express", "e_express", "palle_velugu"}, tg)
-        self.assertLessEqual({"metro_deluxe", "metro_luxury_ac", "deluxe"}, tg)
+        self.assertLessEqual({"city_ordinary", "metro_express", "express", "palle_velugu"}, tg)
+        self.assertLessEqual({"metro_deluxe", "metro_luxury_ac", "deluxe", "pushpak_ac", "rajadhani",
+                              "lahari_ac", "lahari_non_ac"}, tg)
+        # e-Express does not run on Telangana's city routes
+        self.assertNotIn("e_express", data.ROUTES_BY_ID["R39"]["services"])
 
     def test_public_services_have_icons(self):
         icons = {s["icon"] for s in fares.public_services()}

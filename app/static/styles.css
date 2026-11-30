@@ -613,3 +613,11 @@ body.ui-te { font-family: "Noto Sans Telugu", var(--ui); }
 .seat-line, .subsidy-line { margin: 6px 0 0; font-size: 13.5px; font-weight: 700; }
 .subsidy-line { color: var(--green); }
 @media (max-width: 420px) { .steppers { grid-template-columns: minmax(0, 1fr); } }
+/* colour category logos: light tile so the colours show */
+.cat-icon { width: 36px; height: 36px; padding: 3px; background: #fff; border: 1.5px solid var(--line); stroke-width: 0; }
+.hdr-state .hdr-cat { width: 18px; height: 18px; }
+/* sleeper berths look like beds: long cot with a pillow */
+.deck-grid.sleeper .seat { position: relative; min-height: 50px; border-radius: 8px; padding-top: 12px; }
+.deck-grid.sleeper .seat::before { content: ""; position: absolute; top: 6px; left: 22%; right: 22%; height: 7px;
+  border-radius: 4px; background: rgba(255,255,255,.55); }
+.deck-grid.sleeper .seat.taken::before { background: rgba(0,0,0,.12); }

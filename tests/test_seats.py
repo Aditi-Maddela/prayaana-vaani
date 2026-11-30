@@ -50,13 +50,31 @@ class SeatsByVoice(unittest.TestCase):
         self.assertNotIn("seats", self.parse("three full Hubballi"))
 
 
+class LahariSleeperRoute(unittest.TestCase):
+    def test_lahari_ac_listed_fare_and_berths(self):
+        from app import data
+        r = data.ROUTES_BY_ID["MGBS-BDC"]
+        self.assertEqual((r["kind"], r["services"][0]), ("district", "lahari_ac"))
+        o = fares.build_order("MGBS-BDC", "lahari_ac", 0, 8, {"full": 2})
+        self.assertEqual((o["printable"], o["total"]), (True, 2 * 627))
+        self.assertIn("AbhiBus", o["fare_basis"])
+        self.assertFalse(fares.build_order("MGBS-BDC", "lahari_ac", 0, 5, {"full": 1})["printable"])
+        self.assertFalse(fares.build_order("MGBS-BDC", "lahari_non_ac", 0, 8, {"full": 1})["printable"])
+        self.assertEqual(fares.eligibility("mahalakshmi", "lahari_ac"), "pays")
+
+    def test_berths_by_voice(self):
+        r = nlu.parse_text("two full Bhadrachalam berths L1 and U1", route_id="MGBS-BDC",
+                           current_index=0, service="lahari_ac")
+        self.assertEqual((r["status"], r["seats"], r["order"]["total"]), ("ok", ["L1", "U1"], 1254))
+
+
 class Subsidy(unittest.TestCase):
     def test_value_of_zero_tickets(self):
         o = fares.build_order("NLG-MGBS", "express", 0, 8, {"mahalakshmi": 3, "full": 1})
         self.assertEqual(o["subsidy"], 3 * fares.fare("express", 96))
         o = fares.build_order("NLG-MGBS", "express", 0, 8, {"full": 1})
         self.assertEqual(o["subsidy"], 0)
-        o = fares.build_order("R39", "e_express", 0, 17, {"mahalakshmi": 2})   # fare not sourced
+        o = fares.build_order("500D", "bmtc_ordinary", 0, 9, {"mahalakshmi": 2})   # fare not sourced
         self.assertEqual(o["subsidy"], 0)
 
 

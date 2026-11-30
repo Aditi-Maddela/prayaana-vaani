@@ -253,14 +253,15 @@ def api_occupancy(app, body):
     if service not in fares.RESERVATION_SERVICES:
         return 200, dict(out, tracked=False,
                          reason="no seat reservation on this bus category - passengers just board")
-    if not 0 <= reserved <= app.capacity:
-        raise ApiError(400, "reserved must be 0-%d" % app.capacity)
+    capacity = len(fares.seat_labels(service)) or app.capacity     # a seat map knows its size
+    if not 0 <= reserved <= capacity:
+        raise ApiError(400, "reserved must be 0-%d" % capacity)
     trip_no = app.store.current_trip(route["id"])["trip_no"]      # this trip only
     on_bus = app.store.occupancy(route["id"], stop_index, since, trip_no)
     taken = reserved + on_bus
-    percent, status = seat_status(taken, app.capacity)
+    percent, status = seat_status(taken, capacity)
     return 200, dict(out, tracked=True, reserved=reserved, on_bus_tickets=on_bus, taken=taken,
-                     capacity=app.capacity, free=max(0, app.capacity - taken),
+                     capacity=capacity, free=max(0, capacity - taken),
                      percent=percent, status=status,
                      note="Prototype: advance bookings are entered by the conductor from the "
                           "reservation chart; not connected to TGSRTC Gamyam or any booking system.")

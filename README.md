@@ -107,7 +107,7 @@ and turns it into a ticket preview that must be confirmed before anything is iss
 - **Fare and eligibility safety:** free tickets only where a source supports it; unverified fares
   or eligibility block the ticket with a "needs verification" message; on Deluxe and above (or for
   unverified passes) the conductor can explicitly **Charge full fare**.
-- **3 routes per state** (Telangana, Karnataka, Andhra Pradesh), each with its return trip,
+- **Sample routes in 3 states** (Telangana 5, Karnataka 3, Andhra Pradesh 3), each with its return trip,
   chosen with four equal dropdowns: State · Category · Service type · Route.
 - **Trips and waybill:** `TRIP #n` counters, *End Trip · Start New* (return or same route),
   and an end-of-shift waybill with the cash / UPI / NCMC card / ₹0 split.
@@ -252,7 +252,7 @@ Not yet tested on Docker Desktop for Windows/macOS.*
 python -m unittest discover -s tests -t .
 ```
 
-279 tests (standard-library `unittest`): the parser in all three languages and scripts, stop
+281 tests (standard-library `unittest`): the parser in all three languages and scripts, stop
 matching, fares and eligibility, Half Ticket words/fares/corrections, the UPI link and QR
 encoder, payment states, duplicate protection (double tap, simultaneous requests, failed save),
 route checks, follow-ups, speech alternatives, commands, the HTTP API, and the multi-state
@@ -366,11 +366,11 @@ built on the server only; merchant details sent by the browser are ignored.
 The server refuses to save any order that has a blocked line, and requires `service` on every
 `POST /api/tickets` (no default category is ever chosen for you).
 
-### Routes: exactly 3 per state
+### Routes
 
 | State | City | Rural / District | District / Intercity |
 |---|---|---|---|
-| Telangana (TGSRTC) | R39 · Ashtalakshmi Temple → CBIT | Ibrahimpatnam → Hayathnagar (Palle Velugu, rural) | Nalgonda → MGBS |
+| Telangana (TGSRTC) | R39 · Ashtalakshmi Temple → CBIT; Pushpak · JBS → RGIA Airport | Ibrahimpatnam → Hayathnagar (Palle Velugu, rural) | Nalgonda → MGBS; MGBS → Bhadrachalam (Lahari AC / non-AC sleeper, Rajadhani, Super Luxury) |
 | Karnataka (KSRTC / BMTC) | 500D · Silk Board → Hebbal | Mysuru → Majestic | Majestic → Hubballi (Airavat) |
 | Andhra Pradesh (APSRTC) | Benz Circle → Gannavaram | Guntur → Vijayawada | Vijayawada → Visakhapatnam (Super Luxury) |
 
@@ -379,11 +379,11 @@ order is from public maps (no published stop list). The CBIT route keeps the num
 published reports show TGSRTC route **219** runs Secunderabad → Patancheru, not to CBIT.
 
 The top of Home has four equal dropdowns: **State · Category (City / Rural / District /
-Intercity) · Service type · Route**. Telangana's Mahalakshmi ₹0 tiers are City Ordinary, Metro
-Express, Express, **e-Express** (TGSRTC officials quoted by IndToday: the scheme applies to the
-non-AC electric buses) and Palle Velugu; Metro Deluxe, Metro Luxury AC, Deluxe and Super Luxury
-are paid. A ₹0 scheme ticket is issued whenever the scheme's coverage is sourced, even on a bus
-with no sourced fare (e-Express); its reimbursement value is then marked "not verified". Paid
+Intercity) · Service type · Route**, with a colour logo per category. Telangana's Mahalakshmi ₹0
+tiers on these routes are City Ordinary, Metro Express, Express and Palle Velugu; Metro Deluxe,
+Metro Luxury AC, Pushpak, Deluxe, Super Luxury, Rajadhani and Lahari are paid. A ₹0 scheme
+ticket is issued whenever the scheme's coverage is sourced, even on a bus with no sourced fare
+(e.g. Karnataka's BMTC); its reimbursement value is then marked "not verified". Paid
 tickets still need a sourced fare. Telangana's screen offers no Senior pass option.
 
 ### Noisy-bus keypad, seat map, subsidy and category icons
@@ -396,8 +396,9 @@ tickets still need a sourced fare. Telangana's screen offers no Senior pass opti
   Luxury: 2+2 seats 1–40; Lahari sleepers: lower L1–L15 / upper U1–U15). Tap seats, or say
   *"two full Hubballi seats 12 and 13"* / *"… seats L3 and L4"*. Seats print on the ticket, are
   saved, and show as occupied for the rest of that stretch of the trip; a taken seat is refused.
-  The layouts are typical arrangements for the demo, not a depot's exact coach. No current demo
-  route runs a Lahari sleeper, so the berth map is in the code and tests but not on screen.
+  The layouts are typical arrangements for the demo, not a depot's exact coach. To see the
+  berths: District → MGBS → Bhadrachalam (sleeper) → Lahari AC Sleeper, then say *"two full
+  Bhadrachalam berths L1 and U1"*.
 - **Govt subsidy tracker:** each ₹0 scheme ticket records the full fare the state reimburses
   (when that fare is sourced). It shows on the ticket, in the trip waybill and in the shift total.
 - **Category icons:** city skyline + bus, village tree + bus, highway coach, airplane + coach —
@@ -418,8 +419,11 @@ checks the pass on the passenger's phone and logs *valid* or *invalid*.
 
 ### Bus tiers, ticket types and payment
 
-Bus categories that run on none of the 9 demo routes (Pushpak, Rajadhani, Lahari, e-Garuda)
-keep their fare rules in the engine and tests, but are not offered on screen.
+Telangana's City services are City Ordinary, Metro Express, Metro Deluxe, Metro Luxury AC and
+Pushpak (airport). e-Express does not run on the city routes, so it is not offered; e-Garuda runs
+on none of the demo routes. Their rules stay in the engine and tests. Lahari AC uses the listed
+Hyderabad ↔ Bhadrachalam fare (₹627, AbhiBus "from" price — a berth can cost more); Lahari non-AC
+has no published fare, so its beds show but tickets are blocked.
 
 | Tier | Fare used | Mahalakshmi |
 |---|---|---|
@@ -478,7 +482,7 @@ only its label changes per state.
 
 | State | Corridors (sample) | Free scheme for women | Covered | Not covered |
 |---|---|---|---|---|
-| Telangana | R39 · Ibrahimpatnam → Hayathnagar · Nalgonda → MGBS | Mahalakshmi | City Ordinary, Metro Express, Express, e-Express, Palle Velugu | Metro Deluxe, Metro Luxury AC, Deluxe, Super Luxury |
+| Telangana | R39 · Pushpak · Ibrahimpatnam → Hayathnagar · Nalgonda → MGBS · MGBS → Bhadrachalam | Mahalakshmi | City Ordinary, Metro Express, Express, Palle Velugu (and e-Express, not on these routes) | Metro Deluxe, Metro Luxury AC, Deluxe, Super Luxury |
 | Karnataka | 500D · Mysuru → Majestic · Majestic → Hubballi | Shakti (from 11 Jun 2023) | BMTC Ordinary, KSRTC Express | BMTC Vajra, Rajahamsa, Airavat |
 | Andhra Pradesh | Benz Circle → Gannavaram · Guntur → Vijayawada · Vijayawada → Visakhapatnam | Stree Shakti (from 15 Aug 2025) | City Ordinary, Metro Express, Palle Velugu, Express | Ultra Deluxe, Super Luxury |
 

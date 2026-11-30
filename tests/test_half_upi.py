@@ -151,7 +151,7 @@ class HalfTicketFares(unittest.TestCase):
 
     def test_blocked_where_no_child_fare_rule(self):
         for route, service, to in [("R39", "city_ordinary", 17), ("R39", "metro_express", 17),
-                                   ("R39", "e_express", 17)]:
+                                   ("MGBS-BDC", "lahari_ac", 8)]:
             o = fares.build_order(route, service, 0, to, {"half": 1})
             self.assertFalse(o["printable"], service)
             self.assertEqual(o["lines"][0]["status"], "fare_unverified", service)

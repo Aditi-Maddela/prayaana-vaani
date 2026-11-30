@@ -59,6 +59,7 @@ SOURCES = {
     "A2025": "Andhra Pradesh Stree Shakti coverage (news reports, not an official order)",
     "K2026": "KSRTC Bengaluru-Mysuru fare after the 05.11.2026 revision (news report)",
     "P2026": "Pushpak airport day fares after the 07.10.2026 cut (airportbus.in report)",
+    "L2026": "Lahari AC Hyderabad-Bhadrachalam listed from-fare Rs 627 (AbhiBus listing)",
     "D2026": "Metro Deluxe km fares after the March 2026 cut (NewsMeter / Hyderabad Mail reports)",
     "T2026": "T-24 adult day ticket Rs 150 on City Ordinary, Metro Express and Metro Deluxe "
              "(Telangana Today / Siasat reports)",
@@ -118,7 +119,12 @@ SERVICES = [
      "fare_source": None},
     {"id": "rajadhani", "label": "Rajadhani (AC)", "kind": "district",
      "fare_source": "C2019", "scheme": "km", "paise_per_km": 166, "minimum": 35, "round_to": 10},
-    {"id": "lahari_ac", "label": "Lahari AC Sleeper", "kind": "district", "fare_source": None},
+    # Lahari AC: only the listed Hyderabad <-> Bhadrachalam from-fare is known [L2026].
+    {"id": "lahari_ac", "label": "Lahari AC Sleeper", "kind": "district",
+     "fare_source": "L2026", "scheme": "pairs",
+     "basis": "Listed Lahari AC fare Hyderabad-Bhadrachalam (AbhiBus, 'from' price - a berth can "
+              "cost more) for this stop pair only; not an official fare chart",
+     "pairs": {frozenset(("mgbs", "bhadrachalam")): 627}},
     {"id": "lahari_non_ac", "label": "Lahari Non-AC Sleeper", "kind": "district", "fare_source": None},
 
     # --- Karnataka (BMTC city buses, KSRTC intercity) ---------------------

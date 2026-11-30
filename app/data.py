@@ -281,16 +281,22 @@ CITY = ["city_ordinary", "metro_express", "metro_deluxe", "e_express"]
 # city | rural | district | intercity. Exactly 3 routes per state.
 
 BASE_ROUTES = [
-    # ===================== Telangana (TGSRTC) - 3 routes =====================
+    # ===================== Telangana (TGSRTC) - 5 routes =====================
+    # City: R39 and Pushpak (airport) · Rural: Ibrahimpatnam · District: Nalgonda, Bhadrachalam
     {"id": "R39", "kind": "city", "name": "R39 · Ashtalakshmi Temple → CBIT",
      "note": "CBIT college route (stop order from CBIT's published 2025 routes)",
-     "services": ["city_ordinary", "metro_express", "e_express", "metro_deluxe", "metro_luxury_ac"],
+     "services": ["city_ordinary", "metro_express", "metro_deluxe", "metro_luxury_ac"],
      "stops": [
         ("ashtalakshmi", 0), ("kothapet", 1.5), ("chaitanyapuri", 2.5),
         ("dilsukhnagar", 4), ("moosarambagh", 5.5), ("malakpet", 7), ("nalgonda_x", 8),
         ("koti", 10), ("abids", 11.5), ("lakdikapul", 13), ("mehdipatnam", 16.5),
         ("langar_houz", 19), ("sun_city", 22), ("bandlaguda", 24), ("kali_mandir", 26),
         ("appa_junction", 28), ("narsingi", 30), ("cbit", 32)]},
+    {"id": "PUSHPAK", "kind": "city", "name": "Pushpak · JBS → RGIA Airport",
+     "note": "Pushpak airport service via Paryatak Bhavan, NMDC, Mehdipatnam, Aramghar; km approximate",
+     "services": ["pushpak_ac"], "stops": [
+        ("jbs", 0), ("secunderabad", 2), ("paryatak_bhavan", 6), ("nmdc", 12),
+        ("mehdipatnam", 14), ("aramghar", 24), ("shamshabad", 33), ("rgia", 40)]},
     {"id": "IBP-HYT", "kind": "rural", "name": "Ibrahimpatnam → Hayathnagar",
      "note": "Rural Palle Velugu sample; stop order from public maps, km approximate - "
              "verify with the depot",
@@ -299,10 +305,18 @@ BASE_ROUTES = [
         ("hayathnagar", 21)]},
     {"id": "NLG-MGBS", "kind": "district", "name": "Nalgonda → MGBS",
      "note": "NH-65 via Narketpally and Choutuppal; km approximate",
-     "services": ["express", "palle_velugu", "deluxe", "super_luxury"], "stops": [
+     "services": ["express", "palle_velugu", "deluxe", "super_luxury", "rajadhani"], "stops": [
         ("nalgonda", 0), ("narketpally", 21), ("chityal", 33), ("choutuppal", 46),
         ("abdullapurmet", 69), ("hayathnagar", 76), ("lb_nagar", 86), ("dilsukhnagar", 89),
         ("mgbs", 96)]},
+
+    {"id": "MGBS-BDC", "kind": "district", "name": "MGBS → Bhadrachalam (sleeper)",
+     "note": "Overnight corridor via Suryapet, Khammam, Kothagudem; Lahari sleepers run here. "
+             "km approximate",
+     "services": ["lahari_ac", "lahari_non_ac", "rajadhani", "super_luxury"], "stops": [
+        ("mgbs", 0), ("lb_nagar", 10), ("choutuppal", 50), ("narketpally", 75),
+        ("suryapet", 135), ("khammam", 195), ("kothagudem", 280), ("palvancha", 290),
+        ("bhadrachalam", 315)]},
 
     # ===================== Karnataka (KSRTC / BMTC) - 3 routes ===============
     {"id": "500D", "kind": "city", "state": "KA", "name": "500D · Silk Board → Hebbal",
