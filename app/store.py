@@ -226,9 +226,9 @@ class Store:
         action: "cash" | "upi_verified" | "card" (card machine, confirmed by the conductor).
         Repeating the same confirmation is harmless; anything else is refused."""
         target = {"cash": payments.PAID_CASH, "upi_verified": payments.PAID_UPI,
-                  "card": payments.PAID_CARD}.get(action)
+                  "card": payments.PAID_CARD, "upi_simulated": payments.PAID_UPI_SIM}.get(action)
         if target is None:
-            raise StoreError(400, "action must be cash, upi_verified or card")
+            raise StoreError(400, "action must be cash, upi_verified, upi_simulated or card")
         with self.lock, closing(self._connect()) as db, db:
             row = db.execute("SELECT batch_id, status, total, payment_state, paid_at FROM batches"
                              " WHERE batch_id = ?", (batch_id,)).fetchone()
@@ -244,13 +244,14 @@ class Store:
                         "paid_at": row["paid_at"], "changed": False}
             if state not in payments.OPEN_STATES:
                 raise StoreError(409, "ticket %s is already marked %s" % (batch_id, state))
-            if target == payments.PAID_UPI and state != payments.PENDING:
+            if target in (payments.PAID_UPI, payments.PAID_UPI_SIM) and state != payments.PENDING:
                 raise StoreError(409, "UPI was not available for ticket %s" % batch_id)
             _, now = self._now()
             paid_at = now.isoformat(timespec="seconds")
             db.execute("UPDATE batches SET payment_state = ?, paid_at = ?, payment_method = ?"
                        " WHERE batch_id = ?",
                        (target, paid_at, {payments.PAID_CASH: "cash", payments.PAID_UPI: "upi",
+                                          payments.PAID_UPI_SIM: "upi",
                                           payments.PAID_CARD: "card"}[target], batch_id))
         return {"batch_id": batch_id, "total": row["total"], "payment_state": target,
                 "paid_at": paid_at, "changed": True}
@@ -506,6 +507,7 @@ class Store:
                 # "payments" = what was actually confirmed by the conductor.
                 "payments": {"cash_received": pay[payments.PAID_CASH][1],
                              "upi_verified_manually": pay[payments.PAID_UPI][1],
+                             "upi_simulated": pay[payments.PAID_UPI_SIM][1],
                              "pending_amount": pay[payments.PENDING][1] + pay[payments.UPI_UNAVAILABLE][1],
                              "pending_tickets": pay[payments.PENDING][0] + pay[payments.UPI_UNAVAILABLE][0],
                              "free_tickets": pay[payments.NOT_REQUIRED][0],

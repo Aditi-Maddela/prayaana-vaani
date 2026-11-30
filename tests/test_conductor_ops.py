@@ -247,24 +247,54 @@ class NoHardcodedMerchant(unittest.TestCase):
         self.assertIsNone(payments.load_config("", ""))
         self.assertIsNone(payments.load_config(None, None))
 
-    def test_upi_mode_refused_without_settings(self):
+    def test_upi_mode_without_settings_is_demo_only(self):
+        """No UPI ID: choosing UPI shows a DEMO QR (no payee, no upi:// link). It can only be
+        settled by the labelled simulation - never recorded as a real verified UPI payment."""
         tmp = tempfile.mkdtemp()
         try:
             server = make_server("127.0.0.1", 0, os.path.join(tmp, "t.db"), 30)
             threading.Thread(target=server.serve_forever, daemon=True).start()
             base = "http://127.0.0.1:%d" % server.server_address[1]
-            req = urllib.request.Request(base + "/api/tickets", method="POST", data=json.dumps({
+
+            def post(path, body):
+                req = urllib.request.Request(base + path, method="POST", data=json.dumps(body).encode(),
+                                             headers={"Content-Type": "application/json"})
+                try:
+                    with urllib.request.urlopen(req, timeout=5) as resp:
+                        return resp.status, json.loads(resp.read())
+                except urllib.error.HTTPError as err:
+                    return err.code, json.loads(err.read())
+
+            status, t = post("/api/tickets", {
                 "route_id": "R39", "service": "city_ordinary", "from_index": 10, "to_index": 17,
-                "tickets": {"full": 1}, "method": "voice", "pay_mode": "upi"}).encode(),
-                headers={"Content-Type": "application/json"})
-            with self.assertRaises(urllib.error.HTTPError) as ctx:
-                urllib.request.urlopen(req, timeout=5)
-            self.assertEqual(ctx.exception.code, 409)
+                "tickets": {"full": 1}, "method": "voice", "pay_mode": "upi"})
+            pm = t["payment"]
+            self.assertEqual((status, pm["state"], pm["upi"]["demo"], pm["upi"]["vpa"]),
+                             (201, "PENDING", True, None))
+            self.assertNotIn("uri", pm["upi"])
+            self.assertEqual(post("/api/tickets/payment", {"batch_id": t["batch_id"],
+                                                           "action": "upi_verified"})[0], 409)
+            status, r = post("/api/tickets/payment", {"batch_id": t["batch_id"], "action": "upi_simulated"})
+            self.assertEqual((status, r["payment_state"], r["payment"]["verification"]),
+                             (200, "PAID_UPI_SIMULATED", "simulated"))
             server.shutdown()
             server.server_close()
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 
+    def test_simulated_upi_is_kept_apart_in_the_summary(self):
+        tmp = tempfile.mkdtemp()
+        try:
+            store = Store(os.path.join(tmp, "t.db"))
+            o = fares.build_order("505", "city_ordinary", 0, 5, {"full": 2})
+            saved = store.issue(o, "voice", None, None, payments.PENDING)
+            store.set_payment(saved["batch_id"], "upi_simulated")
+            pay = store.summary()["payments"]
+            self.assertEqual((pay["upi_simulated"], pay["upi_verified_manually"]), (o["total"], 0))
+            with self.assertRaises(Exception):                   # already settled
+                store.set_payment(saved["batch_id"], "upi_verified")
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
 
 if __name__ == "__main__":
     unittest.main()

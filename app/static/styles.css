@@ -659,3 +659,4 @@ body.ui-kn { font-family: "Noto Sans Kannada", var(--ui); }
 #payUpiBtn, #payCardBtn { background: var(--card, #fff); border: 2px solid var(--yellow, #F5C518); }
 .scan.demo .qr { opacity: .55; }
 .scan.demo .scan-badge::after { content: " · DEMO"; }
+.pay .qr.demo { opacity: .55; }

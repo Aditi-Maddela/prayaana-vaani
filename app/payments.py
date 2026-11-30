@@ -10,6 +10,11 @@ and the conductor collects cash. Nothing here is a TGSRTC merchant account.
 IMPORTANT: showing a QR is NOT payment. A ticket only becomes PAID_UPI when the
 conductor checks their UPI app and taps "Payment Verified" (manual check -
 there is no payment-gateway confirmation in this prototype).
+
+SIMULATED auto-confirm (demo): real automatic detection needs a payment gateway
+(API keys + webhook), which this prototype does not use. So the screen SIMULATES
+"payment received" a few seconds after the QR is shown and stores the ticket as
+PAID_UPI_SIMULATED - never as PAID_UPI - so no report mistakes it for real money.
 """
 
 import re
@@ -25,7 +30,8 @@ PAID_UPI = "PAID_UPI"                # conductor manually verified UPI payment
 UPI_UNAVAILABLE = "UPI_UNAVAILABLE"  # no valid UPI settings: cash only
 PAID_CARD = "PAID_CARD"              # conductor confirmed a card payment on the bank's
                                      # card machine (no card terminal is connected here)
-STATES = (NOT_REQUIRED, PENDING, PAID_CASH, PAID_UPI, UPI_UNAVAILABLE, PAID_CARD)
+PAID_UPI_SIM = "PAID_UPI_SIMULATED"  # demo auto-confirm: NOT detected from any bank / gateway
+STATES = (NOT_REQUIRED, PENDING, PAID_CASH, PAID_UPI, UPI_UNAVAILABLE, PAID_CARD, PAID_UPI_SIM)
 
 # How a ticket was paid, for the shift summary: cash | upi | card | free
 PAY_MODES = ("cash", "upi", "card")
@@ -101,12 +107,15 @@ def payment_view(batch_id, total, state, config, problem=None):
     from the saved ticket's server-calculated total."""
     view = {"batch_id": batch_id, "state": state, "amount": amount_text(total),
             "currency": "INR", "upi": None, "unavailable_reason": None,
-            "verification": "manual" if state == PAID_UPI else None}
+            "verification": "manual" if state == PAID_UPI
+                            else "simulated" if state == PAID_UPI_SIM else None}
     if state == PENDING and config and total > 0:
         uri = upi_uri(config, total, batch_id)
         view["upi"] = {"uri": uri, "payee_name": config["name"], "vpa": config["vpa"],
                        "qr": qr.encode(uri),
                        "label": "Prototype QR - not a TGSRTC merchant account"}
+    elif state == PENDING and total > 0:            # UPI chosen, no UPI ID set: demo QR only
+        view["upi"] = dict(demo_qr(total, batch_id), payee_name=None, vpa=None)
     elif state == UPI_UNAVAILABLE:
         view["unavailable_reason"] = problem or "UPI is not configured"
     return view

@@ -71,7 +71,7 @@ const T = {
     not_on_route: "{stop} is not on this route.", not_ahead: "{stop} is not ahead of the bus.",
     same_stop: "The bus is at {stop} now - the destination must be a later stop.",
     boarding_passed: "The bus has already left {stop}.", not_understood: "Sorry, please say again.",
-    no_speech: "Didn't catch that — hold & speak clearly.", voice_fallback: "{lang} voice is not installed in this browser - listening in English (India). Please say it again.", summary: "{n} tickets today, {cash} rupees cash.",
+    no_speech: "Didn't catch that — hold & speak clearly.", upi_received: "UPI payment received.", voice_fallback: "{lang} voice is not installed in this browser - listening in English (India). Please say it again.", summary: "{n} tickets today, {cash} rupees cash.",
     card: "Card OK. Say the stop.", hold: "Hold or tap to speak", sub: "Space bar works too",
     listening: "Listening… Speak stop & passengers", thinking: "Understanding…",
     free_invalid: "{type} is not valid on {service}. Charge full fare?", say_stop: "Say the stop again.",
@@ -105,13 +105,13 @@ const T = {
     service_unknown: "ఏ బస్ రకం?", service_not_here: "{service} ఈ రూట్‌లో నడవదు.",
     logged: "డిపో లాగ్‌లో నమోదు చేశాం.", nfc: "పాస్ తాకారు. స్టాప్ చెప్పండి.",
     tap_stop: "ఆపడానికి మళ్ళీ తాకండి", release_send: "పంపడానికి వదలండి",
-    voice_fallback: "ఈ బ్రౌజర్ తెలుగు వినలేకపోయింది. దయచేసి మళ్ళీ చెప్పండి.",
+    voice_fallback: "ఈ బ్రౌజర్ తెలుగు వినలేకపోయింది. దయచేసి మళ్ళీ చెప్పండి.", upi_received: "యూపీఐ చెల్లింపు అందింది.",
   },
   hi: {
     ready: "{to}, {amount}. प्रिंट के लिए ओके बोलिए.", free: "मुफ्त", rupees: "{n} रुपये",
     which_stop: "कौन सा स्टॉप?", which_type: "कौन सा टिकट?", which_one: "कौन सा?",
     did_you_mean: "इनमें से कौन सा?", printed: "टिकट सेव हो गया.", discarded: "हटा दिया.",
-    voice_fallback: "यह ब्राउज़र हिंदी नहीं सुन पाया. कृपया दोबारा बोलिए.",
+    voice_fallback: "यह ब्राउज़र हिंदी नहीं सुन पाया. कृपया दोबारा बोलिए.", upi_received: "यूपीआई भुगतान मिल गया.",
     cancelled: "आखिरी टिकट रद्द हो गया.", cancel_late: "रद्द करने का समय खत्म.",
     nothing_cancel: "रद्द करने को कुछ नहीं.", nothing_print: "प्रिंट करने को कुछ नहीं.",
     not_on_route: "{stop} इस रूट पर नहीं है.", not_ahead: "{stop} आगे नहीं है.",
@@ -132,7 +132,7 @@ const T = {
   },
 };
 T.kn = {
-  voice_fallback: "ಈ ಬ್ರೌಸರ್ ಕನ್ನಡ ಕೇಳಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಹೇಳಿ.",
+  voice_fallback: "ಈ ಬ್ರೌಸರ್ ಕನ್ನಡ ಕೇಳಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಹೇಳಿ.", upi_received: "ಯುಪಿಐ ಪಾವತಿ ಬಂದಿದೆ.",
   ready: "{to}, {amount}. ಮುದ್ರಿಸಲು ಸರಿ ಎನ್ನಿ.", free: "ಉಚಿತ", rupees: "{n} ರೂಪಾಯಿ",
   which_stop: "ಯಾವ ನಿಲ್ದಾಣ?", which_type: "ಯಾವ ಟಿಕೆಟ್?", which_one: "ಯಾವುದು?",
   printed: "ಟಿಕೆಟ್ ಉಳಿಸಲಾಗಿದೆ.", discarded: "ತೆಗೆದುಹಾಕಲಾಗಿದೆ.", cancelled: "ಕೊನೆಯ ಟಿಕೆಟ್ ರದ್ದಾಗಿದೆ.",
@@ -178,7 +178,9 @@ const UI = {
     cat_airport: "Airport", voice_tip: "This computer has no voice for this language, so replies are shown on screen only. For spoken replies open the app in Microsoft Edge (it has Telugu and Kannada voices).",
     w_not_valid: "{type}: not valid on this bus", w_verify: "{type}: pass not accepted here",
     w_no_fare: "No fare for this stop - choose another stop", w_no_fare_bus: "No published fare on this bus",
-    w_amount: "{type}: enter the amount", demo_qr: "DEMO QR - add your UPI ID (UPI_VPA in .env) to receive money", remove: "Remove", only_free: "Only ₹0 {scheme} tickets on this bus",
+    w_amount: "{type}: enter the amount", demo_qr: "DEMO QR - add your UPI ID (UPI_VPA in .env) to receive money",
+    sim_wait: "Waiting for UPI payment… {n}s (SIMULATED)", sim_done: "✓ UPI payment received (SIMULATED)",
+    sim_note: "Simulated detection for the demo - real detection needs a payment gateway.", remove: "Remove", only_free: "Only ₹0 {scheme} tickets on this bus",
     opt_free: "{scheme} ₹0", opt_paid: "Paid", opt_nofare: "no fare source",
     end_trip: "End Trip · Start New", trip_return: "Start Return Trip (Reverse Route)",
     trip_same: "Start Same Route (Reset to 0)", trips_title: "Trips this shift",
@@ -272,7 +274,9 @@ const UI = {
     cat_airport: "ఎయిర్‌పోర్ట్", voice_tip: "ఈ కంప్యూటర్‌లో తెలుగు వాయిస్ లేదు - సమాధానాలు తెరపై మాత్రమే కనిపిస్తాయి. తెలుగులో వినాలంటే యాప్‌ను Microsoft Edgeలో తెరవండి.",
     w_not_valid: "{type}: ఈ బస్సులో చెల్లదు", w_verify: "{type}: ఈ బస్సులో పాస్ చెల్లదు",
     w_no_fare: "ఈ స్టాప్‌కు ఛార్జీ లేదు - వేరే స్టాప్ ఎంచుకోండి", w_no_fare_bus: "ఈ బస్సుకు ప్రచురించిన ఛార్జీ లేదు",
-    w_amount: "{type}: మొత్తం నమోదు చేయండి", demo_qr: "డెమో QR - డబ్బు రావాలంటే .envలో మీ UPI ID (UPI_VPA) పెట్టండి", remove: "తీసివేయి", only_free: "ఈ బస్సులో {scheme} ₹0 టికెట్లు మాత్రమే",
+    w_amount: "{type}: మొత్తం నమోదు చేయండి", demo_qr: "డెమో QR - డబ్బు రావాలంటే .envలో మీ UPI ID (UPI_VPA) పెట్టండి",
+    sim_wait: "UPI చెల్లింపు కోసం వేచి ఉంది… {n}s (సిమ్యులేటెడ్)", sim_done: "✓ UPI చెల్లింపు అందింది (సిమ్యులేటెడ్)",
+    sim_note: "డెమో కోసం సిమ్యులేటెడ్ - నిజమైన గుర్తింపుకు పేమెంట్ గేట్‌వే కావాలి.", remove: "తీసివేయి", only_free: "ఈ బస్సులో {scheme} ₹0 టికెట్లు మాత్రమే",
     opt_free: "{scheme} ₹0", opt_paid: "చెల్లింపు", opt_nofare: "ఛార్జీ సమాచారం లేదు",
     end_trip: "ట్రిప్ ముగించు · కొత్తది", trip_return: "తిరుగు ట్రిప్ ప్రారంభించు (రూట్ రివర్స్)",
     trip_same: "అదే రూట్ ప్రారంభించు (0 నుండి)", trips_title: "ఈ షిఫ్ట్ ట్రిప్పులు",
@@ -380,7 +384,9 @@ UI.kn = {
   cat_airport: "ವಿಮಾನ ನಿಲ್ದಾಣ", voice_tip: "ಈ ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲಿ ಕನ್ನಡ ಧ್ವನಿ ಇಲ್ಲ - ಉತ್ತರಗಳು ಪರದೆಯ ಮೇಲೆ ಮಾತ್ರ. ಕನ್ನಡದಲ್ಲಿ ಕೇಳಲು Microsoft Edge ನಲ್ಲಿ ತೆರೆಯಿರಿ.",
   w_not_valid: "{type}: ಈ ಬಸ್ಸಿನಲ್ಲಿ ಮಾನ್ಯವಿಲ್ಲ", w_verify: "{type}: ಈ ಬಸ್ಸಿನಲ್ಲಿ ಪಾಸ್ ಮಾನ್ಯವಿಲ್ಲ",
   w_no_fare: "ಈ ನಿಲ್ದಾಣಕ್ಕೆ ದರವಿಲ್ಲ - ಬೇರೆ ನಿಲ್ದಾಣ ಆಯ್ಕೆಮಾಡಿ", w_no_fare_bus: "ಈ ಬಸ್ಸಿಗೆ ಪ್ರಕಟಿತ ದರವಿಲ್ಲ",
-  w_amount: "{type}: ಮೊತ್ತ ನಮೂದಿಸಿ", demo_qr: "ಡೆಮೊ QR - ಹಣ ಪಡೆಯಲು .env ನಲ್ಲಿ ನಿಮ್ಮ UPI ID (UPI_VPA) ಹಾಕಿ", remove: "ತೆಗೆದುಹಾಕಿ", only_free: "ಈ ಬಸ್ಸಿನಲ್ಲಿ {scheme} ₹0 ಟಿಕೆಟ್ ಮಾತ್ರ",
+  w_amount: "{type}: ಮೊತ್ತ ನಮೂದಿಸಿ", demo_qr: "ಡೆಮೊ QR - ಹಣ ಪಡೆಯಲು .env ನಲ್ಲಿ ನಿಮ್ಮ UPI ID (UPI_VPA) ಹಾಕಿ",
+  sim_wait: "UPI ಪಾವತಿಗಾಗಿ ಕಾಯುತ್ತಿದೆ… {n}s (ಸಿಮ್ಯುಲೇಟೆಡ್)", sim_done: "✓ UPI ಪಾವತಿ ಬಂದಿದೆ (ಸಿಮ್ಯುಲೇಟೆಡ್)",
+  sim_note: "ಡೆಮೊಗಾಗಿ ಸಿಮ್ಯುಲೇಟೆಡ್ - ನಿಜವಾದ ಪತ್ತೆಗೆ ಪೇಮೆಂಟ್ ಗೇಟ್‌ವೇ ಬೇಕು.", remove: "ತೆಗೆದುಹಾಕಿ", only_free: "ಈ ಬಸ್ಸಿನಲ್ಲಿ {scheme} ₹0 ಟಿಕೆಟ್ ಮಾತ್ರ",
   l_not_valid: "ಮಾನ್ಯವಿಲ್ಲ", l_verify: "ಪಾಸ್ ಮಾನ್ಯವಿಲ್ಲ", l_fare_unverified: "ದರವಿಲ್ಲ", l_amount: "ಮೊತ್ತ ಬೇಕು",
   stop: "ನಿಲ್ದಾಣ", stops: "ನಿಲ್ದಾಣಗಳು", terminus: "ಕೊನೆಯ ನಿಲ್ದಾಣ", end_trip: "ಟ್ರಿಪ್ ಮುಗಿಸಿ · ಹೊಸದು",
   quick_title: "ಕೀಪ್ಯಾಡ್", mode_regular: "ಸಾಮಾನ್ಯ", mode_nonstop: "ನಾನ್-ಸ್ಟಾಪ್",
@@ -1330,8 +1336,8 @@ function renderReceipt() {
   ["payCashBtn", "payUpiBtn", "payCardBtn"].forEach((id) => { $(id).hidden = free; $(id).disabled = o.printable === false; });
   $("printFreeBtn").disabled = o.printable === false;
   $("discardBtn").disabled = false;             // printing disables the buttons; a new draft enables them
-  $("payUpiBtn").disabled = o.printable === false || !state.upi.available;
-  $("payUpiBtn").title = state.upi.available ? "" : u("upi_off", { reason: state.upi.reason || "" });
+  $("payUpiBtn").disabled = o.printable === false;
+  $("payUpiBtn").title = state.upi.available ? "" : u("demo_qr");
   renderScan(rc);
   $("rAfter").hidden = !rc.printed || rc.cancelled;
   /* the keypad stays visible under the mic */
@@ -1491,6 +1497,7 @@ async function printReceipt(payMode) {
     if (needsPayment) {
       state.pay = { batch_id: res.batch_id, payment: res.payment, busy: false, msg: "" };
       renderPay();
+      startUpiSimulation();
     }
     loadSummary(); loadRecent(); refreshLoad(); loadTrip();
     if (res.order && res.order.seats) { rc.seats = res.order.seats; state.seats.sel = []; loadSeats(); }
@@ -1525,14 +1532,41 @@ const PAY_LABEL = {
   PENDING: "Awaiting payment", UPI_UNAVAILABLE: "UPI unavailable · cash only",
   PAID_CASH: "Paid · cash", PAID_UPI: "Paid · UPI (verified manually)", NOT_REQUIRED: "No payment needed",
   LEGACY_UNTRACKED: "Older ticket · payment not tracked", PAID_CARD: "Paid · card (confirmed by conductor)",
+  PAID_UPI_SIMULATED: "Paid · UPI ✓ (SIMULATED)",
 };
 const PAY_LABEL_TE = {
   PENDING: "చెల్లింపు కోసం వేచి ఉంది", UPI_UNAVAILABLE: "UPI లేదు · నగదు మాత్రమే",
   PAID_CASH: "చెల్లించారు · నగదు", PAID_UPI: "చెల్లించారు · UPI (చేతితో సరిచూసినది)",
   NOT_REQUIRED: "చెల్లింపు అవసరం లేదు", LEGACY_UNTRACKED: "పాత టికెట్ · చెల్లింపు నమోదు లేదు",
-  PAID_CARD: "చెల్లించారు · కార్డ్",
+  PAID_CARD: "చెల్లించారు · కార్డ్", PAID_UPI_SIMULATED: "చెల్లించారు · UPI ✓ (సిమ్యులేటెడ్)",
 };
-const payLabel = (st) => (state.uiLang === "te" ? PAY_LABEL_TE[st] : PAY_LABEL[st]) || st;
+const PAY_LABEL_KN = {
+  PENDING: "ಪಾವತಿಗಾಗಿ ಕಾಯುತ್ತಿದೆ", UPI_UNAVAILABLE: "UPI ಇಲ್ಲ · ನಗದು ಮಾತ್ರ", PAID_CASH: "ಪಾವತಿ · ನಗದು",
+  PAID_UPI: "ಪಾವತಿ · UPI (ಕೈಯಾರೆ ಪರಿಶೀಲನೆ)", NOT_REQUIRED: "ಪಾವತಿ ಬೇಡ", PAID_CARD: "ಪಾವತಿ · ಕಾರ್ಡ್",
+  PAID_UPI_SIMULATED: "ಪಾವತಿ · UPI ✓ (ಸಿಮ್ಯುಲೇಟೆಡ್)",
+};
+const payLabel = (st) => ({ te: PAY_LABEL_TE, kn: PAY_LABEL_KN }[state.uiLang] || PAY_LABEL)[st] || PAY_LABEL[st] || st;
+
+/* ---------- SIMULATED UPI auto-detect ----------
+ * Real automatic detection needs a payment gateway (API keys + webhook) - not used here.
+ * For the demo, "payment received" is SIMULATED a few seconds after the UPI QR appears.
+ * It is stored as PAID_UPI_SIMULATED (never as a real UPI payment) and labelled on screen.
+ * Tapping Cash or Card meanwhile cancels it. */
+const SIM_UPI_SECONDS = 6;
+let simTimer = null;
+function startUpiSimulation() {
+  clearInterval(simTimer);
+  const p = state.pay;
+  if (!p || p.payment.state !== "PENDING" || !p.payment.upi) return;
+  p.simLeft = SIM_UPI_SECONDS;
+  simTimer = setInterval(() => {
+    if (state.pay !== p || !paymentOpen() || p.busy) { if (state.pay !== p || !paymentOpen()) clearInterval(simTimer); return; }
+    p.simLeft -= 1;
+    if (p.simLeft <= 0) { clearInterval(simTimer); payAction("upi_simulated"); return; }
+    renderPay();
+  }, 1000);
+  renderPay();
+}
 function paymentOpen() {
   return !!(state.pay && ["PENDING", "UPI_UNAVAILABLE"].includes(state.pay.payment.state));
 }
@@ -1559,18 +1593,20 @@ function renderPay() {
   $("payAmount").textContent = "₹" + pm.amount;
   $("payQr").toggleAttribute("hidden", !upi);   // SVG elements have no .hidden property
   if (upi) drawQr($("payQr"), upi.qr); else $("payQr").replaceChildren();   // never keep an old QR
-  $("payPayee").textContent = upi ? `${upi.payee_name} · ${upi.vpa}` : "";
-  $("payNote").textContent = upi ? upi.label + ". Scanning is not payment - check your UPI app before tapping Payment Verified."
-    : pm.state === "UPI_UNAVAILABLE" ? `UPI unavailable (${pm.unavailable_reason}). Collect cash.`
-    : pm.state === "PAID_UPI" ? "Verified manually by the conductor - not a payment-gateway confirmation." : "";
+  $("payPayee").textContent = upi && !upi.demo ? `${upi.payee_name} · ${upi.vpa}` : "";
+  $("payQr").classList.toggle("demo", !!(upi && upi.demo));
+  $("payNote").textContent = upi && upi.demo ? u("demo_qr")
+    : pm.state === "UPI_UNAVAILABLE" ? u("upi_off", { reason: pm.unavailable_reason || "" })
+    : pm.state === "PAID_UPI_SIMULATED" ? u("sim_note") : "";
   $("payActions").hidden = !open;
   $("cashBtn").disabled = p.busy;
   $("cardPaidBtn").disabled = p.busy;
-  $("upiBtn").hidden = !upi;
+  $("upiBtn").hidden = !upi || !!upi.demo;          // manual check only for a real UPI QR
   $("upiBtn").disabled = p.busy;
   $("payDoneBtn").hidden = open;
   const msg = $("payMsg");
-  msg.textContent = p.busy ? "Saving…" : p.msg || "";
+  msg.textContent = p.busy ? "Saving…" : p.msg
+    || (open && upi && p.simLeft > 0 ? u("sim_wait", { n: p.simLeft }) : "");
   msg.className = "pay-msg" + (p.msgKind ? " " + p.msgKind : "");
 }
 
@@ -1583,8 +1619,9 @@ async function payAction(action) {
     const res = await api("/api/tickets/payment", { batch_id: p.batch_id, action });
     if (state.pay !== p) return;
     p.payment = res.payment;
-    p.msg = action === "cash" ? "Cash received ✓" : action === "card" ? "Card payment confirmed ✓"
-      : "UPI payment verified by conductor ✓";
+    p.msg = action === "cash" ? u("paid_cash") : action === "card" ? u("paid_card")
+      : action === "upi_simulated" ? u("sim_done") : "UPI payment verified by conductor ✓";
+    if (action === "upi_simulated") { speak("upi_received"); setPrompt(u("sim_done"), "good"); }
     p.msgKind = "good";
     loadSummary(); loadRecent(); refreshLoad(); loadTrip();
   } catch (e) {

@@ -121,8 +121,6 @@ def api_issue(app, body):
     pay_mode = body.get("pay_mode")          # optional one-tap print: cash | upi | card
     if pay_mode is not None and pay_mode not in payments.PAY_MODES:
         raise ApiError(400, "pay_mode must be cash, upi or card")
-    if pay_mode == "upi" and app.upi is None and order["total"] > 0:
-        raise ApiError(409, "UPI is not set up (%s) - take cash or card" % app.upi_problem)
     if not order["printable"]:   # free ticket not valid / eligibility or fare unverified
         raise ApiError(400, "; ".join(w["message"] for w in order["warnings"]))
     txn_id = body.get("txn_id")
@@ -135,6 +133,8 @@ def api_issue(app, body):
         state, pay_method = payments.PAID_CASH, "cash"
     elif order["total"] > 0 and pay_mode == "card":     # paid on the bank's card machine
         state, pay_method = payments.PAID_CARD, "card"
+    elif order["total"] > 0 and pay_mode == "upi":      # QR shown (demo QR without a UPI ID)
+        state = payments.PENDING
     try:
         saved = app.store.issue(order, method, (transcript or "")[:500] or None, txn_id, state,
                                 pay_method)
@@ -200,10 +200,13 @@ def api_upi_preview(app, body):
 
 def api_payment(app, body):
     """Conductor confirms payment for one saved ticket: {batch_id, action}.
-    action "cash" = cash received; "upi_verified" = conductor checked the UPI app."""
+    action "cash" = cash received; "upi_verified" = conductor checked the UPI app;
+    "upi_simulated" = demo auto-confirm (stored as PAID_UPI_SIMULATED, never as real)."""
     batch_id, action = body.get("batch_id"), body.get("action")
     if not isinstance(batch_id, str) or not batch_id:
         raise ApiError(400, "batch_id is required")
+    if action == "upi_verified" and app.upi is None:   # only a demo QR was shown
+        raise ApiError(409, "UPI is not set up - nothing to verify")
     try:
         result = app.store.set_payment(batch_id, action)
     except StoreError as err:

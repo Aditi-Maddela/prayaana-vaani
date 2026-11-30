@@ -122,6 +122,12 @@ and turns it into a ticket preview that must be confirmed before anything is iss
 - **UPI QR on every paid ticket.** Without a UPI ID it is a grey **DEMO QR** (plain text, not a
   payment link - nobody can be paid with it). Put your own UPI ID in `.env`
   (`UPI_VPA=yourname@okaxis`, `UPI_PAYEE_NAME=Your Name`) for a real, scannable UPI QR.
+- **UPI payment detection is SIMULATED.** About 6 seconds after the UPI QR appears, the screen
+  shows "✓ UPI payment received (SIMULATED)" and the ticket is saved as `PAID_UPI_SIMULATED` -
+  kept apart from real payments in the waybill (`upi_simulated`). Real automatic detection needs a
+  payment gateway (API keys and a webhook), which this prototype deliberately does not use; with a
+  real UPI ID the conductor can still check the UPI app and tap *Payment Verified*. Tapping Cash
+  or Card during the wait cancels the simulation.
 
 ## Technology stack
 
@@ -258,7 +264,7 @@ Not yet tested on Docker Desktop for Windows/macOS.*
 python -m unittest discover -s tests -t .
 ```
 
-305 tests (standard-library `unittest`): the parser in all three languages and scripts, stop
+307 tests (standard-library `unittest`): the parser in all three languages and scripts, stop
 matching, fares and eligibility, Half Ticket words/fares/corrections, the UPI link and QR
 encoder, payment states, duplicate protection (double tap, simultaneous requests, failed save),
 route checks, follow-ups, speech alternatives, commands, the HTTP API, and the multi-state
