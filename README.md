@@ -596,7 +596,7 @@ Stop distances are approximate.
 | `POST /api/alerts` | Depot log entry `{route_id, stop_index, kind: delay\|breakdown\|condition\|other, minutes?, note}` |
 | `GET /api/alerts` | Today's depot log |
 | `POST /api/price` | Price an order without saving it (`amounts` for luggage / penalty) |
-| `GET /api/upi-preview?amount=&ref=` | "Scan to pay" QR for a draft (only when UPI is configured) |
+| `GET /api/upi-preview?amount=&ref=` | "Scan to pay" QR for a draft (a non-payable demo QR when no UPI ID is set) |
 | `GET /api/trips/current?route_id=` | The open trip (Trip #n) with its counters, and today's trips |
 | `POST /api/trips/new` | `{route_id, reverse_route?}` — end the trip (snapshot saved) and start the next at Stop 1 |
 | `GET /api/seats?route_id=&service=&stop_index=` | Seat / berth map and seats already taken on this trip (reserved coaches only) |
