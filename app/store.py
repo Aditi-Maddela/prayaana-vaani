@@ -364,8 +364,13 @@ class Store:
                 "to": data.stop_name(route["stops"][-1][0]) if route else "",
                 "started_at": row["started_at"], "started_ts": row["started_ts"],
                 "ended_at": row["ended_at"]}
-        view.update(json.loads(row["snapshot"]) if row["snapshot"]
-                    else self._trip_totals(db, day, row["trip_no"]))
+        totals = self._trip_totals(db, day, row["trip_no"])
+        if row["snapshot"]:
+            try:                                  # an older version's snapshot may lack fields
+                totals.update(json.loads(row["snapshot"]))
+            except (ValueError, TypeError):
+                pass
+        view.update(totals)
         return view
 
     def current_trip(self, route_id):
@@ -467,8 +472,10 @@ class Store:
                     " JOIN batches b ON b.batch_id = i.batch_id"
                     " WHERE b.day = ? AND b.status = 'issued' GROUP BY i.type, b.method",
                     (day,)):
-                by_type[r["type"]] += r["n"]
-                by_method[r["method"]] += r["n"]
+                # .get: a ticket saved by an older version (other type / method) never
+                # breaks the waybill
+                by_type[r["type"]] = by_type.get(r["type"], 0) + (r["n"] or 0)
+                by_method[r["method"]] = by_method.get(r["method"], 0) + (r["n"] or 0)
             cash = db.execute("SELECT COALESCE(SUM(total), 0) FROM batches"
                               " WHERE day = ? AND status = 'issued'", (day,)).fetchone()[0]
             batches = db.execute("SELECT COUNT(*) FROM batches WHERE day = ?"

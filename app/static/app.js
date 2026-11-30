@@ -1697,8 +1697,10 @@ async function loadSummary(attempt = 0) {
     s = await api("/api/summary");
   } catch (e) {
     // Server busy or restarting (e.g. Docker rebuild): say so and try again - never show stale zeros.
+    // A server-side error is shown as it is, so it can be reported.
     $("sTickets").textContent = "…";
-    $("tripList").replaceChildren(el("li", { class: "muted" }, u("summary_retry")));
+    const reachable = !/reach/i.test(e.message);
+    $("tripList").replaceChildren(el("li", { class: "muted" }, reachable ? e.message : u("summary_retry")));
     if (attempt < 5) summaryRetry = setTimeout(() => loadSummary(attempt + 1), 2000);
     return null;
   }
@@ -1887,22 +1889,55 @@ function showTab(name) {
 }
 
 /** Line-art orb behind the mic: thin wavy rings, r(θ) = R + a·sin(kθ + φ). Decorative only. */
-// Mic rings: saffron, pink, violet, sky blue, green, yellow.
-const ORB_COLORS = ["#F97316", "#EC4899", "#8B5CF6", "#0EA5E9", "#22C55E", "#F5C518"];
+/** Dotted globe behind the mic: small purple dots on a slowly turning sphere.
+ *  While the mic is listening the globe spins faster and the dots ripple like a voice wave.
+ *  Decorative only (canvas, aria-hidden); a still globe when the user prefers less motion. */
 function buildOrb() {
-  const orb = $("orb");
-  const groups = [svg("g", {}), svg("g", { class: "rev" })];
-  for (let i = 0; i < 18; i++) {
-    const R = 62 + (i % 9) * 3.2, a = 9 + (i % 5) * 3, k = 3 + (i % 3), phase = i * 0.37;
-    let d = "";
-    for (let s = 0; s <= 120; s++) {
-      const th = (s / 120) * Math.PI * 2;
-      const r = R + a * Math.sin(k * th + phase) + 4 * Math.cos((k + 2) * th - phase);
-      d += (s ? "L" : "M") + (r * Math.cos(th)).toFixed(1) + " " + (r * Math.sin(th)).toFixed(1);
-    }
-    groups[i % 2].append(svg("path", { class: "ring", d: d + "Z", stroke: ORB_COLORS[i % ORB_COLORS.length] }));
+  const canvas = $("orb"), ctx = canvas.getContext("2d");
+  const still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const N = 300, dots = [];
+  const golden = Math.PI * (3 - Math.sqrt(5));
+  for (let i = 0; i < N; i++) {                      // even spread over a sphere (Fibonacci)
+    const y = 1 - (i / (N - 1)) * 2, r = Math.sqrt(1 - y * y), th = golden * i;
+    dots.push({ x: Math.cos(th) * r, y, z: Math.sin(th) * r, seed: (i * 9301 + 49297) % 233280 / 233280 });
   }
-  orb.replaceChildren(...groups);
+  let angle = 0, last = 0, energy = 0;
+  function size() {
+    const css = canvas.clientWidth || 236, dpr = window.devicePixelRatio || 1;
+    if (canvas.width !== Math.round(css * dpr)) { canvas.width = canvas.height = Math.round(css * dpr); }
+    return { css, dpr };
+  }
+  function frame(t) {
+    const { css, dpr } = size();
+    const dt = last ? Math.min(0.05, (t - last) / 1000) : 0; last = t;
+    const listening = document.body.classList.contains("recording");
+    energy += ((listening ? 1 : 0) - energy) * Math.min(1, dt * 4);       // smooth in / out
+    angle += dt * (0.25 + 1.6 * energy);
+    const c = css / 2, R = css * 0.43;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, css, css);
+    // soft violet glow and rim, like a lit globe
+    const g = ctx.createRadialGradient(c, c, R * 0.55, c, c, R * 1.12);
+    g.addColorStop(0, "rgba(139,92,246,0)"); g.addColorStop(0.8, `rgba(139,92,246,${0.10 + 0.12 * energy})`);
+    g.addColorStop(1, "rgba(139,92,246,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(c, c, R * 1.12, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = `rgba(167,139,250,${0.45 + 0.4 * energy})`; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.arc(c, c, R * 1.02, 0, Math.PI * 2); ctx.stroke();
+    const cos = Math.cos(angle), sin = Math.sin(angle), tilt = 0.35, ct = Math.cos(tilt), st = Math.sin(tilt);
+    for (const d of dots) {
+      let x = d.x * cos + d.z * sin, z = -d.x * sin + d.z * cos, y = d.y;
+      const y2 = y * ct - z * st; z = y * st + z * ct; y = y2;               // tilt like a globe
+      // voice ripple: each dot breathes out and in at its own phase
+      const wave = 1 + energy * 0.09 * Math.sin(t / 140 + d.seed * 12 + d.y * 4);
+      const px = c + x * R * wave, py = c + y * R * wave;
+      const front = (z + 1) / 2;                                              // 0 back … 1 front
+      // deep violet in front, pale lilac behind (depth)
+      ctx.fillStyle = `rgba(${Math.round(196 - 72 * front)},${Math.round(181 - 123 * front)},${Math.round(253 - 16 * front)},${0.25 + 0.7 * front})`;
+      ctx.beginPath(); ctx.arc(px, py, 0.8 + 1.4 * front + energy * 0.6 * front, 0, Math.PI * 2); ctx.fill();
+    }
+    if (!still) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
 }
 
 /* ====================== 8. DRAWER, LANGUAGE, START-UP ====================== */

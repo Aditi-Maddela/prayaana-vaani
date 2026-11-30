@@ -224,7 +224,12 @@ def api_cancel_last(app, body):
 
 
 def api_summary(app, body):
-    return 200, app.store.summary()
+    try:
+        return 200, app.store.summary()
+    except Exception as err:      # show WHY on the waybill (and in `docker compose logs`)
+        import traceback
+        traceback.print_exc()
+        raise ApiError(500, "waybill error: %s: %s" % (type(err).__name__, err))
 
 
 def seat_status(taken, capacity):
