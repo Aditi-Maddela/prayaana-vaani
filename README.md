@@ -112,7 +112,8 @@ prayana-vaani/
 │   ├── server.py      HTTP server: static files + JSON API, input validation, env config
 │   ├── nlu.py         sentence -> order: normalise, classify words, pair counts, match stops,
 │   │                  route checks, choose among up to 5 speech alternatives
-│   ├── phonetic.py    Telugu/Devanagari -> Latin transliteration and "sound keys"
+│   ├── states.py      per-state config: name, transport corporation, free scheme coverage
+│   ├── phonetic.py    Telugu/Kannada/Devanagari -> Latin transliteration and "sound keys"
 │   ├── data.py        stops (English/Telugu/Hindi names), routes with km, ticket types, word lists
 │   ├── fares.py       bus categories, fare rules, Mahalakshmi eligibility, build_order()
 │   ├── store.py       SQLite storage: issue (idempotent), payments, recent, cancel last, summary
@@ -127,7 +128,8 @@ prayana-vaani/
 │   ├── test_nlu.py    parser, stops, fares, follow-ups, alternatives, commands
 │   ├── test_api.py    real HTTP server: parse -> issue -> summary, validation, cancel window
 │   ├── test_fares.py  fare + eligibility matrix, blocked transactions never saved
-│   └── test_half_upi.py  Half Ticket, UPI link/QR, payment states, duplicate protection
+│   ├── test_half_upi.py  Half Ticket, UPI link/QR, payment states, duplicate protection
+│   └── test_states.py Karnataka / Andhra Pradesh config, Shakti, Stree Shakti, no borrowed fares
 ├── Dockerfile
 ├── docker-compose.yml
 ├── .dockerignore
@@ -210,10 +212,11 @@ Not yet tested on Docker Desktop for Windows/macOS.*
 python -m unittest discover -s tests -t .
 ```
 
-177 tests (standard-library `unittest`): the parser in all three languages and scripts, stop
+198 tests (standard-library `unittest`): the parser in all three languages and scripts, stop
 matching, fares and eligibility, Half Ticket words/fares/corrections, the UPI link and QR
 encoder, payment states, duplicate protection (double tap, simultaneous requests, failed save),
-route checks, follow-ups, speech alternatives, commands, and the HTTP API.
+route checks, follow-ups, speech alternatives, commands, the HTTP API, and the multi-state
+configuration (Karnataka Shakti, Andhra Pradesh Stree Shakti).
 
 ## How to use
 
@@ -320,6 +323,29 @@ built on the server only; merchant details sent by the browser are ignored.
 
 The server refuses to save any order that has a blocked line, and requires `service` on every
 `POST /api/tickets` (no default category is ever chosen for you).
+
+### Other states (sample corridors)
+
+A **State** selector switches the screen between Telangana (default), Karnataka and Andhra
+Pradesh. Everything that differs by state lives in one table, `app/states.py` (state name,
+transport corporation, free-travel scheme and the bus categories it covers). Adding a state
+means adding data there, its bus categories in `fares.SERVICES` and its routes in
+`data.BASE_ROUTES`; no screen code changes. The ticket type id stays `mahalakshmi` in the API;
+only its label changes per state.
+
+| State | Corridors (sample) | Free scheme for women | Covered | Not covered |
+|---|---|---|---|---|
+| Telangana | 9 TGSRTC corridors | Mahalakshmi | City Ordinary, Metro Express, Palle Velugu, Express | Deluxe, Super Luxury, Rajadhani, Lahari, electric premium |
+| Karnataka | Majestic → Mysuru (KSRTC), Majestic → Electronic City (BMTC) | Shakti (from 11 Jun 2023) | BMTC Ordinary, KSRTC Express | BMTC Vajra, Rajahamsa, Airavat |
+| Andhra Pradesh | Vijayawada → Guntur (APSRTC) | Stree Shakti (from 15 Aug 2025) | Palle Velugu, Express | Ultra Deluxe, Super Luxury |
+
+Scheme coverage for Karnataka and Andhra Pradesh comes from **news reports**, not official
+orders. **No per-km fare chart was found for either state**, so their fares are *not* computed
+and never borrowed from Telangana's rates. The one exception is the reported KSRTC
+Bengaluru → Mysuru fare of ₹197 after the 5 Nov 2026 revision (news report), which prices only
+that stop pair. Every other trip there shows "fare needs verification" and cannot be issued.
+That includes a ₹0 scheme ticket, because a zero ticket records the fare the state reimburses.
+Stop distances are approximate.
 
 ## Limitations
 

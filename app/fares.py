@@ -21,6 +21,20 @@ SOURCES
          City Ordinary and Metro Express. Secondary source: news reports
          (Hans India, Siasat, Telangana Today) - NOT an official circular.
 
+  S2023  Karnataka "Shakti" free travel (from 11.06.2023): city, ordinary and
+         express buses of KSRTC/BMTC/NWKRTC/KKRTC; NOT Vajra, Vayu Vajra,
+         Rajahamsa, Airavat, Ambaari, Flybus, sleepers or interstate trips.
+         Secondary source: news reports (ThePrint, Deccan Herald, Siasat).
+  A2025  Andhra Pradesh "Stree Shakti" free travel (from 15.08.2025): Palle
+         Velugu, Ultra Palle Velugu, City Ordinary, Metro Express and Express;
+         NOT Ultra Deluxe, Super Luxury, AC or interstate. News reports.
+  K2026  One reported KSRTC fare after the 05.11.2026 revision: Bengaluru ->
+         Mysuru express ₹197 (news report). Only that stop pair is priced.
+
+Karnataka and Andhra Pradesh publish no per-km fare table we could find, so
+every other fare there is None -> "fare needs verification" (never borrowed
+from Telangana's rates).
+
 All fares are INDICATIVE prototype fares, not guaranteed current official
 fares: toll, passenger cess, GST on AC buses and the 2022 diesel cess are not
 included, and distances between stops are approximate.
@@ -30,11 +44,15 @@ import math
 import os
 
 from app import data
+from app.states import STATES
 
 SOURCES = {
     "C2019": "TSRTC fare circular w.e.f. 03.12.2019 (copy at teachersbadi.in)",
     "I2025": "Hyderabad city infrastructure fare w.e.f. 06.10.2025 (news reports)",
     "M2023": "Mahalakshmi scheme coverage (news reports, not an official circular)",
+    "S2023": "Karnataka Shakti scheme coverage (news reports, not an official order)",
+    "A2025": "Andhra Pradesh Stree Shakti coverage (news reports, not an official order)",
+    "K2026": "KSRTC Bengaluru-Mysuru fare after the 05.11.2026 revision (news report)",
 }
 
 # City stage table, Annexure B of [C2019]: fare by number of 2-km stages (1..20).
@@ -49,7 +67,9 @@ CITY_TABLE = {
 #   fare_source  which source the fare rule comes from; None = no source found,
 #                so NO fare is calculated (no borrowing another category's rate)
 #   scheme       "city" = 2-km stage table, "palle" = 5-km stage table,
-#                "km" = paise per km with a minimum and rounding
+#                "km" = paise per km with a minimum and rounding,
+#                "pairs" = only the reported stop-to-stop fares listed (any direction)
+#   state        which entry of states.STATES the category belongs to
 SERVICES = [
     {"id": "city_ordinary", "label": "City Ordinary", "kind": "city",
      "fare_source": "C2019+I2025", "scheme": "city", "table": "city_ordinary", "infra": True},
@@ -71,13 +91,38 @@ SERVICES = [
      "fare_source": "C2019", "scheme": "km", "paise_per_km": 166, "minimum": 35, "round_to": 10},
     {"id": "lahari_ac", "label": "Lahari AC Sleeper", "kind": "district", "fare_source": None},
     {"id": "lahari_non_ac", "label": "Lahari Non-AC Sleeper", "kind": "district", "fare_source": None},
+
+    # --- Karnataka (BMTC city buses, KSRTC intercity) ---------------------
+    {"id": "bmtc_ordinary", "label": "BMTC Ordinary", "kind": "city", "state": "KA",
+     "fare_source": None},
+    {"id": "bmtc_vajra", "label": "BMTC Vajra (AC)", "kind": "city", "state": "KA",
+     "fare_source": None},
+    {"id": "ksrtc_express", "label": "KSRTC Express", "kind": "district", "state": "KA",
+     "fare_source": "K2026", "scheme": "pairs",
+     "pairs": {frozenset(("kempegowda_bs", "mysuru")): 197}},
+    {"id": "ksrtc_rajahamsa", "label": "KSRTC Rajahamsa", "kind": "district", "state": "KA",
+     "fare_source": None},
+    {"id": "ksrtc_airavat", "label": "KSRTC Airavat (AC)", "kind": "district", "state": "KA",
+     "fare_source": None},
+
+    # --- Andhra Pradesh (APSRTC) ------------------------------------------
+    {"id": "ap_palle_velugu", "label": "APSRTC Palle Velugu", "kind": "district", "state": "AP",
+     "fare_source": None},
+    {"id": "ap_express", "label": "APSRTC Express", "kind": "district", "state": "AP",
+     "fare_source": None},
+    {"id": "ap_ultra_deluxe", "label": "APSRTC Ultra Deluxe", "kind": "district", "state": "AP",
+     "fare_source": None},
+    {"id": "ap_super_luxury", "label": "APSRTC Super Luxury", "kind": "district", "state": "AP",
+     "fare_source": None},
 ]
+for _s in SERVICES:
+    _s.setdefault("state", "TG")
 SERVICES_BY_ID = {s["id"]: s for s in SERVICES}
 
-# Mahalakshmi coverage [M2023]. Categories in neither set are "unverified".
-MAHALAKSHMI_FREE = {"city_ordinary", "metro_express", "palle_velugu", "express"}
-MAHALAKSHMI_NOT_COVERED = {"deluxe", "e_deluxe", "super_luxury", "e_super_luxury",
-                           "rajadhani", "lahari_ac", "lahari_non_ac"}
+# Free-scheme coverage per state lives in states.STATES. Telangana's
+# Mahalakshmi lists [M2023], kept under their old names:
+MAHALAKSHMI_FREE = STATES["TG"]["scheme"]["free"]
+MAHALAKSHMI_NOT_COVERED = STATES["TG"]["scheme"]["not_covered"]
 
 # Half Ticket (child) fares. [C2019] section V: "half the adult fare duly rounded
 # off to the next higher multiple of one rupee for Pallevelugu" (Annexure A child
@@ -108,7 +153,12 @@ FARE_NOTE = ("INDICATIVE prototype fares - not guaranteed current official TGSRT
              "fare, so they cannot issue tickets. Mahalakshmi is free on City Ordinary, "
              "Metro Express, Palle Velugu and Express according to news reports (not an "
              "official circular). Senior and Student pass rules are not verified, so those "
-             "passengers are never issued free tickets; the conductor may charge full fare.")
+             "passengers are never issued free tickets; the conductor may charge full fare. "
+             "Karnataka (Shakti) and Andhra Pradesh (Stree Shakti) are SAMPLE corridors: "
+             "scheme coverage is from news reports, and no fare chart was found, so only "
+             "the reported KSRTC Bengaluru-Mysuru express fare (₹197) is priced; every "
+             "other fare there needs verification and cannot be issued - not even a ₹0 "
+             "ticket, because a zero ticket records the fare the state reimburses.")
 
 
 def _round_up(amount, step):
@@ -120,12 +170,15 @@ def city_stages(km):
     return max(1, math.ceil(km / 2 - 1e-9))
 
 
-def fare(service_id, km):
+def fare(service_id, km, pair=None):
     """Full-ticket price in rupees for one passenger travelling `km` km,
-    or None when no sourced rule covers it (the caller must then block issue)."""
+    or None when no sourced rule covers it (the caller must then block issue).
+    pair = (from_stop_id, to_stop_id), needed by "pairs" categories."""
     svc = SERVICES_BY_ID[service_id]
     if svc["fare_source"] is None:
         return None
+    if svc["scheme"] == "pairs":        # only the reported stop pairs, nothing else
+        return svc["pairs"].get(frozenset(pair)) if pair else None
     if svc["scheme"] == "city":
         stages = city_stages(km)
         if stages > 20:                 # [C2019] tables stop at 20 stages ("fixed by GHZ")
@@ -148,10 +201,11 @@ def eligibility(type_id, service_id):
     Returns "pays", "free" or "unverified" - never guesses "free"."""
     if type_id in ("full", "half"):     # a child pays the Half Ticket fare
         return "pays"
-    if type_id == "mahalakshmi":
-        if service_id in MAHALAKSHMI_FREE:
+    if type_id == "mahalakshmi":     # the state's free scheme for women
+        scheme = STATES[SERVICES_BY_ID[service_id]["state"]]["scheme"]
+        if service_id in scheme["free"]:
             return "free"
-        if service_id in MAHALAKSHMI_NOT_COVERED:
+        if service_id in scheme["not_covered"]:
             return "pays"          # not covered by the scheme -> needs a full ticket
         return "unverified"
     return "unverified"            # Senior / Student pass rules: no source found
@@ -190,6 +244,9 @@ def half_basis(service_id):
 def fare_basis(svc, km):
     if svc["fare_source"] is None:
         return "No sourced fare for %s - ticket cannot be issued." % svc["label"]
+    if svc["scheme"] == "pairs":
+        return ("Reported fare (news report on the 05.11.2026 KSRTC revision) for this "
+                "stop pair only; not an official fare chart; distance %s km is approximate." % km)
     parts = ["Indicative base fare per TSRTC circular 03.12.2019"]
     if "I2025" in svc["fare_source"]:
         parts.append("+ 2025 city infrastructure fare (news reports)")
@@ -228,8 +285,9 @@ def build_order(route_id, service, from_index, to_index, tickets):
         raise ValueError("unknown ticket type")
 
     svc = SERVICES_BY_ID[service]
+    scheme = STATES[svc["state"]]["scheme"]
     km = round(stops[to_index][1] - stops[from_index][1], 1)
-    full = fare(service, km)
+    full = fare(service, km, (stops[from_index][0], stops[to_index][0]))
     lines, total, warnings = [], 0, []
 
     def warn(type_id, code, message):
@@ -241,7 +299,7 @@ def build_order(route_id, service, from_index, to_index, tickets):
             continue
         if not isinstance(count, int) or isinstance(count, bool) or not 0 < count <= data.MAX_PER_TYPE:
             raise ValueError("bad count for " + type_id)
-        label = data.TYPES_BY_ID[type_id]["label"]
+        label = scheme["name"] if type_id == "mahalakshmi" else data.TYPES_BY_ID[type_id]["label"]
         rule = eligibility(type_id, service)
         each, status = full, None
         if rule == "free":
@@ -274,11 +332,18 @@ def build_order(route_id, service, from_index, to_index, tickets):
         total += lines[-1]["total"]
     if not lines:
         raise ValueError("no tickets")
+    # Also for ₹0 scheme tickets: the zero ticket records the fare the state
+    # reimburses, so without a sourced fare even a free ticket is not issued.
     if full is None and not any(w["code"] == "fare_unverified" for w in warnings):
-        warn(None, "fare_unverified", "Fare for %s needs verification - full fare cannot be charged"
-             % svc["label"])
+        if any(l["status"] == "free" for l in lines):
+            msg = ("Fare for %s on this trip needs verification - even a ₹0 %s ticket "
+                   "records that fare, so it cannot be issued" % (svc["label"], scheme["name"]))
+        else:
+            msg = "Fare for %s needs verification - full fare cannot be charged" % svc["label"]
+        warn(None, "fare_unverified", msg)
 
     out = {"route_id": route_id, "service": service, "service_label": svc["label"],
+           "state": svc["state"], "scheme_label": scheme["name"],
            "from_index": from_index, "to_index": to_index,
            "from": data.stop_name(stops[from_index][0]), "to": data.stop_name(stops[to_index][0]),
            "km": km, "stops_travelled": to_index - from_index,
@@ -287,6 +352,8 @@ def build_order(route_id, service, from_index, to_index, tickets):
            "fare_verified": full is not None, "fare_source": svc["fare_source"],
            "half_basis": half_basis(service) if "half" in tickets else None,
            "fare_basis": fare_basis(svc, km) if full is not None or svc["fare_source"] is None
+           else "No reported fare for this stop pair - ticket cannot be issued."
+           if svc["scheme"] == "pairs"
            else "No sourced fare beyond the 20-stage city table - ticket cannot be issued."}
     if svc.get("scheme") == "city":
         out["stages"] = city_stages(km)
@@ -295,8 +362,9 @@ def build_order(route_id, service, from_index, to_index, tickets):
 
 def public_services():
     """Shape used by GET /api/routes."""
-    return [{"id": s["id"], "label": s["label"], "kind": s["kind"],
+    return [{"id": s["id"], "label": s["label"], "kind": s["kind"], "state": s["state"],
              "fare_verified": s["fare_source"] is not None, "fare_source": s["fare_source"],
+             "fare_partial": s.get("scheme") == "pairs",
              "mahalakshmi": eligibility("mahalakshmi", s["id"]),
              "half": (None if s["fare_source"] is None or child_rule(s["id"]) is None
                       else child_rule(s["id"])["source"])}

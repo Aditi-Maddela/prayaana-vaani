@@ -60,7 +60,7 @@ class ApiTest(unittest.TestCase):
     def test_routes(self):
         status, body = self.call("GET", "/api/routes")
         self.assertEqual(status, 200)
-        ids = [r["id"] for r in body["routes"]]
+        ids = [r["id"] for r in body["routes"] if r["state"] == "TG"]   # Telangana routes
         self.assertEqual(ids[:2], ["R39", "R39-R"])           # every route has a return trip
         self.assertIn("MGBS-WGL", ids)
         self.assertEqual(len(ids), 18)

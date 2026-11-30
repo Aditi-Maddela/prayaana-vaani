@@ -138,6 +138,13 @@
         <span class="stop-code" id="stopCode">STOP –/–</span>
       </div>
 
+      <div class="state-row">
+        <svg class="state-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+        <label for="stateSelect">State</label>
+        <select id="stateSelect" class="state-select"></select>
+        <span class="scheme-pill" id="schemePill"></span>
+      </div>
+
       <div class="field-pill">
         <svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17h14M7 17V7a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v10M9 9h6M8 20h1M15 20h1"/></svg>
         <label class="sr-only" for="routeSelect">Route</label>
@@ -153,7 +160,7 @@
       <!-- Voice card: route radar + line-art orb + yellow mic -->
       <section class="card voice-card" aria-label="Voice input">
         <div class="card-mode" id="cardMode" hidden>
-          <span>💳 Simulated card tap · Mahalakshmi</span>
+          <span>💳 Simulated card tap · <b id="cardScheme">Mahalakshmi</b></span>
           <button type="button" class="link-btn" id="cardCancel">Cancel</button>
         </div>
 
@@ -164,7 +171,11 @@
           </div>
           <div class="radar-stage" id="radarStage" aria-hidden="true">
             <svg id="radarSvg" viewBox="0 0 360 128" preserveAspectRatio="xMidYMid meet"></svg>
+            <div class="radar-bus" id="radarBus" hidden>
+              <svg viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="14" rx="3"/><path class="win" d="M6.5 6.5h11v5h-11z"/><circle class="wheel" cx="8" cy="18.5" r="1.8"/><circle class="wheel" cx="16" cy="18.5" r="1.8"/></svg>
+            </div>
             <div class="radar-badge" id="radarBadge" hidden></div>
+            <div class="radar-tip" id="radarTip" role="tooltip" hidden></div>
           </div>
           <p class="sr-only" id="radarLive" aria-live="polite"></p>
         </div>
@@ -222,6 +233,20 @@
             <p>Your ticket preview appears here</p>
           </div>
           <div class="receipt-body" id="receiptBody" hidden>
+            <div class="ticket-head">
+              <svg class="emblem" viewBox="0 0 48 48" aria-hidden="true">
+                <circle class="em-ring" cx="24" cy="24" r="21"/>
+                <rect class="em-bus" x="13" y="13" width="22" height="18" rx="4"/>
+                <path class="em-win" d="M16 17h16v6H16z"/>
+                <circle class="em-wheel" cx="18" cy="33" r="2.6"/><circle class="em-wheel" cx="30" cy="33" r="2.6"/>
+                <path class="em-wave" d="M8 20a10 10 0 0 0 0 8M40 20a10 10 0 0 1 0 8"/>
+              </svg>
+              <div class="ticket-org">
+                <strong>Prayana Vaani</strong>
+                <span id="rOrg">Telangana · prototype ticket</span>
+              </div>
+              <span class="stamp" id="rStamp" hidden>✓ Ticketed</span>
+            </div>
             <div class="chip-row">
               <span class="chip-tag" id="rService"></span>
               <span class="chip-tag" id="rStops"></span>

@@ -20,7 +20,7 @@ import sqlite3
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from app import data, fares, nlu, payments
+from app import data, fares, nlu, payments, states
 from app.store import METHODS, Store, StoreError
 
 TXN_ID_RE = re.compile(r"^[A-Za-z0-9-]{8,64}$")
@@ -56,6 +56,8 @@ def api_routes(app, body):
         "fare_note": fares.FARE_NOTE,
         "cancel_window_seconds": app.cancel_window,
         "default_route": data.DEFAULT_ROUTE,
+        "states": states.public_states(),
+        "default_state": states.DEFAULT_STATE,
         "upi": {"available": app.upi is not None, "reason": app.upi_problem,
                 "payee_name": app.upi["name"] if app.upi else None},
     }

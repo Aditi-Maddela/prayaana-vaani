@@ -159,12 +159,43 @@ STOPS = {
     "gachibowli": ("Gachibowli", "గచ్చిబౌలి", "गाचीबौली", ["gachi bowli"]),
     "begumpet": ("Begumpet", "బేగంపేట", "बेगमपेट", ["begum pet"]),
     "adilabad": ("Adilabad", "ఆదిలాబాద్", "आदिलाबाद", []),
-    "vijayawada": ("Vijayawada", "విజయవాడ", "विजयवाड़ा", ["bezawada"]),
+
+    # --- Karnataka (KA): BMTC city + KSRTC intercity. Kannada names are aliases.
+    "kempegowda_bs": ("Majestic", "మెజెస్టిక్", "मैजेस्टिक",
+                      ["kempegowda bus station", "kempegowda", "kbs", "majestic bus stand",
+                       "ಮೆಜೆಸ್ಟಿಕ್", "ಕೆಂಪೇಗೌಡ ಬಸ್ ನಿಲ್ದಾಣ"]),
+    "town_hall": ("Town Hall", "టౌన్ హాల్", "टाउन हॉल", ["townhall", "ಟೌನ್ ಹಾಲ್"]),
+    "lalbagh": ("Lalbagh", "లాల్‌బాగ్", "लालबाग", ["lal bagh", "ಲಾಲ್‌ಬಾಗ್"]),
+    "dairy_circle": ("Dairy Circle", "డెయిరీ సర్కిల్", "डेयरी सर्कल", ["dairy", "ಡೈರಿ ಸರ್ಕಲ್"]),
+    "madiwala": ("Madiwala", "మడివాళ", "मडिवाला", ["madivala", "ಮಡಿವಾಳ"]),
+    "silk_board": ("Silk Board", "సిల్క్ బోర్డ్", "सिल्क बोर्ड", ["silkboard", "ಸಿಲ್ಕ್ ಬೋರ್ಡ್"]),
+    "bommanahalli": ("Bommanahalli", "బొమ్మనహళ్లి", "बोम्मनहल्ली", ["bommanahalli", "ಬೊಮ್ಮನಹಳ್ಳಿ"]),
+    "hosa_road": ("Hosa Road", "హోసా రోడ్", "होसा रोड", ["hosaroad", "ಹೊಸ ರಸ್ತೆ"]),
+    "electronic_city": ("Electronic City", "ఎలక్ట్రానిక్ సిటీ", "इलेक्ट्रॉनिक सिटी",
+                        ["e city", "ecity", "electronics city", "ಎಲೆಕ್ಟ್ರಾನಿಕ್ ಸಿಟಿ"]),
+    "kengeri": ("Kengeri", "కెంగేరి", "केंगेरी", ["ಕೆಂಗೇರಿ"]),
+    "bidadi": ("Bidadi", "బిడది", "बिडदी", ["ಬಿಡದಿ"]),
+    "ramanagara": ("Ramanagara", "రామనగర", "रामनगर", ["ramanagaram", "ರಾಮನಗರ"]),
+    "channapatna": ("Channapatna", "చన్నపట్న", "चन्नपटना", ["chennapatna", "ಚನ್ನಪಟ್ಟಣ"]),
+    "maddur": ("Maddur", "మద్దూర్", "मद्दूर", ["ಮದ್ದೂರು"]),
+    "mandya": ("Mandya", "మండ్య", "मंड्या", ["ಮಂಡ್ಯ"]),
+    "srirangapatna": ("Srirangapatna", "శ్రీరంగపట్నం", "श्रीरंगपट्टन",
+                      ["srirangapattana", "ಶ್ರೀರಂಗಪಟ್ಟಣ"]),
+    "mysuru": ("Mysuru", "మైసూరు", "मैसूर", ["mysore", "mysuru bus stand", "ಮೈಸೂರು"]),
+
+    # --- Andhra Pradesh (AP): APSRTC Vijayawada -> Guntur ---------------------
+    "vijayawada": ("Vijayawada", "విజయవాడ", "विजयवाड़ा",
+                   ["bezawada", "pnbs", "pandit nehru bus station", "బెజవాడ"]),
+    "tadepalli": ("Tadepalli", "తాడేపల్లి", "ताडेपल्ली", ["tadepalle"]),
+    "mangalagiri": ("Mangalagiri", "మంగళగిరి", "मंगलगिरि", ["mangalgiri"]),
+    "kaza": ("Kaza", "కాజ", "काज़ा", ["kaja"]),
+    "guntur": ("Guntur", "గుంటూరు", "गुंटूर", ["guntur bus station"]),
 }
 
 # ---------------------------------------------------------------------------
-# 2. ROUTES   real TGSRTC corridors. Each stop is (stop_id, km from origin).
+# 2. ROUTES   real corridors. Each stop is (stop_id, km from origin).
 # "services" = the bus categories that actually ply this corridor.
+# "state"    = which entry of states.STATES the route belongs to (default TG).
 # Every route also exists in the return direction (id + "-R"), built below.
 # ---------------------------------------------------------------------------
 CITY = ["city_ordinary", "metro_express", "e_express"]
@@ -228,6 +259,29 @@ BASE_ROUTES = [
         ("mgbs", 0), ("lb_nagar", 10), ("choutuppal", 50), ("narketpally", 75),
         ("suryapet", 135), ("khammam", 195), ("kothagudem", 280), ("palvancha", 290),
         ("bhadrachalam", 315)]},
+
+    # --- Karnataka sample corridors (stop order from public maps; km approximate)
+    {"id": "BLR-MYS", "kind": "district", "state": "KA", "name": "Majestic → Mysuru (KSRTC)",
+     "note": "Sample KSRTC corridor on the Bengaluru-Mysuru road",
+     "services": ["ksrtc_express", "ksrtc_rajahamsa", "ksrtc_airavat"], "stops": [
+        ("kempegowda_bs", 0), ("kengeri", 15), ("bidadi", 33), ("ramanagara", 48),
+        ("channapatna", 60), ("maddur", 80), ("mandya", 100), ("srirangapatna", 128),
+        ("mysuru", 143)]},
+    {"id": "BMTC-ECITY", "kind": "city", "state": "KA",
+     "name": "Majestic → Electronic City (BMTC)",
+     "note": "Sample BMTC city corridor via Hosur Road",
+     "services": ["bmtc_ordinary", "bmtc_vajra"], "stops": [
+        ("kempegowda_bs", 0), ("town_hall", 2.5), ("lalbagh", 5), ("dairy_circle", 7),
+        ("madiwala", 9.5), ("silk_board", 11.5), ("bommanahalli", 13.5), ("hosa_road", 16),
+        ("electronic_city", 19)]},
+
+    # --- Andhra Pradesh sample corridor --------------------------------------
+    {"id": "VJA-GNT", "kind": "district", "state": "AP", "name": "Vijayawada → Guntur (APSRTC)",
+     "note": "Sample APSRTC corridor via Mangalagiri",
+     "services": ["ap_palle_velugu", "ap_express", "ap_ultra_deluxe", "ap_super_luxury"],
+     "stops": [
+        ("vijayawada", 0), ("tadepalli", 7), ("mangalagiri", 14), ("kaza", 19),
+        ("guntur", 33)]},
 ]
 
 
@@ -237,6 +291,7 @@ def _build_routes():
     for r in BASE_ROUTES:
         total = r["stops"][-1][1]
         first, last = STOPS[r["stops"][0][0]][0], STOPS[r["stops"][-1][0]][0]
+        r = dict(r, state=r.get("state", "TG"))
         forward = dict(r, reverse_id=r["id"] + "-R")
         back = dict(r, id=r["id"] + "-R", reverse_id=r["id"],
                     name=r["name"].replace(f"{first} → {last}", f"{last} → {first}"),
@@ -328,7 +383,12 @@ TICKET_WORDS = {
         "aadavaallu", "మహాలక్ష్మి", "మహాలక్ష్మీ", "మహా లక్ష్మి", "లేడీస్", "లేడీ",
         "ఆడవాళ్ళు", "ఆడవాళ్లు", "మహిళలు", "మహిళ", "ఫ్రీ",
         "महालक्ष्मी", "महा लक्ष्मी", "महिला", "महिलाएं", "लेडीज", "लेडी", "फ्री",
-        "मुफ्त", "औरत"],
+        "मुफ्त", "औरत",
+        # The same free scheme in other states: Karnataka "Shakti",
+        # Andhra Pradesh "Stree Shakti".
+        "shakti", "shakthi", "sakthi", "stree shakti", "sthree shakti", "stree shakthi",
+        "sthree shakthi", "శక్తి", "స్త్రీ శక్తి", "शक्ति", "स्त्री शक्ति",
+        "ಶಕ್ತಿ", "ಸ್ತ್ರೀ ಶಕ್ತಿ"],
     "senior": [
         "senior", "seniors", "senior citizen", "senior citizens", "senior pass",
         "old age", "సీనియర్", "సీనియర్లు", "సీనియర్ సిటిజన్", "వృద్ధులు", "వృద్ధుడు",
@@ -393,6 +453,7 @@ SUFFIXES = ["నుంచి", "నుండి", "వరకు", "నికి"
 def public_routes():
     """Shape used by GET /api/routes."""
     return [{"id": r["id"], "name": r["name"], "kind": r["kind"], "reverse_id": r["reverse_id"],
+             "state": r["state"],
              "services": r["services"], "note": r.get("note", ""),
              "stops": [{"id": s, "name": STOPS[s][0], "te": STOPS[s][1], "hi": STOPS[s][2], "km": km}
                        for s, km in r["stops"]]}

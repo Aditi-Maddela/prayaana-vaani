@@ -8,13 +8,13 @@ Step 2  key()            a rough "sound key", so spelling differences vanish:
         silent h dropped, last vowel dropped ("Aleru" = "Aler").
         "Kothi" -> "kot",  "Koti" -> "kot",  "Mehdipatnam" -> "medipatnam"
 
-Telugu and Devanagari have the same Unicode layout (Telugu = Devanagari +
-0x300), so ONE table of offsets covers both scripts.
+Telugu, Kannada and Devanagari share one Unicode layout (Telugu = Devanagari
++ 0x300, Kannada = Devanagari + 0x380), so ONE table of offsets covers all three.
 """
 
 import re
 
-DEVANAGARI, TELUGU = 0x0900, 0x0C00
+DEVANAGARI, TELUGU, KANNADA = 0x0900, 0x0C00, 0x0C80
 
 # Offsets inside a 128-character Indic block.
 VOWELS = {0x05: "a", 0x06: "aa", 0x07: "i", 0x08: "ii", 0x09: "u", 0x0A: "uu",
@@ -41,7 +41,8 @@ def transliterate(text):
     for ch in text:
         cp = ord(ch)
         base = DEVANAGARI if DEVANAGARI <= cp < DEVANAGARI + 0x80 else \
-            TELUGU if TELUGU <= cp < TELUGU + 0x80 else None
+            TELUGU if TELUGU <= cp < TELUGU + 0x80 else \
+            KANNADA if KANNADA <= cp < KANNADA + 0x80 else None
         offset = cp - base if base is not None else None
         if offset in CONSONANTS:
             if pending:

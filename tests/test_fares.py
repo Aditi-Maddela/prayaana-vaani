@@ -26,7 +26,13 @@ ROUTE_FOR = {
     "palle_velugu": "MGBS-WGL", "express": "MGBS-WGL", "deluxe": "MGBS-WGL",
     "e_deluxe": "MGBS-WGL", "super_luxury": "MGBS-WGL", "rajadhani": "MGBS-WGL",
     "e_super_luxury": "JBS-KNR", "lahari_ac": "MGBS-BDC", "lahari_non_ac": "MGBS-BDC",
+    # Karnataka and Andhra Pradesh sample corridors
+    "bmtc_ordinary": "BMTC-ECITY", "bmtc_vajra": "BMTC-ECITY", "ksrtc_express": "BLR-MYS",
+    "ksrtc_rajahamsa": "BLR-MYS", "ksrtc_airavat": "BLR-MYS", "ap_palle_velugu": "VJA-GNT",
+    "ap_express": "VJA-GNT", "ap_ultra_deluxe": "VJA-GNT", "ap_super_luxury": "VJA-GNT",
 }
+# Telangana's own categories (the TGSRTC fare circular applies only to these).
+TG_SERVICES = {sid for sid, s in fares.SERVICES_BY_ID.items() if s["state"] == "TG"}
 SOURCED_FARE = {"city_ordinary", "metro_express", "palle_velugu", "express", "deluxe",
                 "super_luxury", "rajadhani"}
 NO_FARE = {"e_express", "e_deluxe", "e_super_luxury", "lahari_ac", "lahari_non_ac"}
@@ -45,7 +51,7 @@ def status_of(o, type_id):
 
 class FareSources(unittest.TestCase):
     def test_every_category_is_classified(self):
-        self.assertEqual(SOURCED_FARE | NO_FARE, set(fares.SERVICES_BY_ID))
+        self.assertEqual(SOURCED_FARE | NO_FARE, TG_SERVICES)
         self.assertEqual(set(ROUTE_FOR), set(fares.SERVICES_BY_ID))
         for service, route in ROUTE_FOR.items():
             self.assertIn(service, data.ROUTES_BY_ID[route]["services"], service)
@@ -111,7 +117,7 @@ class MahalakshmiMatrix(unittest.TestCase):
         self.assertEqual(status_of(o, "mahalakshmi"), "eligibility_unverified")
 
     def test_eligibility_function_never_guesses_free(self):
-        for service in fares.SERVICES_BY_ID:
+        for service in TG_SERVICES:
             expected = ("free" if service in MAHALAKSHMI_FREE else
                         "unverified" if service == "e_express" else "pays")
             self.assertEqual(fares.eligibility("mahalakshmi", service), expected, service)

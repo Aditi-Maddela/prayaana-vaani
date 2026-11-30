@@ -359,3 +359,43 @@ body.recording .orb-wrap { animation: breathe 1.6s ease-in-out infinite; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .waveform i { height: 26px; }
 }
+
+/* ---------- state / transport corporation selector ---------- */
+.state-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; font-weight: 700; color: var(--muted); }
+.state-icon { width: 18px; height: 18px; flex: none; }
+.state-select { min-height: 40px; min-width: 0; flex: 1 1 150px; max-width: 100%; padding: 0 12px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--card); color: var(--text); font-weight: 700; font-size: 14px; }
+.scheme-pill { padding: 5px 10px; border-radius: 999px; background: var(--green-soft); color: var(--green); font-size: 12px; white-space: nowrap; }
+
+/* ---------- yellow bus on the route arc + stop tooltips ---------- */
+.r-hit { fill: transparent; cursor: pointer; pointer-events: all; }
+.r-stop.hover { fill: var(--yellow-deep); }
+.radar-bus { position: absolute; left: 0; top: 0; width: 30px; height: 30px; margin: -15px 0 0 -15px; z-index: 2;
+  display: grid; place-items: center; border-radius: 50%; background: var(--yellow); border: 2px solid var(--text);
+  box-shadow: 0 4px 10px rgba(31,26,20,.3); pointer-events: none;
+  transition: left .6s cubic-bezier(.4,0,.2,1), top .6s cubic-bezier(.4,0,.2,1); }
+.radar-bus svg { width: 18px; height: 18px; stroke: var(--text); stroke-width: 1.6; }
+.radar-bus rect { fill: var(--text); stroke: none; }
+.radar-bus .win { fill: var(--yellow); stroke: none; }
+.radar-bus .wheel { fill: var(--yellow); stroke: var(--text); }
+.radar-tip { position: absolute; z-index: 3; transform: translate(-50%, calc(-100% - 14px)); padding: 6px 10px; border-radius: 10px;
+  background: #fff; border: 1px solid var(--line); box-shadow: var(--shadow); font-size: 12px; text-align: center;
+  white-space: nowrap; pointer-events: none; }
+.radar-tip b { display: block; font-size: 13px; }
+.radar-tip small { display: block; color: var(--muted); font-family: "Noto Sans Telugu", "Noto Sans Devanagari", var(--ui); }
+
+/* ---------- ticket header: emblem + TICKETED stamp ---------- */
+.ticket-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px dashed var(--line); }
+.emblem { width: 40px; height: 40px; flex: none; }
+.emblem .em-ring { fill: var(--yellow); stroke: var(--text); stroke-width: 2; }
+.emblem .em-bus { fill: var(--text); stroke: none; }
+.emblem .em-win { fill: #fff; stroke: none; }
+.emblem .em-wheel { fill: var(--yellow); stroke: var(--text); stroke-width: 1.6; }
+.emblem .em-wave { stroke: var(--text); stroke-width: 2.2; }
+.ticket-org { display: grid; min-width: 0; }
+.ticket-org strong { font-size: 15px; }
+.ticket-org span { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stamp { margin-left: auto; flex: none; padding: 5px 10px; border: 2.5px solid var(--green); border-radius: 8px; color: var(--green);
+  font-weight: 800; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; transform: rotate(-6deg);
+  animation: stamp .35s ease-out; }
+@keyframes stamp { from { transform: rotate(-6deg) scale(1.6); opacity: 0; } to { transform: rotate(-6deg) scale(1); opacity: 1; } }

@@ -20,6 +20,7 @@ const MAX_LISTEN_MS = 12000;    // never listen longer than 12 s
 
 const state = {
   routes: [], types: [], services: [], fareNote: "", cancelWindow: 30,
+  states: [], stateId: "TG",   // per-state config from /api/routes (TG, KA, AP, ...)
   routeId: "R39", stopIndex: 0, service: null, lang: "te",
   receipt: null,      // { order, method, transcript, printed: {batch_id}|null, cancelled }
   pending: { tickets: null, stop: null, count: null },   // follow-up memory
@@ -130,13 +131,22 @@ async function api(path, body) {
 }
 
 function route() { return state.routes.find((r) => r.id === state.routeId) || state.routes[0]; }
+/** The selected state's config: name, transport corporation, free scheme. */
+function stateCfg(id = state.stateId) {
+  return state.states.find((s) => s.id === id) || { id, name: id, rtc: "", scheme: { name: "Mahalakshmi", short: "MLX" } };
+}
 function stopAt(i) { return route().stops[i]; }
 /** Stop name in the conductor's script (Telugu / Hindi), for display and speech. */
 function localName(stop, lang = state.lang) {
   if (!stop) return "";
   return lang === "te" ? stop.te : lang === "hi" ? stop.hi : stop.name;
 }
-function typeInfo(id) { return state.types.find((x) => x.id === id) || { label: id }; }
+function typeInfo(id) {
+  const info = state.types.find((x) => x.id === id) || { label: id };
+  if (id !== "mahalakshmi") return info;
+  const sch = stateCfg().scheme;     // same ticket type, the state's own scheme name
+  return { ...info, label: sch.name, short: sch.short, te: sch.te || info.te, hi: sch.hi || info.hi };
+}
 
 /** Speak a short reply. Falls back to English when there is no voice for the language. */
 function speak(key, vars = {}) {
@@ -182,6 +192,11 @@ function renderRoute() {
   state.stopIndex = Math.max(0, Math.min(state.stopIndex, lastI));   // can reach the terminus
   if (!r.services.includes(state.service)) state.service = r.services[0];  // only buses that run here
   const stop = stopAt(state.stopIndex);
+  if (r.state && r.state !== state.stateId) { state.stateId = r.state; renderRouteOptions(); }
+  const sc = stateCfg();
+  $("stateSelect").value = sc.id;
+  $("schemePill").textContent = `${sc.scheme.name} · free for women`;
+  $("cardScheme").textContent = sc.scheme.name;
   $("routeSelect").value = r.id;
   $("stopName").textContent = stop.name;
   $("stopLocal").textContent = state.lang === "en" ? stop.te : localName(stop);
@@ -196,8 +211,9 @@ function renderRoute() {
       title: svc.fare_verified ? "" : "No sourced fare: tickets cannot be issued on this category",
       onclick: () => changeService(id) },
       svc.label,
-      el("span", { class: "free-tag" }, !svc.fare_verified ? "Fare unverified"
-        : svc.mahalakshmi === "free" ? "Mahalakshmi free" : svc.mahalakshmi === "pays" ? "All pay" : "MLX unverified"));
+      el("span", { class: "free-tag" }, !svc.fare_verified ? (svc.mahalakshmi === "free" ? `${sc.scheme.name} · fare unverified` : "Fare unverified")
+        : svc.fare_partial ? (svc.mahalakshmi === "free" ? `${sc.scheme.name} · 1 fare reported` : "1 fare reported")
+        : svc.mahalakshmi === "free" ? `${sc.scheme.name} free` : svc.mahalakshmi === "pays" ? "All pay" : `${sc.scheme.short} unverified`));
   }));
   renderKeypadDest();
   renderRadar();
@@ -210,6 +226,24 @@ function moveStop(step) {
     setPrompt(`${stopAt(state.stopIndex).name} is the last stop. Tap ⇄ for the return trip.`, "ask");
   const rc = state.receipt;
   if (rc && !rc.printed && rc.order.from_index < state.stopIndex) clearReceipt();
+}
+/** Route dropdown shows only the selected state's corridors (data-driven). */
+function renderRouteOptions() {
+  const mine = state.routes.filter((r) => (r.state || "TG") === state.stateId);
+  const city = state.stateId === "TG" ? "Hyderabad city" : state.stateId === "KA" ? "Bengaluru city (BMTC)" : "City";
+  const group = (kind, label) => {
+    const rs = mine.filter((r) => r.kind === kind);
+    return rs.length ? [el("optgroup", { label }, ...rs.map((r) => el("option", { value: r.id }, r.name)))] : [];
+  };
+  $("routeSelect").replaceChildren(...group("city", city), ...group("district", "District / long distance"));
+}
+function changeState(id) {
+  const sc = stateCfg(id);
+  state.stateId = sc.id;
+  renderRouteOptions();
+  const first = state.routes.find((r) => r.id === sc.default_route) || state.routes.find((r) => r.state === sc.id);
+  if (first) changeRoute(first.id);
+  setPrompt(`${sc.name} · ${sc.rtc}. Free scheme for women: ${sc.scheme.name}.`);
 }
 function changeRoute(id, stopIndex = 0) {
   state.routeId = id; state.stopIndex = stopIndex; state.radarHint = null;
@@ -612,7 +646,7 @@ function renderRadar() {
   const r = route(), stops = r.stops, here = state.stopIndex;
   const rc = state.receipt, hint = state.radarHint;
   const total = stops[stops.length - 1].km;
-  $("radarRoute").textContent = `${r.id} · ${stops.length} stops · ${total} km`;
+  $("radarRoute").textContent = `${r.state || "TG"} · ${r.id} · ${stops.length} stops · ${total} km`;
 
   // What to highlight: a short-lived hint wins over the receipt.
   let target = null, kind = "", badge = null;
@@ -633,7 +667,7 @@ function renderRadar() {
     const free = o.total === 0 && o.printable !== false;
     badge = {
       title: o.to, fare: o.printable === false ? "" : free ? "₹0 FREE" : "₹" + o.total, free,
-      tag: rc.cancelled ? "cancelled" : rc.printed ? "printed · " + rc.printed.batch_id
+      tag: rc.cancelled ? "cancelled" : rc.printed ? "✓ ticketed · " + rc.printed.batch_id
         : o.printable === false ? ({ free_not_valid: "free ticket not valid", fare_unverified: "fare needs verification",
             eligibility_unverified: "eligibility needs verification" }[o.warnings[0].code] || "check")
         : "say OK to print",
@@ -650,30 +684,81 @@ function renderRadar() {
   });
   const hp = radarPoint(stopT(here));
   g.push(svg("g", { class: "r-here" },
-    svg("circle", { class: "ring", cx: hp.x, cy: hp.y, r: 8 }),
-    svg("circle", { class: "dot", cx: hp.x, cy: hp.y, r: 4.5 })));
+    svg("circle", { class: "ring", cx: hp.x, cy: hp.y, r: 15 })));     // the yellow bus sits on top
   // Route ends + "you are here" label next to the green dot.
   const first = radarPoint(0), last = radarPoint(1), lastI = stops.length - 1;
-  if (here !== 0) g.push(svg("text", { class: "r-label", x: first.x, y: first.y + 15, "text-anchor": "start" }, stops[0].name));
-  if (here !== lastI) g.push(svg("text", { class: "r-label", x: last.x, y: last.y + 15, "text-anchor": "end" }, stops[lastI].name));
+  // End labels, unless the bus label would sit on top of them.
+  if (hp.x - first.x > 95) g.push(svg("text", { class: "r-label", x: first.x, y: first.y + 15, "text-anchor": "start" }, stops[0].name));
+  if (last.x - hp.x > 95) g.push(svg("text", { class: "r-label", x: last.x, y: last.y + 15, "text-anchor": "end" }, stops[lastI].name));
   const anchor = hp.x < 110 ? "start" : hp.x > 250 ? "end" : "middle";
   const below = hp.y > RADAR.cy - 30;     // near the arc ends, write below the dot
   g.push(svg("text", { class: "r-label here", x: hp.x + (anchor === "start" ? -6 : anchor === "end" ? 6 : 0),
-    y: below ? hp.y + 15 : hp.y - 13, "text-anchor": anchor }, "▲ " + stops[here].name));
+    y: below ? hp.y + 26 : hp.y - 20, "text-anchor": anchor }, stops[here].name));
   if (hint && hint.kind === "options") hint.indexes.forEach((i) => g.push(pin(i, "option")));
   if (target !== null) g.push(pin(target, kind));
+  // Invisible, finger-sized hit areas on every stop: hover or tap shows its name.
+  stops.forEach((s, i) => {
+    const p = radarPoint(stopT(i));
+    g.push(svg("circle", { class: "r-hit", cx: p.x, cy: p.y, r: 11, "data-i": i }));
+  });
   $("radarSvg").replaceChildren(...g);
+  placeBus(here);
 
   // State label in the radar header.
   const st = $("radarState");
   const listening = document.body.classList.contains("recording");
   const label = listening ? (kind === "hearing" ? "● hearing" : "● listening")
     : hint && hint.kind === "options" ? "which one?"
-    : badge && badge.warn ? "check" : rc && rc.printed ? "printed" : rc ? "confirm" : "ready";
+    : badge && badge.warn ? "check" : rc && rc.printed ? "✓ ticketed" : rc ? "confirm" : "ready";
   st.textContent = label;
   st.className = "radar-state" + (listening ? " is-live" : badge && badge.warn ? " is-warn" : rc ? " is-ok" : "");
 
   placeBadge(target, badge);
+}
+
+/** Pixel position (inside the radar stage) of a stop on the arc. */
+function stagePoint(i) {
+  const stage = $("radarStage"), svgEl = $("radarSvg");
+  const sb = stage.getBoundingClientRect(), vb = svgEl.getBoundingClientRect();
+  const scale = vb.width / 360, p = radarPoint(stopT(i));
+  return { x: vb.left - sb.left + p.x * scale, y: vb.top - sb.top + p.y * scale, width: sb.width };
+}
+/** Yellow bus on the arc at the current stop; CSS moves it smoothly between stops. */
+function placeBus(i) {
+  const bus = $("radarBus"), p = stagePoint(i);
+  if (!p.width) return;                          // tab hidden: placed again when shown
+  bus.style.left = p.x + "px";
+  bus.style.top = p.y + "px";
+  bus.title = route().stops[i].name;
+  bus.hidden = false;
+}
+/** Tooltip for a stop under the cursor (or finger): name, local name, stop number, km. */
+function showStopTip(i) {
+  const tip = $("radarTip"), r = route(), s = r.stops[i];
+  if (!s) { hideStopTip(); return; }
+  const where = i === state.stopIndex ? " · bus is here" : i < state.stopIndex ? " · passed" : "";
+  tip.replaceChildren(
+    Object.assign(document.createElement("b"), { textContent: s.name }),
+    Object.assign(document.createElement("small"), { textContent: localName(s, state.lang === "en" ? "te" : state.lang) }),
+    Object.assign(document.createElement("small"), { textContent: `Stop ${i + 1}/${r.stops.length} · ${s.km} km${where}` }));
+  const p = stagePoint(i);
+  tip.hidden = false;
+  const half = tip.offsetWidth / 2;
+  tip.style.left = Math.max(half + 2, Math.min(p.width - half - 2, p.x)) + "px";
+  tip.style.top = p.y + "px";
+  document.querySelectorAll("#radarSvg .r-stop").forEach((c, k) => c.classList.toggle("hover", k === i));
+}
+function hideStopTip() {
+  $("radarTip").hidden = true;
+  document.querySelectorAll("#radarSvg .r-stop.hover").forEach((c) => c.classList.remove("hover"));
+}
+function setupRadarTips() {
+  const svgEl = $("radarSvg");
+  const at = (e) => { const t = e.target.closest && e.target.closest(".r-hit"); return t ? +t.dataset.i : null; };
+  svgEl.addEventListener("pointermove", (e) => { const i = at(e); if (i === null) hideStopTip(); else showStopTip(i); });
+  svgEl.addEventListener("pointerdown", (e) => { const i = at(e); if (i !== null) showStopTip(i); });
+  svgEl.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") hideStopTip(); });
+  document.addEventListener("pointerdown", (e) => { if (!svgEl.contains(e.target)) hideStopTip(); });
 }
 
 /** Dark-glass badge above the pin, kept inside the card. */
@@ -730,6 +815,9 @@ function renderReceipt() {
   if (!rc) return;
   const o = rc.order, toStop = stopAt(o.to_index);
   $("rService").textContent = (o.service_label || service(o.service).label).toUpperCase() + " · " + o.route_id;
+  const sc = stateCfg(o.state || state.stateId);
+  $("rOrg").textContent = `${sc.name} · ${sc.rtc} route · prototype ticket`;
+  $("rStamp").hidden = !rc.printed || rc.cancelled;
   $("rFrom").textContent = o.from;
   $("rTo").textContent = o.to;
   $("rToLocal").textContent = toStop ? (state.lang === "en" ? toStop.te : localName(toStop)) : "";
@@ -1007,6 +1095,9 @@ const SAMPLES = [
   { text: "do ladies करीमनगर", at: ["JBS-KNR", 0] },
   { text: "two ladies Uppal", at: ["SEC-UPL", 0] },
   { text: "two ladies Warangal", at: ["R39", 10] },
+  { text: "two shakti one full Mysuru", at: ["BLR-MYS", 0] },
+  { text: "one shakti Mandya", at: ["BLR-MYS", 0] },
+  { text: "రెండు స్త్రీ శక్తి గుంటూరు", at: ["VJA-GNT", 0] },
   { text: "OK" }, { text: "cancel last" }, { text: "lekka" },
 ];
 
@@ -1070,6 +1161,8 @@ function setupLangMenu() {
 
 function setupControls() {
   $("routeSelect").addEventListener("change", (e) => changeRoute(e.target.value));
+  $("stateSelect").addEventListener("change", (e) => changeState(e.target.value));
+  setupRadarTips();
   $("prevStop").addEventListener("click", () => moveStop(-1));
   $("nextStop").addEventListener("click", () => moveStop(1));
   $("reverseBtn").addEventListener("click", reverseRoute);
@@ -1139,14 +1232,16 @@ async function init() {
     const cfg = await api("/api/routes");
     state.routes = cfg.routes; state.types = cfg.ticket_types; state.services = cfg.services;
     state.fareNote = cfg.fare_note; state.cancelWindow = cfg.cancel_window_seconds;
+    state.states = cfg.states || [];
     if (!state.routes.some((r) => r.id === state.routeId)) { state.routeId = cfg.default_route || state.routes[0].id; state.stopIndex = 0; }
+    state.stateId = route().state || cfg.default_state || "TG";
   } catch (e) {
     showBanner(e.message);
     return;
   }
-  const group = (kind, label) => el("optgroup", { label },
-    ...state.routes.filter((r) => r.kind === kind).map((r) => el("option", { value: r.id }, r.name)));
-  $("routeSelect").replaceChildren(group("city", "Hyderabad city"), group("district", "District / long distance"));
+  $("stateSelect").replaceChildren(...state.states.map((s) =>
+    el("option", { value: s.id }, `${s.name} · ${s.rtc}`)));
+  renderRouteOptions();
   $("fareNote").textContent = state.fareNote;
   renderKeypad();
   buildOrb();
