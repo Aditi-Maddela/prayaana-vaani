@@ -57,7 +57,20 @@ CREATE TABLE IF NOT EXISTS batch_items (
     total      INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_batches_day ON batches(day);
+-- Depot voice log: bus condition / delay alerts said by the conductor.
+CREATE TABLE IF NOT EXISTS alerts (
+    alert_id    TEXT PRIMARY KEY,
+    created_at  TEXT NOT NULL,
+    created_ts  REAL NOT NULL,
+    day         TEXT NOT NULL,
+    route_id    TEXT NOT NULL,
+    stop        TEXT NOT NULL,      -- stop name where the alert was logged
+    kind        TEXT NOT NULL,      -- delay | breakdown | condition | other
+    minutes     INTEGER,            -- delay in minutes, if said
+    note        TEXT NOT NULL       -- what the conductor said
+);
 """
+ALERT_KINDS = ("delay", "breakdown", "condition", "other")
 
 # Columns added after the first release. Added in place, so existing databases
 # (for example a Docker volume) keep their tickets.
@@ -214,6 +227,44 @@ class Store:
                     "total": r["total"]})
         return out
 
+    def occupancy(self, route_id, stop_index, since_ts=0):
+        """Passengers on the bus now: tickets on this route (direction) issued
+        since the trip started, boarded at or before this stop and getting
+        down after it. Cancelled tickets are not counted."""
+        _, now = self._now()
+        with closing(self._connect()) as db:
+            n = db.execute(
+                "SELECT COALESCE(SUM(i.count), 0) FROM batch_items i"
+                " JOIN batches b ON b.batch_id = i.batch_id"
+                " WHERE b.status = 'issued' AND b.day = ? AND b.route_id = ?"
+                " AND b.from_index <= ? AND b.to_index > ? AND b.created_ts >= ?",
+                (now.strftime("%Y-%m-%d"), route_id, stop_index, stop_index, since_ts)).fetchone()[0]
+        return int(n)
+
+    def log_alert(self, route_id, stop, kind, note, minutes=None):
+        if kind not in ALERT_KINDS:
+            raise ValueError("kind must be one of " + ", ".join(ALERT_KINDS))
+        with self.lock, closing(self._connect()) as db, db:
+            ts, now = self._now()
+            day = now.strftime("%Y-%m-%d")
+            n = db.execute("SELECT COUNT(*) FROM alerts WHERE day = ?", (day,)).fetchone()[0]
+            alert_id = "AL-%s-%03d" % (now.strftime("%m%d"), n + 1)
+            row = {"alert_id": alert_id, "created_at": now.isoformat(timespec="seconds"),
+                   "route_id": route_id, "stop": stop, "kind": kind, "minutes": minutes,
+                   "note": note}
+            db.execute("INSERT INTO alerts (alert_id, created_at, created_ts, day, route_id, stop,"
+                       " kind, minutes, note) VALUES (?,?,?,?,?,?,?,?,?)",
+                       (alert_id, row["created_at"], ts, day, route_id, stop, kind, minutes, note))
+        return row
+
+    def alerts(self, limit=50):
+        _, now = self._now()
+        with closing(self._connect()) as db:
+            rows = db.execute("SELECT alert_id, created_at, route_id, stop, kind, minutes, note"
+                              " FROM alerts WHERE day = ? ORDER BY created_ts DESC, rowid DESC"
+                              " LIMIT ?", (now.strftime("%Y-%m-%d"), limit)).fetchall()
+        return [dict(r) for r in rows]
+
     def cancel_last(self, window_seconds):
         """Cancel the newest issued batch, but only within the time window."""
         with self.lock, closing(self._connect()) as db, db:
@@ -255,7 +306,9 @@ class Store:
                                 " GROUP BY payment_state", (day,)):
                 pay.setdefault(r["payment_state"], [0, 0])
                 pay[r["payment_state"]] = [r["n"], r["amt"]]
+        alerts = self.alerts()
         return {"date": day, "by_type": by_type, "total_tickets": sum(by_type.values()),
+                "alerts": alerts, "alert_count": len(alerts),
                 "cash": cash, "by_method": by_method, "batches": batches,
                 "cancelled_batches": cancelled,
                 # "cash" above = value of all fares issued (kept for compatibility).
@@ -269,6 +322,7 @@ class Store:
 
     def reset(self):
         with self.lock, closing(self._connect()) as db, db:
+            db.execute("DELETE FROM alerts")
             db.execute("DELETE FROM batch_items")
             db.execute("DELETE FROM batches")
 

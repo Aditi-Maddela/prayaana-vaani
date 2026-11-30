@@ -19,6 +19,7 @@ import re
 import sqlite3
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qsl
 
 from app import data, fares, nlu, payments, states
 from app.store import METHODS, Store, StoreError
@@ -58,6 +59,7 @@ def api_routes(app, body):
         "default_route": data.DEFAULT_ROUTE,
         "states": states.public_states(),
         "default_state": states.DEFAULT_STATE,
+        "bus_capacity": app.capacity,
         "upi": {"available": app.upi is not None, "reason": app.upi_problem,
                 "payee_name": app.upi["name"] if app.upi else None},
     }
@@ -134,6 +136,64 @@ def api_summary(app, body):
     return 200, app.store.summary()
 
 
+# Crowd status thresholds (share of BUS_CAPACITY). Prototype values.
+SEATS_AVAILABLE_BELOW, FULL_AT = 70, 100
+
+
+def crowd_status(onboard, capacity):
+    percent = round(100 * onboard / capacity) if capacity else 0
+    if percent < SEATS_AVAILABLE_BELOW:
+        return percent, "seats_available"
+    return percent, ("standing_room" if percent < FULL_AT else "full")
+
+
+def api_occupancy(app, body):
+    """GET /api/occupancy?route_id=R39&stop_index=4&since=1700000000
+    Live load of the bus for a passenger app. Not connected to TGSRTC Gamyam."""
+    route = data.ROUTES_BY_ID.get(body.get("route_id"))
+    if route is None:
+        raise ApiError(400, "unknown route")
+    try:
+        stop_index = int(body.get("stop_index", 0))
+        since = float(body.get("since", 0) or 0)
+    except (TypeError, ValueError):
+        raise ApiError(400, "stop_index and since must be numbers")
+    if not 0 <= stop_index < len(route["stops"]):
+        raise ApiError(400, "stop index out of range")
+    onboard = app.store.occupancy(route["id"], stop_index, since)
+    percent, status = crowd_status(onboard, app.capacity)
+    return 200, {"route_id": route["id"], "stop": data.stop_name(route["stops"][stop_index][0]),
+                 "stop_index": stop_index, "onboard": onboard, "capacity": app.capacity,
+                 "percent": percent, "status": status, "now": app.store.clock(),
+                 "note": "Prototype feed from this device's tickets; not connected to TGSRTC Gamyam."}
+
+
+def api_alert_log(app, body):
+    """POST /api/alerts {route_id, stop_index, kind, minutes?, note} - depot voice log."""
+    route = data.ROUTES_BY_ID.get(body.get("route_id"))
+    if route is None:
+        raise ApiError(400, "unknown route")
+    stop_index, minutes, note = body.get("stop_index"), body.get("minutes"), body.get("note")
+    if not isinstance(stop_index, int) or isinstance(stop_index, bool) \
+            or not 0 <= stop_index < len(route["stops"]):
+        raise ApiError(400, "stop_index out of range")
+    if minutes is not None and (not isinstance(minutes, int) or isinstance(minutes, bool)
+                                or not 0 <= minutes <= 600):
+        raise ApiError(400, "minutes must be 0-600")
+    if not isinstance(note, str) or not note.strip() or len(note) > 200:
+        raise ApiError(400, "note must be 1-200 characters")
+    try:
+        row = app.store.log_alert(route["id"], data.stop_name(route["stops"][stop_index][0]),
+                                  body.get("kind"), note.strip(), minutes)
+    except ValueError as err:
+        raise ApiError(400, str(err))
+    return 201, row
+
+
+def api_alerts(app, body):
+    return 200, {"alerts": app.store.alerts()}
+
+
 def api_reset(app, body):
     app.store.reset()
     return 200, {"ok": True}
@@ -149,6 +209,9 @@ ROUTES = {
     ("POST", "/api/tickets/payment"): api_payment,
     ("GET", "/api/summary"): api_summary,
     ("POST", "/api/reset"): api_reset,
+    ("GET", "/api/occupancy"): api_occupancy,
+    ("GET", "/api/alerts"): api_alerts,
+    ("POST", "/api/alerts"): api_alert_log,
 }
 
 
@@ -177,7 +240,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send_json(405 if known else 404,
                                    {"error": "method not allowed" if known else "not found"})
         try:
-            body = self._read_json() if method == "POST" else {}
+            body = self._read_json() if method == "POST" else \
+                dict(parse_qsl(self.path.split("?", 1)[1] if "?" in self.path else ""))
             status, payload = handler(self.server.app, body)
         except ApiError as err:
             status, payload = err.status, {"error": err.message}
@@ -240,9 +304,10 @@ class Handler(BaseHTTPRequestHandler):
 class App:
     """What every request needs: the database and the settings."""
 
-    def __init__(self, db_path, cancel_window, upi_vpa=None, upi_name=None):
+    def __init__(self, db_path, cancel_window, upi_vpa=None, upi_name=None, capacity=50):
         self.store = Store(db_path)
         self.cancel_window = cancel_window
+        self.capacity = capacity if isinstance(capacity, int) and 1 <= capacity <= 200 else 50
         self.upi = payments.load_config(upi_vpa, upi_name)          # None = UPI unavailable
         self.upi_problem = None if self.upi else payments.config_problem(upi_vpa, upi_name)
 
@@ -251,10 +316,10 @@ class App:
 
 
 def make_server(host="0.0.0.0", port=3000, db_path="data/prayana_vaani.db", cancel_window=30,
-                upi_vpa=None, upi_name=None):
+                upi_vpa=None, upi_name=None, capacity=50):
     server = ThreadingHTTPServer((host, port), Handler)
     server.daemon_threads = True
-    server.app = App(db_path, cancel_window, upi_vpa, upi_name)
+    server.app = App(db_path, cancel_window, upi_vpa, upi_name, capacity)
     return server
 
 
@@ -272,7 +337,8 @@ def main():
     db_path = os.environ.get("DB_PATH", "data/prayana_vaani.db")
     window = _env_int("CANCEL_WINDOW_SECONDS", 30)
     server = make_server(host, port, db_path, window,
-                         os.environ.get("UPI_VPA"), os.environ.get("UPI_PAYEE_NAME"))
+                         os.environ.get("UPI_VPA"), os.environ.get("UPI_PAYEE_NAME"),
+                         _env_int("BUS_CAPACITY", 50))
     app = server.app
     print("UPI QR: " + ("enabled for %s (%s)" % (app.upi["vpa"], app.upi["name"]) if app.upi
                         else "unavailable - %s (cash only)" % app.upi_problem), flush=True)

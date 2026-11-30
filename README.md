@@ -130,7 +130,8 @@ prayana-vaani/
 │   ├── test_fares.py  fare + eligibility matrix, blocked transactions never saved
 │   ├── test_half_upi.py  Half Ticket, UPI link/QR, payment states, duplicate protection
 │   ├── test_states.py Karnataka / Andhra Pradesh config, Shakti, Stree Shakti, no borrowed fares
-│   └── test_edge.py   Half Tickets in every input, Miryalaguda routes, demo edge cases
+│   ├── test_edge.py   Half Tickets in every input, Miryalaguda routes, demo edge cases
+│   └── test_operations.py  voice route/service switch, depot log, load bar, 219, Pushpak
 ├── Dockerfile
 ├── docker-compose.yml
 ├── .dockerignore
@@ -175,6 +176,7 @@ $env:PORT=3001; python -m app.server
 | `QUIET` | `0` | `1` hides per-request log lines |
 | `UPI_VPA` | *(empty)* | UPI ID that receives payments. Empty or invalid = "UPI unavailable", cash only |
 | `UPI_PAYEE_NAME` | *(empty)* | Name shown in the passenger's UPI app (required with `UPI_VPA`) |
+| `BUS_CAPACITY` | `50` | Passengers one bus can carry (seated + standing), for the load bar |
 | `HALF_FARE_CITY_ASSUMPTION` | `0` (Python) · `1` (Docker Compose) | `1` allows a **prototype** 50% half fare on city buses (no source); `0` blocks city Half Tickets |
 
 ### Setting up the UPI QR (optional)
@@ -213,7 +215,7 @@ Not yet tested on Docker Desktop for Windows/macOS.*
 python -m unittest discover -s tests -t .
 ```
 
-217 tests (standard-library `unittest`): the parser in all three languages and scripts, stop
+237 tests (standard-library `unittest`): the parser in all three languages and scripts, stop
 matching, fares and eligibility, Half Ticket words/fares/corrections, the UPI link and QR
 encoder, payment states, duplicate protection (double tap, simultaneous requests, failed save),
 route checks, follow-ups, speech alternatives, commands, the HTTP API, and the multi-state
@@ -327,6 +329,25 @@ built on the server only; merchant details sent by the browser are ignored.
 The server refuses to save any order that has a blocked line, and requires `service` on every
 `POST /api/tickets` (no default category is ever chosen for you).
 
+### On-bus operations
+
+| Feature | How it works |
+|---|---|
+| **EN \| తెలుగు switch** (globe, top bar) | Switches every screen label, button, ticket field and the shift summary between English and Telugu, and sets the voice language to match. Hindi voice is in Settings. Fare explanations from the server stay in English. |
+| **Load bar** (next to the stop number) | `6/50 · 12% · Seats available`. Passengers on board = tickets issued this trip on this route and direction that boarded at or before the current stop and get down after it. Below 70% of `BUS_CAPACITY` = *Seats available*, below 100% = *Standing room*, otherwise *Full* (prototype thresholds). A new trip starts on a route change or with ↺. `GET /api/occupancy` exposes the same numbers as a feed for passenger apps; it is **not** connected to TGSRTC Gamyam. |
+| **Route groups** | *City Services*, *District Services* and *Airport (Pushpak)*. |
+| **Voice route / bus switch** | “switch route to 219”, “route Miryalaguda” (asks which one if two routes end there), “route pushpak”, “service Metro Express”, “రూట్ 219”. Only the selected state's routes are searched. |
+| **NFC pass tap** (under the mic) | One tap: pre-selects the free-scheme ticket and opens the mic, so the conductor only says the stop. On Chrome for Android with NFC it waits for a real tag (Web NFC); elsewhere it simulates the tap. The tag is **not** verified as a pass. |
+| **Depot voice log** | Start a sentence with *log / report / depot / delay / breakdown* (or ఆలస్యం, देरी…): “log delay 10 minutes”, “report breakdown tyre puncture”. Saved with route and stop, listed under **Depot log** in Today's shift. |
+
+New corridors: **219 · Secunderabad → Patancheru** (Paradise, Bowenpally, Balanagar, Kukatpally,
+Miyapur, Lingampally; stops from reports on the 219 e-Metro AC launch) and **Pushpak AC · JBS →
+RGIA Airport** (Paryatak Bhavan, NMDC, Mehdipatnam, Aramghar). E-Metro AC has no sourced fare,
+so it cannot issue tickets. Pushpak prices only the reported day fares (JBS → airport ₹200,
+airport → JBS ₹450, airport → Shamshabad ₹200; airportbus.in, Oct 2026). Night fares are lower
+and not modelled, and other stop pairs are blocked. Mahalakshmi is not valid on these AC buses,
+so they need a full ticket.
+
 ### Miryalaguda routes
 
 `MGBS → Miryalaguda (via Nalgonda)` and `Nalgonda → Miryalaguda` (and its return
@@ -403,7 +424,10 @@ Stop distances are approximate.
 | `GET /api/tickets` | Recent tickets |
 | `POST /api/tickets/cancel-last` | Cancel the last ticket within the window |
 | `GET /api/summary` | Today's totals by type and method; `cash` = fares issued, `payments` = cash received / UPI verified / pending |
-| `POST /api/reset` | Delete all demo tickets |
+| `POST /api/reset` | Delete all demo tickets (and the depot log) |
+| `GET /api/occupancy?route_id=&stop_index=&since=` | Passengers on board, capacity, percent and crowd status (`seats_available` / `standing_room` / `full`) |
+| `POST /api/alerts` | Depot log entry `{route_id, stop_index, kind: delay\|breakdown\|condition\|other, minutes?, note}` |
+| `GET /api/alerts` | Today's depot log |
 
 ## AI assistance disclosure
 

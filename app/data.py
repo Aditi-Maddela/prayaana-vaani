@@ -125,6 +125,19 @@ STOPS = {
     "narketpally": ("Narketpally", "నార్కట్‌పల్లి", "नार्कटपल्ली", ["narketpalli", "narkatpally"]),
     "nalgonda": ("Nalgonda", "నల్గొండ", "नलगोंडा", ["nalgonda bus station", "nalagonda"]),
 
+    # --- City route 219: Secunderabad -> Patancheru ---------------------------
+    "paradise": ("Paradise", "ప్యారడైజ్", "पैराडाइज", ["paradise circle", "paradise x road"]),
+    "balanagar_hyd": ("Balanagar", "బాలానగర్", "बालानगर", ["balanagar x road", "balanagar hyderabad"]),
+    "lingampally": ("Lingampally", "లింగంపల్లి", "लिंगमपल्ली", ["lingampalli", "lingampally station"]),
+
+    # --- Airport (Pushpak AC): JBS -> RGIA ----------------------------------
+    "paryatak_bhavan": ("Paryatak Bhavan", "పర్యాటక భవన్", "पर्यटक भवन",
+                        ["paryatak bhavan begumpet", "begumpet paryatak bhavan"]),
+    "nmdc": ("NMDC", "ఎన్ఎండీసీ", "एनएमडीसी", ["n m d c", "nmdc masab tank", "masab tank"]),
+    "rgia": ("RGIA Airport", "శంషాబాద్ ఎయిర్‌పోర్ట్", "हवाई अड्डा",
+             ["airport", "rgia", "r g i a", "hyderabad airport", "shamshabad airport",
+              "ఎయిర్‌పోర్ట్", "ఎయిర్ పోర్ట్", "విమానాశ్రయం", "एयरपोर्ट"]),
+
     # --- District: Nalgonda -> Miryalaguda (Narketpally-Addanki highway) -----
     "madugulapally": ("Madugulapally", "మాడుగులపల్లి", "माडुगुलापल्ली",
                       ["madgulapally", "madgulapalli", "madugulapalli", "madugulapalle",
@@ -208,6 +221,9 @@ STOPS = {
 # ---------------------------------------------------------------------------
 CITY = ["city_ordinary", "metro_express", "e_express"]
 
+# "kind" groups the routes on screen: city -> "City Services",
+# district -> "District Services", airport -> "Airport (Pushpak)".
+
 BASE_ROUTES = [
     {"id": "R39", "kind": "city", "name": "R39 · Ashtalakshmi Temple → CBIT",
      "note": "CBIT college route (stop order from CBIT's published 2025 routes)",
@@ -217,6 +233,17 @@ BASE_ROUTES = [
         ("koti", 10), ("abids", 11.5), ("lakdikapul", 13), ("mehdipatnam", 16.5),
         ("langar_houz", 19), ("sun_city", 22), ("bandlaguda", 24), ("kali_mandir", 26),
         ("appa_junction", 28), ("narsingi", 30), ("cbit", 32)]},
+    {"id": "219", "kind": "city", "name": "219 · Secunderabad → Patancheru",
+     "note": "Stops from reports on the 219 e-Metro AC launch (Dec 2023); km approximate",
+     "services": ["city_ordinary", "metro_express", "e_metro_ac"], "stops": [
+        ("secunderabad", 0), ("paradise", 1.5), ("bowenpally", 5), ("balanagar_hyd", 9),
+        ("kukatpally", 13), ("miyapur", 19), ("lingampally", 24), ("bhel", 27),
+        ("patancheru", 32)]},
+    {"id": "PUSHPAK-AC", "kind": "airport", "name": "Pushpak AC · JBS → RGIA Airport",
+     "note": "Pushpak 'AC' route via Paryatak Bhavan, NMDC, Mehdipatnam, Aramghar; km approximate",
+     "services": ["pushpak_ac"], "stops": [
+        ("jbs", 0), ("secunderabad", 2), ("paryatak_bhavan", 6), ("nmdc", 12),
+        ("mehdipatnam", 14), ("aramghar", 24), ("shamshabad", 33), ("rgia", 40)]},
     {"id": "KOTI-PTC", "kind": "city", "name": "Koti → Patancheru (NH-65)",
      "services": CITY, "stops": [
         ("koti", 0), ("nampally", 2.5), ("lakdikapul", 4), ("khairatabad", 5),
@@ -448,6 +475,52 @@ COMMAND_WORDS = {
                 "లెక్క", "సమ్మరీ", "हिसाब", "समरी"],
 }
 COMMAND_PRIORITY = ["cancel", "summary", "reject", "confirm"]
+
+# Voice control words (checked only at the START of a sentence, so they never
+# clash with stop names):  "switch route to 219", "service Metro Express",
+# "log delay 10 minutes", "report breakdown".
+SWITCH_LEAD_WORDS = ["switch", "change", "set", "select", "maarchu", "badlo"]
+ROUTE_WORDS = ["route", "root", "routes", "రూట్", "రూటు", "रूट"]
+SERVICE_TRIGGER_WORDS = ["service", "services", "category", "సర్వీస్", "सर्विस"]
+SWITCH_FILLERS = ["to", "number", "no", "num", "ki", "ku", "కి", "కు", "నంబర్", "नंबर", "पर"]
+SERVICE_WORDS = {   # what a conductor may call each bus category
+    "city_ordinary": ["city ordinary", "ordinary", "city", "ఆర్డినరీ", "सिटी ऑर्डिनरी", "ऑर्डिनरी"],
+    "metro_express": ["metro express", "metro", "మెట్రో ఎక్స్‌ప్రెస్", "మెట్రో", "मेट्रो एक्सप्रेस", "मेट्रो"],
+    "e_express": ["e express", "electric express", "ఈ ఎక్స్‌ప్రెస్"],
+    "e_metro_ac": ["e metro ac", "metro ac", "electric ac", "ac metro", "e metro"],
+    "palle_velugu": ["palle velugu", "pallevelugu", "palle", "పల్లె వెలుగు", "पल्ले वेलुगु"],
+    "express": ["express", "ఎక్స్‌ప్రెస్", "एक्सप्रेस"],
+    "deluxe": ["deluxe", "డీలక్స్", "डीलक्स"],
+    "e_deluxe": ["e deluxe", "electric deluxe"],
+    "super_luxury": ["super luxury", "superluxury", "సూపర్ లగ్జరీ", "सुपर लग्जरी"],
+    "e_super_luxury": ["e super luxury", "electric super luxury"],
+    "rajadhani": ["rajadhani", "రాజధాని", "राजधानी"],
+    "lahari_ac": ["lahari ac", "lahari ac sleeper"],
+    "lahari_non_ac": ["lahari non ac", "lahari", "lahari non ac sleeper"],
+    "pushpak_ac": ["pushpak", "pushpak ac", "airport bus", "పుష్పక్", "पुष्पक"],
+    "bmtc_ordinary": ["bmtc ordinary", "bmtc"], "bmtc_vajra": ["vajra", "bmtc vajra"],
+    "ksrtc_express": ["ksrtc express", "ksrtc"], "ksrtc_rajahamsa": ["rajahamsa"],
+    "ksrtc_airavat": ["airavat"],
+    "ap_palle_velugu": ["apsrtc palle velugu"], "ap_express": ["apsrtc express"],
+    "ap_ultra_deluxe": ["ultra deluxe"], "ap_super_luxury": ["apsrtc super luxury"],
+}
+
+# Depot log: start a sentence with one of these to record a bus alert.
+LOG_TRIGGER_WORDS = ["log", "depot", "alert", "report", "లాగ్", "డిపో", "రిపోర్ట్",
+                     "लॉग", "डिपो", "रिपोर्ट"]
+LOG_KIND_WORDS = {
+    "delay": ["delay", "delayed", "late", "traffic", "jam", "aalasyam", "ఆలస్యం", "లేట్",
+              "ట్రాఫిక్", "देरी", "लेट", "ट्रैफिक"],
+    "breakdown": ["breakdown", "break down", "broke", "puncture", "tyre", "tire", "engine",
+                  "brake", "brakes", "overheat", "overheating", "accident", "battery",
+                  "బ్రేక్‌డౌన్", "పంక్చర్", "టైర్", "ఇంజిన్", "బ్రేక్", "ब्रेकडाउन", "पंक्चर",
+                  "टायर", "इंजन", "ब्रेक"],
+    "condition": ["ac", "fan", "door", "wiper", "light", "lights", "seat", "seats", "window",
+                  "leak", "dirty", "clean", "cleaning", "glass", "mirror", "horn",
+                  "డోర్", "సీట్", "ఫ్యాన్", "లైట్", "दरवाजा", "सीट", "पंखा", "लाइट"],
+}
+MINUTE_WORDS = ["minutes", "minute", "mins", "min", "nimishalu", "నిమిషాలు", "నిమిషాల",
+                "मिनट"]
 
 # Small words that carry no meaning on their own (split stop names apart).
 # Words that mean "scrap what I just said": "one half, no, one full".

@@ -28,6 +28,9 @@ SOURCES
   A2025  Andhra Pradesh "Stree Shakti" free travel (from 15.08.2025): Palle
          Velugu, Ultra Palle Velugu, City Ordinary, Metro Express and Express;
          NOT Ultra Deluxe, Super Luxury, AC or interstate. News reports.
+  P2026  Pushpak AC airport fares (day, 6 am - 10 pm) after the 07.10.2026 cut,
+         as reported by airportbus.in: JBS -> airport ₹200, airport -> JBS ₹450,
+         airport -> Shamshabad ₹200. Night fares are ₹50-100 lower (not modelled).
   K2026  One reported KSRTC fare after the 05.11.2026 revision: Bengaluru ->
          Mysuru express ₹197 (news report). Only that stop pair is priced.
 
@@ -53,6 +56,7 @@ SOURCES = {
     "S2023": "Karnataka Shakti scheme coverage (news reports, not an official order)",
     "A2025": "Andhra Pradesh Stree Shakti coverage (news reports, not an official order)",
     "K2026": "KSRTC Bengaluru-Mysuru fare after the 05.11.2026 revision (news report)",
+    "P2026": "Pushpak airport day fares after the 07.10.2026 cut (airportbus.in report)",
 }
 
 # City stage table, Annexure B of [C2019]: fare by number of 2-km stages (1..20).
@@ -76,6 +80,13 @@ SERVICES = [
     {"id": "metro_express", "label": "Metro Express", "kind": "city",
      "fare_source": "C2019+I2025", "scheme": "city", "table": "metro_express", "infra": True},
     {"id": "e_express", "label": "E-Express (electric)", "kind": "city", "fare_source": None},
+    {"id": "e_metro_ac", "label": "E-Metro AC (electric)", "kind": "city", "fare_source": None},
+    # Airport: Pushpak AC. Only the reported stop pairs are priced; direction matters.
+    {"id": "pushpak_ac", "label": "Pushpak AC (airport)", "kind": "airport",
+     "fare_source": "P2026", "scheme": "pairs",
+     "basis": "Reported Pushpak day fare (6 am-10 pm, airportbus.in, 07.10.2026) for this "
+              "stop pair and direction only; night fares are lower - check before charging",
+     "pairs": {("jbs", "rgia"): 200, ("rgia", "jbs"): 450, ("rgia", "shamshabad"): 200}},
     {"id": "palle_velugu", "label": "Palle Velugu", "kind": "district",
      "fare_source": "C2019", "scheme": "palle", "paise_per_km": 83, "minimum": 10},
     {"id": "express", "label": "Express", "kind": "district",
@@ -99,6 +110,8 @@ SERVICES = [
      "fare_source": None},
     {"id": "ksrtc_express", "label": "KSRTC Express", "kind": "district", "state": "KA",
      "fare_source": "K2026", "scheme": "pairs",
+     "basis": "Reported fare (news report on the 05.11.2026 KSRTC revision) for this "
+              "stop pair only; not an official fare chart",
      "pairs": {frozenset(("kempegowda_bs", "mysuru")): 197}},
     {"id": "ksrtc_rajahamsa", "label": "KSRTC Rajahamsa", "kind": "district", "state": "KA",
      "fare_source": None},
@@ -178,7 +191,10 @@ def fare(service_id, km, pair=None):
     if svc["fare_source"] is None:
         return None
     if svc["scheme"] == "pairs":        # only the reported stop pairs, nothing else
-        return svc["pairs"].get(frozenset(pair)) if pair else None
+        if not pair:
+            return None
+        # (from, to) = one direction only; frozenset = the same fare both ways
+        return svc["pairs"].get(tuple(pair), svc["pairs"].get(frozenset(pair)))
     if svc["scheme"] == "city":
         stages = city_stages(km)
         if stages > 20:                 # [C2019] tables stop at 20 stages ("fixed by GHZ")
@@ -245,8 +261,7 @@ def fare_basis(svc, km):
     if svc["fare_source"] is None:
         return "No sourced fare for %s - ticket cannot be issued." % svc["label"]
     if svc["scheme"] == "pairs":
-        return ("Reported fare (news report on the 05.11.2026 KSRTC revision) for this "
-                "stop pair only; not an official fare chart; distance %s km is approximate." % km)
+        return "%s; distance %s km is approximate." % (svc["basis"], km)
     parts = ["Indicative base fare per TSRTC circular 03.12.2019"]
     if "I2025" in svc["fare_source"]:
         parts.append("+ 2025 city infrastructure fare (news reports)")
@@ -363,6 +378,8 @@ def build_order(route_id, service, from_index, to_index, tickets):
 def service_icon(s):
     """Which of our own category badges the screen shows (data, not branding)."""
     sid = s["id"]
+    if s["kind"] == "airport":
+        return "airport"
     if sid.startswith("e_"):
         return "electric"
     if "lahari" in sid:

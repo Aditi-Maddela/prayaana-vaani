@@ -25,8 +25,10 @@ STATES = {
             "name": "Mahalakshmi", "short": "MLX", "te": "మహాలక్ష్మి", "hi": "महालक्ष्मी",
             "since": "2023-12-09", "source": "M2023",
             "free": {"city_ordinary", "metro_express", "palle_velugu", "express"},
+            # Not in the reported free list. AC buses (E-Metro AC, Pushpak) included.
             "not_covered": {"deluxe", "e_deluxe", "super_luxury", "e_super_luxury",
-                            "rajadhani", "lahari_ac", "lahari_non_ac"},
+                            "rajadhani", "lahari_ac", "lahari_non_ac", "e_metro_ac",
+                            "pushpak_ac"},
         },
     },
     "KA": {

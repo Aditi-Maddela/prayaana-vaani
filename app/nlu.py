@@ -17,6 +17,7 @@ understand() runs that pipeline on up to 5 speech-recognition guesses and
 picks the first guess that makes a complete, valid ticket.
 """
 
+import re
 import unicodedata
 from difflib import SequenceMatcher
 
@@ -86,6 +87,14 @@ FROM_AFTER = {normalize(w) for w in data.FROM_AFTER}
 CORRECTIONS = {normalize(w) for w in data.CORRECTION_WORDS}
 HALF_SOUNDALIKES = {normalize(w) for w in data.HALF_SOUNDALIKES}
 LONGEST_TYPE_PHRASE = max(len(p) for p in TYPE_PHRASES)
+SWITCH_LEAD = {normalize(w) for w in data.SWITCH_LEAD_WORDS}
+ROUTE_TRIGGERS = {normalize(w) for w in data.ROUTE_WORDS}
+SERVICE_TRIGGERS = {normalize(w) for w in data.SERVICE_TRIGGER_WORDS}
+SWITCH_FILLERS = {normalize(w) for w in data.SWITCH_FILLERS}
+SERVICE_PHRASES = _phrase_table(data.SERVICE_WORDS)
+LOG_TRIGGERS = {normalize(w) for w in data.LOG_TRIGGER_WORDS}
+LOG_KINDS = _phrase_table(data.LOG_KIND_WORDS)
+MINUTE_WORDS = {normalize(w) for w in data.MINUTE_WORDS}
 
 
 def sound_key(words):
@@ -347,6 +356,112 @@ def _clean_tickets(raw):
             if t in data.TYPES_BY_ID and isinstance(n, int) and not isinstance(n, bool) and n > 0}
 
 
+# ---------------------------------------------------------------------------
+# 4b. Control sentences: switch route / bus category, depot log
+# ---------------------------------------------------------------------------
+def _number_in(words):
+    """'219' / 'r39' / 'two one nine' -> '219' / '39' / '219' (digits only)."""
+    out = ""
+    for w in words:
+        digits = re.sub(r"\D", "", w)
+        if digits:
+            out += digits
+        elif w in NUMBERS and NUMBERS[w] < 10:
+            out += str(NUMBERS[w])
+    return out
+
+
+def _match_route(rest, route):
+    """Route asked for by number ('219'), terminus ('Miryalaguda') or 'Pushpak'."""
+    state = route["state"]
+    mine = [r for r in data.ROUTES if r["state"] == state]
+    number = _number_in(rest)
+    found = []
+    if number:
+        found = [r for r in mine if re.sub(r"\D", "", r["id"].replace("-R", "")) == number
+                 and re.match(r"^[R\d]", r["id"])]
+    elif any(w in ("pushpak", "airport", "పుష్పక్", "पुष्पक") for w in rest):
+        found = [r for r in mine if r["kind"] == "airport"]
+    elif rest:
+        ends = set()
+        for m in find_stops([{"kind": "other", "text": w, "start": i, "end": i + 1}
+                             for i, w in enumerate(rest)], on_route=frozenset()):
+            ends.update([m["stop"]] + m["rivals"])
+        found = [r for r in mine if r["stops"][-1][0] in ends]
+    if route in found:                     # already on it (or its other direction)
+        found = [route]
+    forward = [r for r in found if not r["id"].endswith("-R")]
+    if number or len(forward) == 1:         # "route 219" = the forward trip by default
+        found = forward or found
+    out = {"status": "command", "command": "route", "asked": " ".join(rest)}
+    if len(found) == 1:
+        out["route_id"] = found[0]["id"]
+    elif found:
+        out["options"] = [{"id": r["id"], "name": r["name"]} for r in found]
+    else:
+        out["not_found"] = True
+    return out
+
+
+def _match_service(rest, route):
+    """'Metro Express' -> metro_express (longest phrase wins)."""
+    joined = tuple(rest)
+    best = None
+    for phrase, sid in SERVICE_PHRASES.items():
+        n = len(phrase)
+        for i in range(len(joined) - n + 1):
+            if joined[i:i + n] == phrase:
+                on = sid in route["services"]
+                rank = (on, n)
+                if best is None or rank > best[0]:
+                    best = (rank, sid)
+    out = {"status": "command", "command": "service", "asked": " ".join(rest)}
+    if best is None:
+        out["not_found"] = True
+    else:
+        sid = best[1]
+        out["service"] = sid
+        out["service_label"] = fares.SERVICES_BY_ID[sid]["label"]
+        out["on_route"] = sid in route["services"]
+    return out
+
+
+def _depot_log(words, heard):
+    """'log delay 10 minutes' -> {kind: delay, minutes: 10, note: ...}."""
+    kind = "other"
+    for size in (2, 1):
+        for i in range(len(words) - size + 1):
+            k = LOG_KINDS.get(tuple(words[i:i + size]))
+            if k and kind == "other":
+                kind = k
+    minutes = None
+    for i, w in enumerate(words):
+        n = int(w) if w.isdigit() else NUMBERS.get(w)
+        if n is not None and (kind == "delay" or (i + 1 < len(words) and words[i + 1] in MINUTE_WORDS)):
+            minutes = min(int(n), 600)
+            break
+    return {"status": "command", "command": "log",
+            "log": {"kind": kind, "minutes": minutes, "note": heard[:200]}}
+
+
+def control_command(heard, route):
+    """Sentences that control the app instead of issuing a ticket. None if not one."""
+    words = heard.split()
+    if not words:
+        return None
+    i = 1 if words[0] in SWITCH_LEAD and len(words) > 1 else 0
+    if words[i] in ROUTE_TRIGGERS:
+        rest = [w for w in words[i + 1:] if w not in SWITCH_FILLERS]
+        return _match_route(rest, route)
+    if words[i] in SERVICE_TRIGGERS or words[i:i + 2] == ["bus", "type"]:
+        rest = [w for w in words[i + (2 if words[i] == "bus" else 1):] if w not in SWITCH_FILLERS]
+        return _match_service(rest, route)
+    first_kind = LOG_KINDS.get(tuple(words[:2])) or LOG_KINDS.get((words[0],))
+    if (words[0] in LOG_TRIGGERS and len(words) > 1) or first_kind in ("delay", "breakdown"):
+        return _depot_log(words, heard)
+    return None
+
+
 def parse_text(text, route_id=data.DEFAULT_ROUTE, current_index=0, pending_tickets=None,
                pending_stop=None, pending_count=None, default_type=None, service=None):
     heard = normalize(text)
@@ -357,6 +472,9 @@ def parse_text(text, route_id=data.DEFAULT_ROUTE, current_index=0, pending_ticke
     stops = data.stop_ids(route)
     if not isinstance(current_index, int) or not 0 <= current_index < len(stops):
         current_index = 0
+    control = control_command(heard, route)          # "switch route to 219", "log delay"
+    if control is not None:
+        return dict(base, **control)
     if service is None:
         service = route["services"][0]              # nothing chosen yet: route's first category
     elif service not in route["services"]:          # never swap in another category's fare

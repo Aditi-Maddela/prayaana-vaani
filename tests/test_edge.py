@@ -214,7 +214,8 @@ class ServiceAudit(unittest.TestCase):
 
     def test_public_services_have_icons(self):
         icons = {s["icon"] for s in fares.public_services()}
-        self.assertLessEqual(icons, {"city", "intercity", "ac", "electric", "sleeper", "premium"})
+        self.assertLessEqual(icons, {"city", "intercity", "ac", "electric", "sleeper", "premium",
+                                     "airport"})
         by_id = {s["id"]: s["icon"] for s in fares.public_services()}
         self.assertEqual(by_id["e_express"], "electric")
         self.assertEqual(by_id["lahari_ac"], "sleeper")

@@ -230,8 +230,8 @@ body.recording .orb-wrap { animation: breathe 1.6s ease-in-out infinite; }
 .r-pin.warn .core { fill: var(--amber); }
 .r-pin.done .halo { animation: none; opacity: .4; }
 @keyframes pinpulse { 0% { transform: scale(.6); opacity: 1; } 100% { transform: scale(1.6); opacity: 0; } }
-.radar-badge { position: absolute; left: 50%; top: 0; transform: translate(-50%, calc(-100% - 16px)); max-width: 88%;
-  padding: 7px 14px; border-radius: 16px; text-align: center; pointer-events: none;
+.radar-badge { position: absolute; left: 50%; top: 0; transform: translate(-50%, calc(-100% - 16px)); width: max-content; max-width: 88%;
+  padding: 7px 14px; border-radius: 16px; text-align: center; pointer-events: none; z-index: 3;
   background: var(--text); color: #fff; box-shadow: 0 10px 24px rgba(31,26,20,.25); }
 .radar-badge b { display: block; font-weight: 800; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .radar-badge .fare { color: var(--yellow); }
@@ -417,3 +417,49 @@ body.recording .orb-wrap { animation: breathe 1.6s ease-in-out infinite; }
 .ticket-badges .state-shield { width: 24px; height: 28px; }
 .ticket-badges .svc-icon { width: 20px; height: 20px; margin: 0; padding: 3px; border-radius: 6px; background: var(--yellow-soft); box-sizing: content-box; }
 .line-name .scheme-mark { width: 14px; height: 14px; margin-left: 4px; vertical-align: -2px; stroke: var(--green); stroke-width: 2.4; }
+
+/* ---------- EN | తెలుగు screen-language switch ---------- */
+.ui-lang { display: flex; align-items: center; gap: 2px; flex: none; min-height: 44px; padding: 0 4px 0 9px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 999px; box-shadow: var(--shadow); }
+.ui-lang .globe { width: 17px; height: 17px; color: var(--muted); margin-right: 2px; }
+.ui-lang button { min-height: 36px; min-width: 36px; padding: 0 8px; border: 0; border-radius: 999px; background: none;
+  font-weight: 800; font-size: 13px; color: var(--muted); }
+.ui-lang button.te { font-family: "Noto Sans Telugu", var(--ui); font-weight: 700; }
+.ui-lang button[aria-pressed="true"] { background: var(--yellow); color: var(--text); }
+@media (max-width: 400px) { .ui-lang .globe { display: none; } .ui-lang { padding-left: 4px; } }
+body.ui-te { font-family: "Noto Sans Telugu", var(--ui); }
+
+/* ---------- live load pill (next to the stop number) ---------- */
+.hero-meta { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; }
+.load { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px 7px; overflow: hidden;
+  border-radius: 999px; background: var(--card); border: 1px solid var(--line); font-size: 12px; white-space: nowrap; }
+.load-icon { width: 16px; height: 16px; stroke-width: 2.2; color: var(--muted); }
+.load-count b { font-size: 13px; }
+.crowd { font-weight: 800; }
+.load.seats_available .crowd { color: var(--green); }
+.load.standing_room .crowd { color: var(--amber); }
+.load.full .crowd { color: var(--red); }
+.load-track { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--card-2); }
+.load-track i { display: block; height: 100%; width: 0; background: var(--green); transition: width .5s ease; }
+.load.standing_room .load-track i { background: var(--amber); }
+.load.full .load-track i { background: var(--red); }
+.trip-btn { width: 26px; height: 26px; margin: -4px -6px -4px 0; flex: none; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--card-2); }
+.trip-btn svg { width: 13px; height: 13px; stroke-width: 2.6; }
+@media (max-width: 400px) { .load-icon { display: none; } .load { gap: 5px; padding-left: 9px; } }
+.state-row { flex-wrap: nowrap; }
+.state-select { flex: 1 1 auto; }
+.scheme-pill { flex: none; }
+@media (max-width: 400px) { .scheme-pill #schemeText { max-width: 120px; overflow: hidden; text-overflow: ellipsis; display: inline-block; vertical-align: bottom; } }
+
+/* ---------- NFC pass tap ---------- */
+.nfc-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 8px; padding: 0 16px;
+  border-radius: 999px; border: 1.5px solid var(--text); background: var(--card); font-weight: 800; font-size: 14px; }
+.nfc-btn svg { width: 20px; height: 20px; stroke-width: 2; }
+.nfc-btn:active { background: var(--yellow-soft); }
+
+/* ---------- depot log ---------- */
+.depot-card h3 { margin: 0 0 4px; font-size: 17px; }
+.depot-list { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.depot-list li { display: grid; gap: 2px; padding: 10px 12px; border-radius: 14px; background: var(--card-2); font-size: 13.5px; }
+.depot-list li.alert-breakdown { background: var(--red-soft); }
+.depot-list li.alert-delay { background: var(--amber-soft); }
