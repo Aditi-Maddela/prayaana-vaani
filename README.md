@@ -264,7 +264,7 @@ Not yet tested on Docker Desktop for Windows/macOS.*
 python -m unittest discover -s tests -t .
 ```
 
-307 tests (standard-library `unittest`): the parser in all three languages and scripts, stop
+306 tests (standard-library `unittest`): the parser in all three languages and scripts, stop
 matching, fares and eligibility, Half Ticket words/fares/corrections, the UPI link and QR
 encoder, payment states, duplicate protection (double tap, simultaneous requests, failed save),
 route checks, follow-ups, speech alternatives, commands, the HTTP API, and the multi-state
