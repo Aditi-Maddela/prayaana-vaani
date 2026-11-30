@@ -504,6 +504,7 @@ NUMBER_HOMOPHONES = {"to": 2, "too": 2, "tu": 2, "for": 4, "fore": 4, "won": 1,
 
 TICKET_WORDS = {
     "mahalakshmi": [
+        "female", "females",
         "mahalakshmi", "maha lakshmi", "mahalaxmi", "mahalaksmi", "mahalakshmee", "mahalakshmis",
         "ladies", "lady", "ಮಹಿಳೆ", "ಮಹಿಳೆಯರು", "ಹೆಂಗಸರು",
         "woman", "women", "free", "mahila", "mahilalu", "aadavallu", "adavallu",
@@ -526,7 +527,7 @@ TICKET_WORDS = {
         "స్టూడెంట్", "స్టూడెంట్స్", "छात्र", "छात्रा", "स्टूडेंट", "विद्यार्थी"],
     "full": [
         "full", "fullu", "full fare", "general", "normal", "paid", "adult", "adults", "gents",
-        "single", "ಫುಲ್", "ಪೂರ್ಣ",
+        "single", "man", "men", "male", "ಫುಲ್", "ಪೂರ್ಣ",
         "ఫుల్", "జనరల్", "జెంట్స్", "फुल", "जनरल", "पूरा", "जेंट्स"],
     # Half Ticket (child). Exact words only - "off"/"of" are NOT here (see
     # HALF_SOUNDALIKES). Girl-only words (बच्ची, ammayi) are left out on purpose:
@@ -553,6 +554,20 @@ TICKET_WORDS = {
                "एक्सेस", "अतिरिक्त किराया"],
     "penalty": ["penalty", "fine", "penalty ticket", "జరిమానా", "పెనాల్టీ", "जुर्माना", "पेनल्टी"],
 }
+
+# Speech-to-text mishearings of whole ticket phrases, fixed before parsing.
+# Real cases: "one full Narsingi" was captioned "wonderful narsingi".
+SPEECH_FIXES = {
+    "wonderful": "one full", "wonderfull": "one full", "wanderful": "one full", "won full": "one full",
+    "one fool": "one full", "wonder full": "one full", "won fool": "one full",
+    "free full": "three full", "free half": "three half", "free ladies": "three ladies",
+    "tree fool": "three full", "tooful": "two full", "toofull": "two full", "for fool": "four full", "to fool": "two full", "too fool": "two full",
+}
+# A ticket word glued to the number in front of it: "twofull", "onehalf".
+GLUED_TICKET_WORDS = ["full", "fool", "half", "ladies"]
+# Single-word mishearings of ticket words.
+TICKET_SOUNDALIKES = {"fool": "full", "ful": "full", "fulll": "full", "hulf": "half", "harf": "half",
+                      "hafl": "half"}
 
 COMMAND_WORDS = {
     "confirm": ["ok", "okay", "okey", "yes", "print", "print it", "confirm", "done", "ಸರಿ", "ಹೌದು",

@@ -271,7 +271,7 @@ Not yet tested on Docker Desktop for Windows/macOS.*
 python -m unittest discover -s tests -t .
 ```
 
-308 tests (standard-library `unittest`): the parser in all three languages and scripts, stop
+309 tests (standard-library `unittest`): the parser in all three languages and scripts, stop
 matching, fares and eligibility, Half Ticket words/fares/corrections, the UPI link and QR
 encoder, payment states, duplicate protection (double tap, simultaneous requests, failed save),
 route checks, follow-ups, speech alternatives, commands, the HTTP API, and the multi-state
@@ -427,6 +427,10 @@ tickets still need a sourced fare. Telangana's screen offers no Senior pass opti
 - The browser sends up to **5 speech alternatives** per sentence; the server picks the first that
   makes a valid ticket. Voice language follows the screen: `te-IN`, `kn-IN`, `hi-IN` or `en-IN`; if a
   regional voice is not installed the mic falls back to `en-IN` and says so.
+- **Whole-phrase mishearings are fixed before parsing:** "wonderful Narsingi" → one full
+  Narsingi, "one fool" → one full, "twofull" → two full, "free full" → three full,
+  "hulf" → half (`data.SPEECH_FIXES`). "free" on its own is still the free scheme, and "boy" /
+  "girl" still ask which ticket.
 - A **350 ms grace** after releasing the mic keeps the last word (the stop). A breath or bang under 2
   letters gets *"Didn't catch that — hold & speak clearly"*. A soft beep (880 Hz on, 580 Hz off)
   tells the conductor when the mic is live.

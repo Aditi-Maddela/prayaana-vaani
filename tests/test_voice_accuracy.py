@@ -118,6 +118,19 @@ class Mishearings(unittest.TestCase):
         for text, want in cases.items():
             self.assertEqual(lines(parse(text)), want, text)
 
+    def test_whole_phrase_mishearings(self):
+        """Real caption: "one full Narsingi" came out as "wonderful narsingi"."""
+        cases = {"wonderful narsingi": {"full": 1}, "one fool narsingi": {"full": 1},
+                 "twofull narsingi": {"full": 2}, "tooful narsingi": {"full": 2},
+                 "free full narsingi": {"full": 3}, "one hulf narsingi": {"half": 1},
+                 "onehalf narsingi": {"half": 1}, "one female narsingi": {"mahalakshmi": 1},
+                 "one man narsingi": {"full": 1}}
+        for text, want in cases.items():
+            r = parse(text)
+            self.assertEqual((r["status"], lines(r), r["order"]["to"]), ("ok", want, "Narsingi"), text)
+        self.assertEqual(lines(parse("two free narsingi")), {"mahalakshmi": 2})   # "free" alone is still the scheme
+        self.assertEqual(parse("one boy narsingi")["status"], "need_type")          # boy: child or adult? ask
+
     def test_bare_off_still_asks(self):
         self.assertEqual(parse("two off CBIT")["reason"], "half_or_off")
 

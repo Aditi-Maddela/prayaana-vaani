@@ -55,6 +55,23 @@ def normalize(text):
     return " ".join("".join(out).lower().split())
 
 
+def fix_mishearings(heard):
+    """'wonderful narsingi' -> 'one full narsingi'; 'twofull' -> 'two full'; 'fool' -> 'full'.
+    Only whole words/phrases from data.SPEECH_FIXES - never touches stop names."""
+    words = []
+    for w in heard.split():
+        w = data.TICKET_SOUNDALIKES.get(w, w)
+        for t in data.GLUED_TICKET_WORDS:            # "twofull" -> "two full"
+            if w.endswith(t) and w[: -len(t)] in NUMBERS:
+                w = w[: -len(t)] + " " + data.TICKET_SOUNDALIKES.get(t, t)
+                break
+        words.append(w)
+    text = " " + " ".join(words) + " "
+    for wrong, right in sorted(SPEECH_FIXES.items(), key=lambda kv: -len(kv[0])):
+        text = text.replace(" " + wrong + " ", " " + right + " ")
+    return " ".join(text.split())
+
+
 def word_variants(word):
     """The word itself, then the word with a Telugu ending removed.
     'కోఠికి' -> ['కోఠికి', 'కోఠి']"""
@@ -78,6 +95,7 @@ def _phrase_table(mapping):
 
 
 NUMBERS = {normalize(w): n for w, n in data.NUMBER_WORDS.items()}
+SPEECH_FIXES = {normalize(k): normalize(v) for k, v in data.SPEECH_FIXES.items()}
 HOMOPHONES = {normalize(w): n for w, n in data.NUMBER_HOMOPHONES.items()}
 TYPE_PHRASES = _phrase_table(data.TICKET_WORDS)
 COMMAND_PHRASES = _phrase_table(data.COMMAND_WORDS)
@@ -548,6 +566,7 @@ def parse_text(text, route_id=data.DEFAULT_ROUTE, current_index=0, pending_ticke
         return dict(base, status="invalid", reason="bad_order", stop=None,
                     detail="%s does not run on this route" % name)
 
+    heard = fix_mishearings(heard)                    # "wonderful narsingi" -> "one full narsingi"
     words = heard.split()
     items = classify(words)
     for x in items:                          # "no" / "వద్దు" / "नहीं" inside an order
