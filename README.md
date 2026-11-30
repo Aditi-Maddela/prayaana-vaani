@@ -604,7 +604,16 @@ Stop distances are approximate.
 
 ## AI assistance disclosure
 
-*(Placeholder — please reword in your own words before submitting.)*
-This project was built with help from an AI coding assistant (Claude Code), which drafted code,
-tests and documentation under my direction. I reviewed, tested and can explain the code.
-The running application itself does not use any AI model.
+I built Prayaana Vaani with the help of an AI coding assistant, **Claude Code**.
+
+- **What I did:** I chose the problem and the idea of voice-first ticketing for conductors,
+  and decided what the app must do: the routes I know (505, 113M, Nalgonda – Miryalaguda), the
+  bus categories, the Mahalakshmi and Half Ticket rules, payments and the waybill. I tested
+  every version on my own laptop, found the problems (misheard words, missing buttons, wrong
+  categories, screens in the wrong language) and asked for them to be fixed.
+- **What the AI assistant did:** it wrote most of the code, the automated tests and this
+  documentation from my instructions, and searched for published fare and scheme sources.
+  Every fare in the app comes from a source named in `app/fares.py`, not from the AI.
+- **The app itself uses no AI model.** Speech is turned into text by the browser's speech
+  recognition; understanding the sentence, pricing and eligibility are fixed rules written in
+  Python, so the same sentence always gives the same ticket.
